@@ -1,167 +1,317 @@
-import { lazy, useEffect } from "react";
-import { createBrowserRouter, Navigate, useParams, useNavigate } from "react-router-dom";
+import * as React from "react";
+import { createBrowserRouter, Navigate } from "react-router-dom";
+import { PERMISSIONS } from "@/app/navigation";
+import { RequireAuth, RequirePermission } from "@/components/shell/RequireAuth";
+import { AppShell } from "@/components/shell/AppShell";
+import { LoginPage } from "@/pages/LoginPage";
 
-// Layouts (Static for persistent outer frames)
-import AuthLayout from "@app/layouts/AuthLayout";
-import AdminLayout from "@app/layouts/AdminLayout";
+const DashboardPage = React.lazy(() =>
+  import("@/pages/overview/DashboardPage").then((m) => ({
+    default: m.DashboardPage,
+  })),
+);
+const ReportsPage = React.lazy(() =>
+  import("@/pages/overview/ReportsPage").then((m) => ({
+    default: m.ReportsPage,
+  })),
+);
 
-// Guards
-import AuthGate from "./AuthGate";
-import ProtectedRoute from "./ProtectedRoute";
-import RootRedirect from "./RootRedirect";
+const OrdersListPage = React.lazy(() =>
+  import("@/pages/orders/OrdersListPage").then((m) => ({
+    default: m.OrdersListPage,
+  })),
+);
+const OrderDetailPage = React.lazy(() =>
+  import("@/pages/orders/OrderDetailPage").then((m) => ({
+    default: m.OrderDetailPage,
+  })),
+);
+const AbandonedCartsPage = React.lazy(() =>
+  import("@/pages/orders/AbandonedCartsPage").then((m) => ({
+    default: m.AbandonedCartsPage,
+  })),
+);
+const TicketsPage = React.lazy(() =>
+  import("@/pages/orders/TicketsPage").then((m) => ({
+    default: m.TicketsPage,
+  })),
+);
+const TicketDetailPage = React.lazy(() =>
+  import("@/pages/orders/TicketDetailPage").then((m) => ({
+    default: m.TicketDetailPage,
+  })),
+);
 
-// Auth Pages (Lazy)
-const LoginPage = lazy(() => import("@pages/auth/LoginPage"));
-const ForgotPasswordPage = lazy(() => import("@pages/auth/ForgotPasswordPage"));
-const ResetPasswordPage = lazy(() => import("@pages/auth/ResetPasswordPage"));
+const ProductsPage = React.lazy(() =>
+  import("@/pages/catalog/ProductsPage").then((m) => ({
+    default: m.ProductsPage,
+  })),
+);
+const ProductCreatePage = React.lazy(() =>
+  import("@/pages/catalog/ProductCreatePage").then((m) => ({
+    default: m.ProductCreatePage,
+  })),
+);
+const ProductDetailPage = React.lazy(() =>
+  import("@/pages/catalog/ProductDetailPage").then((m) => ({
+    default: m.ProductDetailPage,
+  })),
+);
+const SkusPage = React.lazy(() =>
+  import("@/pages/catalog/SkusPage").then((m) => ({
+    default: m.SkusPage,
+  })),
+);
+const TaxonomyPage = React.lazy(() =>
+  import("@/pages/catalog/TaxonomyPage").then((m) => ({
+    default: m.TaxonomyPage,
+  })),
+);
 
-// Admin Pages (Lazy)
-const DashboardPage = lazy(() => import("@pages/dashboard/DashboardPage"));
-const ReportsPage = lazy(() => import("@pages/reports/ReportsPage"));
-const AbandonedCartsPage = lazy(() => import("@pages/cart/AbandonedCartsPage"));
-const ReviewListPage = lazy(() => import("@pages/review/ReviewListPage"));
-const RfmSegmentsPage = lazy(() => import("@pages/rfm/RfmSegmentsPage"));
-const AutomationPage = lazy(() => import("@pages/automation/AutomationPage"));
+const CustomersListPage = React.lazy(() =>
+  import("@/pages/customers/CustomersListPage").then((m) => ({
+    default: m.CustomersListPage,
+  })),
+);
+const CustomerDetailPage = React.lazy(() =>
+  import("@/pages/customers/CustomerDetailPage").then((m) => ({
+    default: m.CustomerDetailPage,
+  })),
+);
+const RfmSegmentsPage = React.lazy(() =>
+  import("@/pages/customers/RfmSegmentsPage").then((m) => ({
+    default: m.RfmSegmentsPage,
+  })),
+);
+const LoyaltyTiersPage = React.lazy(() =>
+  import("@/pages/customers/LoyaltyTiersPage").then((m) => ({
+    default: m.LoyaltyTiersPage,
+  })),
+);
 
-// Category
-const CategoryListPage = lazy(() => import("@pages/category/CategoryListPage"));
+const PromotionsPage = React.lazy(() =>
+  import("@/pages/marketing/PromotionsPage").then((m) => ({
+    default: m.PromotionsPage,
+  })),
+);
+const AutomationPage = React.lazy(() =>
+  import("@/pages/marketing/AutomationPage").then((m) => ({
+    default: m.AutomationPage,
+  })),
+);
+const ReviewsPage = React.lazy(() =>
+  import("@/pages/marketing/ReviewsPage").then((m) => ({
+    default: m.ReviewsPage,
+  })),
+);
 
-// Brand
-const BrandListPage = lazy(() => import("@pages/brand/BrandListPage"));
+const RolesPage = React.lazy(() =>
+  import("@/pages/system/RolesPage").then((m) => ({
+    default: m.RolesPage,
+  })),
+);
+const SettingsPage = React.lazy(() =>
+  import("@/pages/system/SettingsPage").then((m) => ({
+    default: m.SettingsPage,
+  })),
+);
 
-// Attribute
-const AttributeListPage = lazy(() => import("@pages/attribute/AttributeListPage"));
-
-// Product
-const ProductListPage = lazy(() => import("@pages/product/ProductListPage"));
-const ProductFormPage = lazy(() => import("@pages/product/ProductFormPage"));
-const ProductDetailPage = lazy(() => import("@pages/product/ProductDetailPage"));
-const SkuListPage = lazy(() => import("@pages/product/SkuListPage"));
-
-// Order
-const OrderListPage = lazy(() => import("@pages/order/OrderListPage"));
-const OrderDetailPage = lazy(() => import("@pages/order/OrderDetailPage"));
-
-// User
-const UserListPage = lazy(() => import("@pages/user/UserListPage"));
-
-// Security
-const SecurityPage = lazy(() => import("@pages/security/SecurityPage"));
-
-// Promotion
-const PromotionListPage = lazy(() => import("@pages/promotion/PromotionListPage"));
-
-// Hero Slide
-const HeroSlideListPage = lazy(() => import("@pages/hero-slide/HeroSlideListPage"));
-const HeroSlideFormPage = lazy(() => import("@pages/hero-slide/HeroSlideFormPage"));
-
-// Collection
-const CollectionListPage = lazy(() => import("@pages/collection/CollectionListPage"));
-
-function LegacyDrawerRedirect({ resource }: { resource: string }) {
-  const { "*": rest, id } = useParams();
-  const nav = useNavigate();
-  useEffect(() => {
-    const target = rest || id;
-    if (target === "new") {
-      nav(`/admin/${resource}?action=create`, { replace: true });
-    } else if (target) {
-      nav(`/admin/${resource}?edit=${target}`, { replace: true });
-    } else {
-      nav(`/admin/${resource}`, { replace: true });
-    }
-  }, [rest, id, nav, resource]);
-  return null;
+function withSuspense(node: React.ReactNode) {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="py-12 text-center text-sm text-foreground-subtle">
+          Đang tải trang...
+        </div>
+      }
+    >
+      {node}
+    </React.Suspense>
+  );
 }
 
-const router = createBrowserRouter([
+export const router = createBrowserRouter([
+  { path: "/login", element: <LoginPage /> },
   {
     path: "/",
-    element: <RootRedirect />,
-  },
-
-  // --- AUTHENTICATION ---
-  {
-    path: "/auth",
     element: (
-      <AuthGate>
-        <AuthLayout />
-      </AuthGate>
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
     ),
     children: [
-      { path: "login", element: <LoginPage /> },
-      { path: "forgot-password", element: <ForgotPasswordPage /> },
-      { path: "reset-password", element: <ResetPasswordPage /> },
+      { index: true, element: <Navigate to="/overview/dashboard" replace /> },
+
+      {
+        path: "overview/dashboard",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Dashboard.View}>
+            {withSuspense(<DashboardPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "overview/reports",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Reports.View}>
+            {withSuspense(<ReportsPage />)}
+          </RequirePermission>
+        ),
+      },
+
+      {
+        path: "orders/list",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Orders.View}>
+            {withSuspense(<OrdersListPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "orders/list/:orderId",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Orders.View}>
+            {withSuspense(<OrderDetailPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "orders/abandoned-carts",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ViewAbandonedCarts}>
+            {withSuspense(<AbandonedCartsPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "orders/tickets",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ViewTickets}>
+            {withSuspense(<TicketsPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "orders/tickets/:ticketId",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ViewTickets}>
+            {withSuspense(<TicketDetailPage />)}
+          </RequirePermission>
+        ),
+      },
+
+      {
+        path: "catalog/products",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.View}>
+            {withSuspense(<ProductsPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "catalog/products/new",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.Create}>
+            {withSuspense(<ProductCreatePage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "catalog/products/:productId",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.View}>
+            {withSuspense(<ProductDetailPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "catalog/skus",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.View}>
+            {withSuspense(<SkusPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "catalog/taxonomy",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.View}>
+            {withSuspense(<TaxonomyPage />)}
+          </RequirePermission>
+        ),
+      },
+
+      {
+        path: "customers/list",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Users.View}>
+            {withSuspense(<CustomersListPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "customers/list/:customerId",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ViewProfile360}>
+            {withSuspense(<CustomerDetailPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "customers/rfm",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ManageSegments}>
+            {withSuspense(<RfmSegmentsPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "customers/loyalty",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ViewLoyalty}>
+            {withSuspense(<LoyaltyTiersPage />)}
+          </RequirePermission>
+        ),
+      },
+
+      {
+        path: "marketing/promotions",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Promotions.View}>
+            {withSuspense(<PromotionsPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "marketing/automation",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ManageAutomation}>
+            {withSuspense(<AutomationPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "marketing/reviews",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Crm.ModerateReviews}>
+            {withSuspense(<ReviewsPage />)}
+          </RequirePermission>
+        ),
+      },
+
+      {
+        path: "system/roles",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Roles.View}>
+            {withSuspense(<RolesPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "system/settings",
+        element: withSuspense(<SettingsPage />),
+      },
     ],
   },
-
-  // --- ADMIN PANEL ---
-  {
-    path: "/admin",
-    element: (
-      <AuthGate>
-        <ProtectedRoute>
-          <AdminLayout />
-        </ProtectedRoute>
-      </AuthGate>
-    ),
-    children: [
-      { index: true, element: <RootRedirect /> },
-      { path: "dashboard", element: <DashboardPage /> },
-      { path: "reports", element: <ReportsPage /> },
-
-      // Catalog Settings (Redirect to Category)
-      { path: "catalog-settings", element: <Navigate to="/admin/category" replace /> },
-
-      // Category
-      { path: "category", element: <CategoryListPage /> },
-      { path: "category/*", element: <LegacyDrawerRedirect resource="category" /> },
-
-      // Brand
-      { path: "brand", element: <BrandListPage /> },
-      { path: "brand/*", element: <LegacyDrawerRedirect resource="brand" /> },
-
-      // Attribute
-      { path: "attribute", element: <AttributeListPage /> },
-      { path: "attribute/*", element: <LegacyDrawerRedirect resource="attribute" /> },
-
-      // Product
-      { path: "product", element: <ProductListPage /> },
-      { path: "product/*", element: <ProductFormPage /> },
-      { path: "product/:id/detail", element: <ProductDetailPage /> },
-      { path: "skus", element: <SkuListPage /> },
-
-      // Orders (Admin View)
-      { path: "orders", element: <OrderListPage /> },
-      { path: "orders/:id", element: <OrderDetailPage /> },
-      { path: "abandoned-carts", element: <AbandonedCartsPage /> },
-      { path: "reviews", element: <ReviewListPage /> },
-
-      // CRM Phase 3: RFM & Marketing Automation
-      { path: "customers/rfm-segments", element: <RfmSegmentsPage /> },
-      { path: "automation/triggers", element: <AutomationPage /> },
-
-      // Users
-      { path: "users", element: <UserListPage /> },
-      { path: "listUsers", element: <Navigate to="/admin/users" replace /> },
-      { path: "security", element: <SecurityPage /> },
-
-      // Promotions
-      { path: "promotion", element: <PromotionListPage /> },
-      { path: "promotion/new", element: <Navigate to="/admin/promotion?action=create" replace /> },
-      { path: "promotion/:id", element: <LegacyDrawerRedirect resource="promotion" /> },
-
-      // Hero Slides
-      { path: "hero-slides", element: <HeroSlideListPage /> },
-      { path: "hero-slides/new", element: <HeroSlideFormPage /> },
-      { path: "hero-slides/:id", element: <HeroSlideFormPage /> },
-
-      // Collection
-      { path: "collection", element: <CollectionListPage /> },
-    ],
-  },
-
-  { path: "*", element: <RootRedirect /> },
+  { path: "*", element: <Navigate to="/overview/dashboard" replace /> },
 ]);
-
-export default router;

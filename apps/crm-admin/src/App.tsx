@@ -1,25 +1,22 @@
-// src/App.tsx
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router-dom";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import router from "@app/router";
-import { ToastProvider, ThemeProvider } from "@my-project/ui";
+import { router } from "@/app/router";
+import { Toaster } from "@/components/ui/toast";
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      retry: 1,
+    },
+  },
+});
 
-const queryClient = new QueryClient();
-
-export default function App() {
+export function App() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
-          {/* Hide DevTools on mobile to avoid overlapping BottomBar; dock at bottom-right on desktop */}
-          <div className="hidden md:block">
-            <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-right" />
-          </div>
-        </QueryClientProvider>
-      </ToastProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+      <Toaster />
+    </QueryClientProvider>
   );
 }
