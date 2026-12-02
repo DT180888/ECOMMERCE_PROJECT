@@ -45,6 +45,7 @@ export async function listProducts(
     maxPrice: params?.maxPrice ?? params?.priceMax,
     sortBy: params?.sortBy ?? params?.sort,
     promotionId: params?.promotionId,
+    hasPromotion: params?.hasPromotion,
   };
 
   const { data } = await axiosClient.get<PageRes<ProductCard>>(BASE_URL, {

@@ -84,11 +84,16 @@ export default function ProductDetailPage() {
     []
   );
 
-  const handleAddToCart = async () => {
-    if (!selectedSkuId || selectedSkuPrice === undefined || !selectedSkuCode || !p) return;
+  const handleAddToCart = async (): Promise<boolean> => {
+    if (!selectedSkuId || selectedSkuPrice === undefined || !selectedSkuCode || !p) {
+      toast.info("Vui lòng chọn phân loại hàng còn tồn kho");
+      return false;
+    }
     try {
       await addToCart({
         skuId: selectedSkuId,
+        productId: p.productId,
+        productSlug: p.slug,
         quantity: 1,
         name: p.name,
         skuCode: selectedSkuCode,
@@ -96,8 +101,10 @@ export default function ProductDetailPage() {
         primaryImageUrl: displayImageUrl,
       });
       toast.success("Đã thêm sản phẩm vào giỏ hàng");
+      return true;
     } catch (error: any) {
       toast.error(error?.message || "Lỗi khi thêm vào giỏ hàng");
+      return false;
     }
   };
 
@@ -106,8 +113,10 @@ export default function ProductDetailPage() {
       toast.info("Vui lòng chọn phân loại hàng");
       return;
     }
-    await handleAddToCart();
-    navigate("/cart");
+    const added = await handleAddToCart();
+    if (added) {
+      navigate("/cart");
+    }
   };
 
   if (!id) return <div className="container mx-auto p-6 text-center mt-10 text-gray-400">URL không hợp lệ.</div>;
@@ -137,9 +146,9 @@ export default function ProductDetailPage() {
       <div className="client-page-container pt-6 md:pt-10">
         
         <nav className="text-xs font-bold text-muted flex flex-wrap items-center gap-x-2 gap-y-1.5 mb-6 md:mb-8 uppercase tracking-widest">
-          <Link to="/" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Home</Link>
+          <Link to="/" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-2">Home</Link>
           <ChevronRightIcon className="w-3 h-3 shrink-0" />
-          <Link to="/catalog" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Shop</Link>
+          <Link to="/catalog" className="hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:ring-offset-2">Shop</Link>
           <ChevronRightIcon className="w-3 h-3 shrink-0" />
           <span className="text-foreground truncate max-w-[120px] sm:max-w-[250px] md:max-w-[350px]">{p.name}</span>
         </nav>

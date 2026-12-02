@@ -33,9 +33,14 @@ export default function OrderConfirmationPage() {
     }
   }, [countdown?.expired, refetch]);
 
-  const isPendingPayment = order?.status === 1; // AwaitingPayment
+  const isPendingPayment = order?.status === 0 || order?.status === 1; // Pending or AwaitingPayment
   const isCancelled = order?.status === 6;      // Cancelled
-  const isPaid = order?.status === 2 || order?.status === 3 || order?.status === 4 || order?.status === 5;
+  const isPaid =
+    order?.status === 2 ||
+    order?.status === 3 ||
+    order?.status === 4 ||
+    order?.status === 5 ||
+    order?.status === 8;
 
   const statusConfig = order ? getOrderStatusConfig(order.status) : null;
 
@@ -70,6 +75,11 @@ export default function OrderConfirmationPage() {
         </div>
 
         <div className="flex flex-wrap gap-3">
+          <Link to={`/account/tickets?orderId=${orderId}`}>
+            <Button variant="outline" size="sm" className="font-bold text-xs uppercase tracking-wider text-indigo-400 border-indigo-400/20 hover:bg-indigo-500/5">
+              🛡️ Đổi trả / Hỗ trợ
+            </Button>
+          </Link>
           <Link to="/account/orders">
             <Button variant="outline" size="sm" className="font-bold text-xs uppercase tracking-wider">
               Lịch sử đơn hàng
@@ -175,8 +185,8 @@ export default function OrderConfirmationPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-muted/10">
-                  {order.items.map((it) => (
-                    <tr key={it.orderItemId}>
+                  {order.items.map((it, idx) => (
+                    <tr key={it.orderItemId ?? `${it.skuId}-${idx}`}>
                       <td className="py-3 pr-4">
                         <div className="font-bold text-foreground">{it.productName}</div>
                         <div className="text-[10px] text-muted font-mono mt-0.5">SKU: {it.skuName}</div>
@@ -205,11 +215,54 @@ export default function OrderConfirmationPage() {
                 <span>Phí vận chuyển</span>
                 <span className="font-bold text-foreground">{formatVND(order.shippingMinor)}</span>
               </div>
+              {order.discountMinor > 0 && (
+                <div className="flex justify-between text-success">
+                  <span>Giảm giá khuyến mãi</span>
+                  <span className="font-bold">-{formatVND(order.discountMinor)}</span>
+                </div>
+              )}
+              {order.taxMinor > 0 && (
+                <div className="flex justify-between text-muted">
+                  <span>Thuế VAT</span>
+                  <span className="font-bold text-foreground">{formatVND(order.taxMinor)}</span>
+                </div>
+              )}
               <div className="pt-4 border-t border-muted/10 flex justify-between items-end">
                 <span className="text-foreground font-bold">Tổng cộng</span>
                 <span className="text-primary font-extrabold text-lg">{formatVND(order.totalMinor)}</span>
               </div>
             </div>
+
+            {(order.payments?.length > 0 || order.shipments?.length > 0) && (
+              <div className="pt-4 border-t border-muted/10 space-y-2.5 text-xs">
+                {order.payments?.[0] && (
+                  <div className="flex justify-between gap-2 text-muted">
+                    <span>Thanh toán ({order.payments[0].provider})</span>
+                    <span className="font-bold text-foreground text-right">
+                      {order.payments[0].statusText}
+                    </span>
+                  </div>
+                )}
+                {order.shipments?.[0] && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between gap-2 text-muted">
+                      <span>Vận chuyển ({order.shipments[0].carrier})</span>
+                      <span className="font-bold text-foreground text-right">
+                        {order.shipments[0].statusText}
+                      </span>
+                    </div>
+                    {order.shipments[0].trackingNumber && (
+                      <div className="flex justify-between gap-2 text-muted">
+                        <span>Mã vận đơn</span>
+                        <span className="font-mono font-bold text-primary">
+                          {order.shipments[0].trackingNumber}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* WIDGET THANH TOÁN VIETQR */}
             {isPendingPayment && !countdown?.expired && (

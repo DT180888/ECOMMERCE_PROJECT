@@ -48,7 +48,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           "relative inline-flex items-center justify-center h-4 w-4 shrink-0 select-none align-middle rounded-sm cursor-pointer after:absolute after:-inset-2 sm:after:hidden after:content-[''] touch-manipulation",
           "border border-border bg-card transition-all duration-150",
           "hover:border-primary/60",
-          "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/20 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-background",
+          "has-[:focus-visible]:ring-1 has-[:focus-visible]:ring-primary/20 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-background",
           "has-[:checked]:bg-primary has-[:checked]:border-primary",
           "has-[:indeterminate]:bg-primary has-[:indeterminate]:border-primary",
           "has-[:disabled]:opacity-40 has-[:disabled]:cursor-not-allowed",

@@ -45,6 +45,7 @@ export interface ProductListParams {
   /** @deprecated use sortBy */
   sort?: string;
   promotionId?: number;
+  hasPromotion?: boolean;
 }
 
 export interface FilterAttributeDto {

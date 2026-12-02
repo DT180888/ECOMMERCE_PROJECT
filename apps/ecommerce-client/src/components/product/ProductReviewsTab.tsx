@@ -49,7 +49,7 @@ export function ProductReviewsTab({ productId }: ProductReviewsTabProps) {
       setFormContent("");
       setShowReviewForm(false);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "Không thể gửi đánh giá lúc này");
+      toast.error(err?.message || err?.response?.data?.message || "Không thể gửi đánh giá lúc này");
     }
   };
 

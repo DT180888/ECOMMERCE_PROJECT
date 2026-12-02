@@ -6,6 +6,7 @@ function mapCartRes(res: CartRes): Cart {
     cartItemId: i.cartItemId,
     skuId: i.skuId,
     productId: i.productId,
+    productSlug: i.productSlug,
     name: i.name,
     skuCode: i.skuCode,
     priceMinor: i.priceMinor,

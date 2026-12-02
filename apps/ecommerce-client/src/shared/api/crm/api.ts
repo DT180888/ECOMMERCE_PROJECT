@@ -15,6 +15,12 @@ import type {
   AutomationTriggerDto,
   CreateTriggerReq,
   UpdateTriggerReq,
+  CustomerLoyaltyDashboardResponse,
+  PagedTicketResponse,
+  TicketDetailDto,
+  TicketSummaryDto,
+  CreateTicketRequest,
+  TicketMessageDto,
 } from "./types";
 
 const buildQuery = (params?: Record<string, any>) =>
@@ -203,3 +209,46 @@ export async function runAutomationTriggersNow(): Promise<string> {
   const { data } = await axiosClient.post("/api/v1/admin/automation/triggers/run-now");
   return typeof data === "string" ? data : data?.message || "Đã quét và gửi thông điệp tiếp thị tự động thành công.";
 }
+
+// ==========================================
+// 5. CUSTOMER PORTAL - LOYALTY & TICKETS
+// ==========================================
+
+export async function getMyLoyaltyDashboard(): Promise<CustomerLoyaltyDashboardResponse> {
+  const { data } = await axiosClient.get("/api/v1/me/loyalty");
+  return unwrap<CustomerLoyaltyDashboardResponse>(data);
+}
+
+export async function listMyTickets(params?: {
+  status?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PagedTicketResponse> {
+  const { data } = await axiosClient.get("/api/v1/me/tickets", {
+    params: buildQuery(params),
+  });
+  return unwrap<PagedTicketResponse>(data, { items: [], page: 1, pageSize: 10, total: 0 });
+}
+
+export async function getMyTicketDetail(ticketId: number): Promise<TicketDetailDto> {
+  const { data } = await axiosClient.get(`/api/v1/me/tickets/${ticketId}`);
+  return unwrap<TicketDetailDto>(data);
+}
+
+export async function createMyTicket(payload: CreateTicketRequest): Promise<{ ticketId: number; ticketCode: string }> {
+  const { data } = await axiosClient.post("/api/v1/me/tickets", payload);
+  return unwrap<{ ticketId: number; ticketCode: string }>(data);
+}
+
+export async function sendMyTicketMessage(
+  ticketId: number,
+  message: string,
+  attachments?: string[]
+): Promise<TicketMessageDto> {
+  const { data } = await axiosClient.post(`/api/v1/me/tickets/${ticketId}/messages`, {
+    message,
+    attachments,
+  });
+  return unwrap<TicketMessageDto>(data);
+}
+

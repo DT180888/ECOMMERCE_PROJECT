@@ -14,6 +14,7 @@ import type {
 } from "@my-project/api";
 import {
   useQuery,
+  useInfiniteQuery,
   UseQueryOptions,
   keepPreviousData,
 } from "@tanstack/react-query";
@@ -46,6 +47,25 @@ export function useProductList<TData = PageRes<ProductCard>>(
     staleTime: 30_000,
     placeholderData: keepPreviousData,
     ...(options as any),
+  });
+}
+
+export function useInfiniteProductList(
+  params: Omit<ProductListParams, "page">
+) {
+  return useInfiniteQuery<PageRes<ProductCard>>({
+    queryKey: ["products", "infinite", params] as const,
+    queryFn: ({ pageParam }) =>
+      listProducts({
+        ...params,
+        page: typeof pageParam === "number" ? pageParam : 1,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const loaded = lastPage.page * lastPage.size;
+      return loaded < lastPage.total ? lastPage.page + 1 : undefined;
+    },
+    staleTime: 30_000,
   });
 }
 

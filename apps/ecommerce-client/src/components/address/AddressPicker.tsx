@@ -14,7 +14,7 @@ type AddressPickerProps = {
 export default function AddressPicker({
   selectedId,
   onChange,
-  pageSize = 2,
+  pageSize = 20,
   title = "Địa chỉ",
 }: AddressPickerProps) {
   const [modalOpen, setModalOpen] = useState(false);

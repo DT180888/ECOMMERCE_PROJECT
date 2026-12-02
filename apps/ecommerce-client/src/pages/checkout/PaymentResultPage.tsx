@@ -9,6 +9,7 @@ export default function PaymentResultPage() {
   
   const status = searchParams.get("status"); // 'success' | 'fail'
   const orderId = searchParams.get("orderId");
+  const errorMessage = searchParams.get("message");
 
   const [displayState, setDisplayState] = useState<"loading" | "success" | "failed">("loading");
 
@@ -64,11 +65,17 @@ export default function PaymentResultPage() {
           </div>
           <h1 className="text-2xl font-bold font-display text-foreground mb-2">Thanh toán thất bại</h1>
           <p className="text-muted text-sm mb-6">
-            Giao dịch cho đơn hàng <span className="font-bold text-foreground">#{orderId}</span> bị hủy hoặc gặp lỗi.
+            {errorMessage
+              ? errorMessage
+              : (
+                <>
+                  Giao dịch cho đơn hàng <span className="font-bold text-foreground">#{orderId}</span> bị hủy hoặc gặp lỗi.
+                </>
+              )}
           </p>
           <div className="flex flex-col gap-4">
              <Button 
-                onClick={() => nav("/checkout")} 
+                onClick={() => nav(orderId ? `/account/orders/${orderId}` : "/account/orders")} 
                 className="w-full"
              >
                 Thử thanh toán lại

@@ -76,7 +76,7 @@ export function useOrderPaymentPolling(orderId?: OrderId, enabled: boolean = fal
     refetchIntervalInBackground: false,
     refetchInterval: (query) => {
       const order = query.state.data;
-      if (order?.status === 2 || (order?.status as any) === 'Paid' || order?.status === 3) {
+      if (order && order.status !== 0 && order.status !== 1) {
         return false;
       }
       const elapsedTime = Date.now() - startTimeRef.current;

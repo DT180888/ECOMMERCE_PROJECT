@@ -10,6 +10,7 @@ import {
   apiResetPassword,
   apiChangePassword,
   apiAssignRole,
+  apiMergeCart,
   type LoginPayload,
   type LoginRes,
   type MeRes,
@@ -18,6 +19,26 @@ import {
   type ForgotPasswordRes,
   type ForgotPasswordPayload,
 } from "@my-project/api";
+import { getLocalCart, localClear, localCartKeys } from "@hooks/useLocalCart";
+
+async function mergeGuestCartAfterAuth(qc: ReturnType<typeof useQueryClient>) {
+  const local = getLocalCart();
+  if (local.items.length > 0) {
+    try {
+      await apiMergeCart({
+        items: local.items.map((item) => ({
+          skuId: item.skuId,
+          quantity: item.quantity,
+        })),
+      });
+      localClear();
+      await qc.invalidateQueries({ queryKey: localCartKeys.root });
+    } catch {
+      // Keep local guest cart intact if merge fails so items are not lost
+    }
+  }
+  await qc.invalidateQueries({ queryKey: ["cart"] });
+}
 
 export const authKeys = {
   me: ["auth", "me"] as const,
@@ -41,6 +62,8 @@ export function useLogin() {
   return useMutation<LoginRes, unknown, LoginPayload>({
     mutationFn: apiLogin,
     onSuccess: async () => {
+      await mergeGuestCartAfterAuth(qc);
+      await qc.fetchQuery({ queryKey: authKeys.me, queryFn: apiMe }).catch(() => {});
       await qc.invalidateQueries({ queryKey: authKeys.me });
     },
     onError: () => {
@@ -55,6 +78,7 @@ export function useLogout() {
     mutationFn: apiLogout,
     onSuccess: async () => {
       await qc.removeQueries({ queryKey: authKeys.me });
+      await qc.removeQueries({ queryKey: ["cart"] });
     },
   });
 }
@@ -70,6 +94,8 @@ export function useConfirmEmailAndSetPassword() {
   return useMutation({
     mutationFn: apiConfirmEmailAndSetPassword,
     onSuccess: async () => {
+      await mergeGuestCartAfterAuth(qc);
+      await qc.fetchQuery({ queryKey: authKeys.me, queryFn: apiMe }).catch(() => {});
       await qc.invalidateQueries({ queryKey: authKeys.me });
     },
   });

@@ -224,7 +224,7 @@ export function FilterDropdown({
           className={cn(
             "h-[34px] px-3 flex items-center justify-between gap-2 rounded-md transition-all cursor-pointer select-none",
             "bg-card text-foreground border border-border shadow-sm hover:border-border-strong",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary",
+            "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/20 focus-visible:border-primary",
             "text-[13px] font-sans",
             className
           )}

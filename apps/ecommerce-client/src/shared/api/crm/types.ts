@@ -251,3 +251,132 @@ export interface UpdateTriggerReq {
   templateContent: string;
   couponCodeTemplate?: string;
 }
+
+// ==========================================
+// 5. CUSTOMER PORTAL LOYALTY TYPES
+// ==========================================
+
+export interface LoyaltyProfileDto {
+  userId: string;
+  pointsBalance: number;
+  lifetimePointsEarned: number;
+  currentTier: string;
+  tierMultiplier: number;
+  annualSpendMinor: number;
+  nextTier: string | null;
+  spendNeededForNextTierMinor: number;
+  progressToNextTierPercent: number;
+  tierExpiresAt: string | null;
+  updatedAt: string;
+}
+
+export interface LoyaltyLedgerItemDto {
+  id: number;
+  orderId: number | null;
+  pointsDelta: number;
+  balanceAfter: number;
+  sourceType: string;
+  description: string;
+  createdByAdminId: string | null;
+  createdAt: string;
+}
+
+export interface CustomerLoyaltyDashboardResponse {
+  profile: LoyaltyProfileDto;
+  recentLedger: LoyaltyLedgerItemDto[];
+}
+
+// ==========================================
+// 6. CUSTOMER PORTAL SUPPORT TICKETS & RMA TYPES
+// ==========================================
+
+export interface TicketSummaryDto {
+  id: number;
+  ticketCode: string;
+  userId: string;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  orderId: number | null;
+  orderNumber: string | null;
+  subject: string;
+  category: "OrderIssue" | "DefectiveItem" | "ReturnRefund" | "GeneralInquiry" | string;
+  priority: "Low" | "Normal" | "High" | "Urgent" | string;
+  status: "Open" | "InProgress" | "WaitingCustomer" | "Resolved" | "Closed" | string;
+  assignedAdminId?: string | null;
+  assignedAdminName?: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  messageCount: number;
+  hasRma: boolean;
+}
+
+export interface PagedTicketResponse {
+  items: TicketSummaryDto[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface TicketMessageDto {
+  id: number;
+  senderType: "Customer" | "Agent" | "Admin" | "System" | string;
+  senderId: string;
+  senderName: string;
+  message: string;
+  attachmentsJson: string | null;
+  createdAt: string;
+}
+
+export interface TicketRmaDto {
+  id: number;
+  orderId: number;
+  orderItemId: number;
+  productName: string | null;
+  quantity: number;
+  reason: string;
+  proofImagesJson: string | null;
+  resolutionAction: string;
+  status: string;
+  refundAmountMinor: number;
+  processedAt: string | null;
+}
+
+export interface TicketDetailDto {
+  id: number;
+  ticketCode: string;
+  userId: string;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  orderId: number | null;
+  orderNumber: string | null;
+  subject: string;
+  category: string;
+  priority: string;
+  status: string;
+  assignedAdminId?: string | null;
+  assignedAdminName?: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  closedAt: string | null;
+  messages: TicketMessageDto[];
+  rmaRequests: TicketRmaDto[];
+}
+
+export interface RmaItemDto {
+  orderItemId: number;
+  quantity: number;
+  reason: string;
+  proofImages?: string[];
+  resolutionAction: "Refund" | "ExchangeNew" | "StoreCredit" | string;
+}
+
+export interface CreateTicketRequest {
+  orderId?: number | null;
+  subject: string;
+  category: "OrderIssue" | "DefectiveItem" | "ReturnRefund" | "GeneralInquiry" | string;
+  priority?: "Low" | "Normal" | "High" | "Urgent" | string;
+  message: string;
+  attachments?: string[];
+  rmaItem?: RmaItemDto | null;
+}
+

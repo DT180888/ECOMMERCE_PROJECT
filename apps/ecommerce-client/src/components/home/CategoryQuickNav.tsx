@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { 
   Shirt, 
@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   LucideIcon 
 } from "lucide-react";
+import { useFeaturedCategories, useCategoryTree } from "@hooks/useCategory";
 
 /**
  * Interface định nghĩa dữ liệu cho từng thẻ danh mục khám phá nhanh dạng Icon Studio Tile
@@ -19,83 +20,102 @@ export interface QuickCategoryItem {
   name: string;
   subtitle: string;
   slug: string;
-  itemCount: number;
+  badgeText?: string;
   icon: LucideIcon;
   targetUrl: string;
 }
 
+function resolveCategoryIcon(slug: string, name: string): LucideIcon {
+  const key = `${slug} ${name}`.toLowerCase();
+  if (key.includes("ao") || key.includes("áo") || key.includes("shirt") || key.includes("top")) return Shirt;
+  if (key.includes("quan") || key.includes("quần") || key.includes("vay") || key.includes("váy") || key.includes("pant")) return Scissors;
+  if (key.includes("giay") || key.includes("giày") || key.includes("dep") || key.includes("dép") || key.includes("shoe")) return Footprints;
+  if (key.includes("mu") || key.includes("mũ") || key.includes("non") || key.includes("nón") || key.includes("hat")) return Crown;
+  if (key.includes("tui") || key.includes("túi") || key.includes("phu-kien") || key.includes("phụ kiện") || key.includes("bag")) return ShoppingBag;
+  return Sparkles;
+}
+
 /**
- * Dữ liệu 6 nhóm mặt hàng thời trang chủ lực dạng Icon Nét Mảnh (Hairline stroke-[1.25])
+ * Fallback 6 nhóm mặt hàng thời trang chủ lực dùng đúng query `categorySlug`
  */
-const QUICK_CATEGORIES: QuickCategoryItem[] = [
+const FALLBACK_QUICK_CATEGORIES: QuickCategoryItem[] = [
   {
     id: "cat-tops",
     name: "Áo & Sơ Mi",
     subtitle: "Tops & Shirts",
     slug: "ao",
-    itemCount: 48,
     icon: Shirt,
-    targetUrl: "/catalog?category=ao",
+    targetUrl: "/catalog?categorySlug=ao",
   },
   {
     id: "cat-bottoms",
     name: "Quần & Váy",
     subtitle: "Trousers & Skirts",
     slug: "quan",
-    itemCount: 36,
     icon: Scissors,
-    targetUrl: "/catalog?category=quan",
+    targetUrl: "/catalog?categorySlug=quan",
   },
   {
     id: "cat-footwear",
     name: "Giày & Dép",
     subtitle: "Footwear & Loafers",
     slug: "giay-dep",
-    itemCount: 24,
     icon: Footprints,
-    targetUrl: "/catalog?category=giay-dep",
+    targetUrl: "/catalog?categorySlug=giay-dep",
   },
   {
     id: "cat-headwear",
     name: "Mũ & Nón",
     subtitle: "Hats & Caps",
     slug: "mu-non",
-    itemCount: 18,
     icon: Crown,
-    targetUrl: "/catalog?category=mu-non",
+    targetUrl: "/catalog?categorySlug=mu-non",
   },
   {
     id: "cat-accessories",
     name: "Túi & Phụ Kiện",
     subtitle: "Bags & Leather",
     slug: "phu-kien",
-    itemCount: 29,
     icon: ShoppingBag,
-    targetUrl: "/catalog?category=phu-kien",
+    targetUrl: "/catalog?categorySlug=phu-kien",
   },
   {
     id: "cat-tailored",
     name: "Đồ May Đo",
     subtitle: "Suits & Tailoring",
     slug: "may-do",
-    itemCount: 15,
     icon: Sparkles,
-    targetUrl: "/catalog?category=may-do",
+    targetUrl: "/catalog?categorySlug=may-do",
   },
 ];
 
-/**
- * CategoryQuickNav Component (Studio Icon Matrix Edition)
- * 
- * Mục tiêu: Cổng điều hướng danh mục dạng Icon tối giản đặt ngay dưới Hero.
- * Tuân thủ 100% DESIGN.md:
- * - Dùng Icon Hairline `stroke-[1.25]` siêu mảnh của Lucide.
- * - Thẻ Studio Icon Tile tỷ lệ 4:3, phẳng 100%, viền 1px `border-border/60`, góc `rounded-[2px]`.
- * - Zero hardcoded hex colors, 100% semantic tokens (`bg-background`, `bg-surface`, `text-foreground`).
- * - Mobile: Snap scroll ngang với thanh cuộn ẩn.
- * - Desktop: Lưới 6 cột dàn đều thanh lịch.
- */
 export default function CategoryQuickNav() {
+  const { data: featured } = useFeaturedCategories();
+  const { data: tree } = useCategoryTree();
+
+  const categories = useMemo<QuickCategoryItem[]>(() => {
+    const source =
+      featured && featured.length > 0
+        ? featured
+        : tree && tree.length > 0
+          ? tree
+          : null;
+
+    if (!source || source.length === 0) {
+      return FALLBACK_QUICK_CATEGORIES;
+    }
+
+    return source.slice(0, 6).map((cat) => ({
+      id: `cat-${cat.categoryId}`,
+      name: cat.name,
+      subtitle: cat.slug.replace(/-/g, " "),
+      slug: cat.slug,
+      badgeText: "KHÁM PHÁ",
+      icon: resolveCategoryIcon(cat.slug, cat.name),
+      targetUrl: `/catalog?categorySlug=${encodeURIComponent(cat.slug)}`,
+    }));
+  }, [featured, tree]);
+
   return (
     <section 
       aria-label="Cổng khám phá danh mục thời trang nhanh"
@@ -131,7 +151,7 @@ export default function CategoryQuickNav() {
             2. STUDIO ICON TILES (Lưới 6 Cột Desktop / Snap Scroll Mobile)
            ========================================================= */}
         <div className="flex md:grid md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 lg:gap-5 overflow-x-auto pb-4 md:pb-0 scrollbar-none snap-x snap-mandatory">
-          {QUICK_CATEGORIES.map((category) => {
+          {categories.map((category) => {
             const IconComponent = category.icon;
 
             return (
@@ -145,12 +165,13 @@ export default function CategoryQuickNav() {
                   {/* Icon Hairline stroke-[1.25] siêu mảnh */}
                   <IconComponent className="w-6 h-6 sm:w-7 sm:h-7 stroke-[1.25] text-foreground transition-transform duration-300 group-hover:scale-110" />
 
-                  {/* Badge đếm số lượng mẫu (Góc trên bên phải) */}
-                  <div className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm border border-border/60 px-1.5 py-0.5 rounded-[2px] transition-transform duration-300 group-hover:-translate-y-0.5">
-                    <span className="text-[9px] font-display font-medium uppercase tracking-wider text-muted-foreground tabular-nums">
-                      {category.itemCount} MẪU
-                    </span>
-                  </div>
+                  {category.badgeText && (
+                    <div className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm border border-border/60 px-1.5 py-0.5 rounded-[2px] transition-transform duration-300 group-hover:-translate-y-0.5">
+                      <span className="text-[9px] font-display font-medium uppercase tracking-wider text-muted-foreground tabular-nums">
+                        {category.badgeText}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Floating Action Arrow góc dưới (Hiện lên khi hover) */}
                   <div className="absolute bottom-2 right-2 w-6 h-6 bg-foreground text-background rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-300 shadow-none">

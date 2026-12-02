@@ -39,7 +39,7 @@ export async function listProductReviews(
   params?: ListProductReviewsParams
 ): Promise<ListProductReviewsRes> {
   const { data } = await axiosClient.get<ListProductReviewsRes>(
-    `/api/v1/products/${productId}/reviews`,
+    `/api/v1/catalog/products/${productId}/reviews`,
     { params: buildQuery(params) }
   );
   return unwrap(data, {

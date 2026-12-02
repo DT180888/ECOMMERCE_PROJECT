@@ -55,6 +55,7 @@ export enum OrderStatus {
   Completed = 5,
   Cancelled = 6,
   Refunded = 7,
+  Delivered = 8,
 }
 
 export type OrderStatusVariant = "warning" | "success" | "info" | "error" | "neutral";
@@ -132,6 +133,14 @@ export const ORDER_STATUS_CONFIGS: Record<OrderStatus, OrderStatusConfig> = {
     borderClass: " border-slate-500/30 hover:border-slate-500/60 data-[state=active]:!border-slate-500 data-[state=active]:text-slate-700 dark:data-[state=active]:text-slate-300",
     textClass: "text-slate-700 dark:text-slate-300",
     variant: "neutral",
+  },
+  [OrderStatus.Delivered]: {
+    label: "Đã giao hàng",
+    icon: "📦",
+    colorClass: "bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/30",
+    borderClass: " border-teal-500/30 hover:border-teal-500/60 data-[state=active]:!border-teal-500 data-[state=active]:text-teal-700 dark:data-[state=active]:text-teal-300",
+    textClass: "text-teal-700 dark:text-teal-300",
+    variant: "success",
   },
 };
 

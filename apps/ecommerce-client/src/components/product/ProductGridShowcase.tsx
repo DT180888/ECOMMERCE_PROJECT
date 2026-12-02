@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useProductList } from "@hooks/useProduct";
+import { useSmartCart } from "@hooks/useSmartCart";
+import { getProductById } from "@my-project/api";
 import { useToast, EditorialProductCard, Skeleton } from "@my-project/ui";
 import { buildImgSrc, DEFAULT_PRODUCT_IMAGE_URL } from "@my-project/shared-utils";
 import ProductCardSkeleton from "./ProductCardSkeleton";
@@ -54,6 +56,7 @@ export default function ProductGridShowcase({ limit = 12 }: ProductGridShowcaseP
   
   const [activeTab, setActiveTab] = useState<CategoryTabId>("all");
   const [wishlist, setWishlist] = useState<Record<number, boolean>>({});
+  const { addToCart } = useSmartCart();
   const toast = useToast();
 
   // Xử lý bật/tắt yêu thích sản phẩm
@@ -69,9 +72,35 @@ export default function ProductGridShowcase({ limit = 12 }: ProductGridShowcaseP
     });
   };
 
-  // Xử lý mua nhanh sản phẩm
-  const handleQuickBuy = (productName: string) => {
-    toast.success(`Đã thêm "${productName}" vào giỏ hàng`);
+  // Xử lý mua nhanh sản phẩm (gọi API thực + kiểm tra tồn kho)
+  const handleQuickBuy = async (productId: number) => {
+    try {
+      const detail = await getProductById(productId);
+      const activeSku = detail.skus?.find(
+        (sku) => sku.isActive && sku.available > 0
+      );
+      if (!activeSku) {
+        toast.error("Sản phẩm tạm thời hết hàng hoặc chưa có phân loại khả dụng.");
+        return;
+      }
+      const primaryImage =
+        detail.images?.find((img) => img.isPrimary)?.url ||
+        detail.images?.[0]?.url ||
+        "";
+      await addToCart({
+        skuId: activeSku.skuId,
+        productId: detail.productId,
+        productSlug: detail.slug,
+        name: detail.name,
+        skuCode: activeSku.skuCode,
+        priceMinor: activeSku.priceMinor,
+        quantity: 1,
+        primaryImageUrl: primaryImage,
+      });
+      toast.success(`Đã thêm "${detail.name}" vào giỏ hàng`);
+    } catch (error: any) {
+      toast.error(error?.message || "Không thể thêm sản phẩm vào giỏ hàng");
+    }
   };
 
   // =========================================================
@@ -239,7 +268,7 @@ export default function ProductGridShowcase({ limit = 12 }: ProductGridShowcaseP
                   detailUrl={detailUrl}
                   isWishlisted={isLiked}
                   onToggleWishlist={() => handleToggleWishlist(product.productId)}
-                  onAddToCart={() => handleQuickBuy(product.name)}
+                  onAddToCart={() => void handleQuickBuy(product.productId)}
                   renderLink={({ to, className, children }) => (
                     <Link to={to} className={className} title={product.name}>
                       {children}

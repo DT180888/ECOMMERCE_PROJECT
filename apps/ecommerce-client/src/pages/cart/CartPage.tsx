@@ -12,7 +12,7 @@ import {
 import { useToast } from "@my-project/ui";
 import { Button, Skeleton } from "@my-project/ui";
 import { Checkbox } from "@my-project/ui";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 
 const formatVND = (minor: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
@@ -20,40 +20,52 @@ const formatVND = (minor: number) =>
   );
 
 export default function CartPage() {
-  const { cart, isLoading, updateQuantity, removeItem, clearCart, isLoggedIn } =
-    useSmartCart();
+  const {
+    cart,
+    isLoading,
+    updateQuantity,
+    toggleItemSelected,
+    setAllSelected,
+    removeItem,
+    clearCart,
+    isLoggedIn,
+  } = useSmartCart();
 
   const nav = useNavigate();
   const toast = useToast();
 
-  const [selectedSkuIds, setSelectedSkuIds] = useState<number[]>([]);
   const [updatingSkuId, setUpdatingSkuId] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (cart && selectedSkuIds.length === 0 && cart.items.length > 0) {
-      setSelectedSkuIds(cart.items.map((i) => i.skuId));
-    }
-  }, [cart?.items.length]);
-
-  const toggleSelectAll = () => {
-    if (selectedSkuIds.length === cart?.items.length) {
-      setSelectedSkuIds([]);
-    } else {
-      setSelectedSkuIds(cart?.items.map((i) => i.skuId) || []);
-    }
-  };
-
-  const toggleSelectItem = (skuId: number) => {
-    setSelectedSkuIds((prev) =>
-      prev.includes(skuId)
-        ? prev.filter((id) => id !== skuId)
-        : [...prev, skuId]
-    );
-  };
+  const [updatingSelection, setUpdatingSelection] = useState(false);
 
   const selectedItems = useMemo(() => {
-    return cart?.items.filter((item) => selectedSkuIds.includes(item.skuId)) || [];
-  }, [cart?.items, selectedSkuIds]);
+    return cart?.items.filter((item) => item.isSelected) || [];
+  }, [cart?.items]);
+
+  const allSelected =
+    Boolean(cart && cart.items.length > 0 && selectedItems.length === cart.items.length);
+
+  const toggleSelectAll = async () => {
+    if (!cart || cart.items.length === 0 || updatingSelection) return;
+    setUpdatingSelection(true);
+    try {
+      await setAllSelected(!allSelected);
+    } catch (err: any) {
+      toast.error(err?.message || "Không thể cập nhật trạng thái chọn sản phẩm");
+    } finally {
+      setUpdatingSelection(false);
+    }
+  };
+
+  const toggleSelectItem = async (skuId: number, currentSelected: boolean) => {
+    setUpdatingSkuId(skuId);
+    try {
+      await toggleItemSelected(skuId, !currentSelected);
+    } catch (err: any) {
+      toast.error(err?.message || "Không thể cập nhật trạng thái chọn sản phẩm");
+    } finally {
+      setUpdatingSkuId(null);
+    }
+  };
 
   const subtotal = useMemo(() => {
     return selectedItems.reduce(
@@ -63,9 +75,15 @@ export default function CartPage() {
   }, [selectedItems]);
 
   const handleUpdateQuantity = async (skuId: number, newQty: number) => {
+    if (newQty > 20) {
+      toast.info("Số lượng tối đa cho mỗi sản phẩm là 20");
+      return;
+    }
     setUpdatingSkuId(skuId);
     try {
       await updateQuantity(skuId, newQty);
+    } catch (err: any) {
+      toast.error(err?.message || "Không thể cập nhật số lượng");
     } finally {
       setUpdatingSkuId(null);
     }
@@ -121,7 +139,6 @@ export default function CartPage() {
       `Bạn có muốn xóa "${name}" khỏi giỏ hàng?`,
       async () => {
         await removeItem(skuId);
-        setSelectedSkuIds(prev => prev.filter(id => id !== skuId));
         toast.success("Đã xóa sản phẩm");
       },
       "Xóa ngay"
@@ -133,7 +150,6 @@ export default function CartPage() {
       "Bạn chắc chắn muốn xóa toàn bộ giỏ hàng?",
       async () => {
         await clearCart();
-        setSelectedSkuIds([]);
         toast.info("Giỏ hàng đã được làm trống");
       },
       "Xóa hết"
@@ -163,7 +179,8 @@ export default function CartPage() {
         <section className="lg:col-span-2 bg-card border border-border/60 rounded-[2px] p-6 transition-all duration-300 space-y-6">
           <div className="flex items-center gap-4 px-6 py-2">
             <Checkbox
-              checked={selectedSkuIds.length === cart.items.length && cart.items.length > 0}
+              checked={allSelected}
+              disabled={updatingSelection}
               onChange={toggleSelectAll}
             />
             <span className="text-[10px] font-display font-medium uppercase tracking-widest text-muted-foreground">Chọn tất cả ({cart.items.length})</span>
@@ -173,17 +190,25 @@ export default function CartPage() {
             <div
               key={item.skuId}
               className={`group bg-surface/30 border border-border/60 rounded-[2px] p-5 sm:p-6 flex flex-col sm:flex-row gap-6 transition-colors ${
-                selectedSkuIds.includes(item.skuId) ? "border-foreground/60 bg-surface/50" : "hover:border-foreground/30"
+                item.isSelected ? "border-foreground/60 bg-surface/50" : "hover:border-foreground/30"
               }`}
             >
               <div className="flex items-center">
                 <Checkbox
-                  checked={selectedSkuIds.includes(item.skuId)}
-                  onChange={() => toggleSelectItem(item.skuId)}
+                  checked={item.isSelected}
+                  disabled={updatingSkuId === item.skuId || updatingSelection}
+                  onChange={() => toggleSelectItem(item.skuId, item.isSelected)}
                 />
               </div>
 
-              <Link to={`/product/${item.skuId}`} className="shrink-0 relative overflow-hidden rounded-[2px] bg-background border border-border/40 aspect-square w-full sm:w-32 p-2 flex items-center justify-center">
+              <Link
+                to={
+                  item.productId
+                    ? `/product/${item.productSlug || "item"}-${item.productId}`
+                    : "/catalog"
+                }
+                className="shrink-0 relative overflow-hidden rounded-[2px] bg-background border border-border/40 aspect-square w-full sm:w-32 p-2 flex items-center justify-center"
+              >
                 <img
                   src={item.primaryImageUrl ? buildImgSrc(item.primaryImageUrl) : DEFAULT_PRODUCT_IMAGE_URL}
                   alt={item.name}
@@ -201,7 +226,14 @@ export default function CartPage() {
                   <div className="flex justify-between items-start gap-4">
                     <div className="space-y-1">
                       <h3 className="text-base font-display font-medium text-foreground leading-tight">
-                        <Link to={`/product/${item.skuId}`} className="hover:text-muted-foreground transition-colors">
+                        <Link
+                          to={
+                            item.productId
+                              ? `/product/${item.productSlug || "item"}-${item.productId}`
+                              : "/catalog"
+                          }
+                          className="hover:text-muted-foreground transition-colors"
+                        >
                           {item.name}
                         </Link>
                       </h3>
@@ -232,7 +264,7 @@ export default function CartPage() {
                       type="button"
                       className="w-8 h-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors disabled:opacity-20 cursor-pointer"
                       onClick={() => handleUpdateQuantity(item.skuId, item.quantity + 1)}
-                      disabled={updatingSkuId === item.skuId}
+                      disabled={item.quantity >= 20 || updatingSkuId === item.skuId}
                       aria-label="Tăng số lượng"
                     >
                       <PlusIcon className="w-3.5 h-3.5" />
@@ -270,7 +302,7 @@ export default function CartPage() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Ước tính phí giao hàng</span>
-                <span className="text-success uppercase text-[10px] font-medium tracking-widest">Miễn phí</span>
+                <span className="text-muted-foreground uppercase text-[10px] font-medium tracking-widest">Tính khi thanh toán</span>
               </div>
               <div className="pt-4 border-t border-border/60 flex justify-between items-end">
                 <div className="space-y-0.5">

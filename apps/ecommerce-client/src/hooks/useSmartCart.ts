@@ -47,13 +47,48 @@ export function useSmartCart() {
   const updateQuantity = async (skuId: number, quantity: number) => {
     if (isLoggedIn) {
       const cartItem = cart?.items?.find(x => x.skuId === skuId);
-      if (!cartItem) return;
+      if (!cartItem?.cartItemId) return;
       return rUpdate.mutateAsync({ 
-        cartItemId: cartItem.cartItemId!, 
-        payload: { quantity } 
+        cartItemId: cartItem.cartItemId, 
+        payload: { quantity, isSelected: cartItem.isSelected } 
       });
     } else {
       return lUpdate.mutateAsync({ skuId, quantity });
+    }
+  };
+
+  const toggleItemSelected = async (skuId: number, isSelected: boolean) => {
+    if (isLoggedIn) {
+      const cartItem = cart?.items?.find(x => x.skuId === skuId);
+      if (!cartItem?.cartItemId) return;
+      return rUpdate.mutateAsync({
+        cartItemId: cartItem.cartItemId,
+        payload: { quantity: cartItem.quantity, isSelected },
+      });
+    } else {
+      return lUpdate.mutateAsync({ skuId, isSelected });
+    }
+  };
+
+  const setAllSelected = async (isSelected: boolean) => {
+    const itemsToUpdate = (cart?.items ?? []).filter(x => x.isSelected !== isSelected);
+    if (itemsToUpdate.length === 0) return;
+
+    if (isLoggedIn) {
+      await Promise.all(
+        itemsToUpdate
+          .filter(x => !!x.cartItemId)
+          .map(x =>
+            rUpdate.mutateAsync({
+              cartItemId: x.cartItemId!,
+              payload: { quantity: x.quantity, isSelected },
+            })
+          )
+      );
+    } else {
+      for (const item of itemsToUpdate) {
+        await lUpdate.mutateAsync({ skuId: item.skuId, isSelected });
+      }
     }
   };
 
@@ -82,6 +117,8 @@ export function useSmartCart() {
     isLoggedIn,
     addToCart,
     updateQuantity,
+    toggleItemSelected,
+    setAllSelected,
     removeItem,
     clearCart,
     isActionPending: rAdd.isPending || lAdd.isPending || rUpdate.isPending || lUpdate.isPending

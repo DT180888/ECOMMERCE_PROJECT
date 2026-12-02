@@ -4,7 +4,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cn } from "../shared/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-sm text-[13px] font-sans font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:border-primary disabled:pointer-events-none disabled:opacity-40 select-none cursor-pointer touch-manipulation",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-sm text-[13px] font-sans font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 focus-visible:border-primary disabled:pointer-events-none disabled:opacity-40 select-none cursor-pointer touch-manipulation",
   {
     variants: {
       variant: {

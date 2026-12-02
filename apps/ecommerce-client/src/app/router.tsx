@@ -27,6 +27,7 @@ const UserProfilePage = lazy(() => import("@pages/account/user/UserProfilePage")
 const OrderHistoryPage = lazy(() => import("@pages/account/order/OrderHistoryPage"));
 const OrderConfirmationPage = lazy(() => import("@pages/account/order/OrderConfirmationPage"));
 const MyVouchersPage = lazy(() => import("@pages/account/vouchers/MyVouchersPage"));
+const MyTicketsPage = lazy(() => import("@pages/account/tickets/MyTicketsPage"));
 const AccountDashboardPage = lazy(() => import("@pages/account/AccountDashboardPage"));
 
 // Guards
@@ -65,6 +66,7 @@ const router = createBrowserRouter([
           { path: "orders", element: withSuspense(OrderHistoryPage) },
           { path: "orders/:id", element: withSuspense(OrderConfirmationPage) },
           { path: "vouchers", element: withSuspense(MyVouchersPage) },
+          { path: "tickets", element: withSuspense(MyTicketsPage) },
         ],
       },
     ],

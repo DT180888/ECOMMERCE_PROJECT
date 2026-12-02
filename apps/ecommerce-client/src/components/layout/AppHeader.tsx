@@ -115,7 +115,7 @@ export default function AppHeader() {
           <NavLink to="/" className={navLinkClass}>Trang Chủ</NavLink>
           <NavLink to="/catalog" className={navLinkClass}>Sản Phẩm</NavLink>
           <NavLink to="/catalog?sort=newest" className={navLinkClass}>Bộ Sưu Tập</NavLink>
-          <NavLink to="/catalog?onSale=true" className={navLinkClass}>Khuyến Mãi</NavLink>
+          <NavLink to="/catalog?hasPromotion=true" className={navLinkClass}>Khuyến Mãi</NavLink>
         </nav>
 
         {/* Right: Actions (Search Expand, Wishlist, Cart, Account, Theme) */}
@@ -282,7 +282,7 @@ export default function AppHeader() {
           <NavLink to="/" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Trang Chủ</NavLink>
           <NavLink to="/catalog" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Sản Phẩm</NavLink>
           <NavLink to="/catalog?sort=newest" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Bộ Sưu Tập</NavLink>
-          <NavLink to="/catalog?onSale=true" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Khuyến Mãi</NavLink>
+          <NavLink to="/catalog?hasPromotion=true" onClick={() => setMobileMenuOpen(false)} className={navLinkClass}>Khuyến Mãi</NavLink>
         </div>
       )}
 

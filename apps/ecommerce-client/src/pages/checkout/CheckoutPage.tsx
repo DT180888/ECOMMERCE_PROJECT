@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useSmartCart } from "@hooks/useSmartCart";
+import { couponClientApi } from "@my-project/api";
 import AddressBook from "@components/address/AddressBook";
 import AddressPicker from "@components/address/AddressPicker";
 import { useCheckoutOrder, useCheckoutPreview } from "@hooks/useOrder";
@@ -56,16 +58,50 @@ export default function CheckoutPage() {
     [selectedItems]
   );
 
+  const cartImageBySkuId = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const item of selectedItems) {
+      if (item.primaryImageUrl) {
+        map.set(item.skuId, item.primaryImageUrl);
+      }
+    }
+    return map;
+  }, [selectedItems]);
+
+  const { data: myVouchers } = useQuery({
+    queryKey: ["me", "vouchers"],
+    queryFn: couponClientApi.getMyVouchers,
+    enabled: isLoggedIn,
+    staleTime: 60_000,
+  });
+
+  const availableVouchers = useMemo(() => {
+    const now = Date.now();
+    return (myVouchers ?? []).filter((v) => {
+      if (v.isRedeemed) return false;
+      if (v.endsAt && new Date(v.endsAt).getTime() < now) return false;
+      return true;
+    });
+  }, [myVouchers]);
+
   const effectiveBillToId = billSame ? shipToId : billToId ?? shipToId ?? null;
 
   const {
     data: preview,
     isLoading: previewLoading,
+    isFetching: previewFetching,
   } = useCheckoutPreview({
     shipToAddressId: shipToId,
     billToAddressId: effectiveBillToId,
     couponCode: appliedCoupon || undefined,
   });
+
+  const couponRejected =
+    Boolean(appliedCoupon) &&
+    !previewLoading &&
+    !previewFetching &&
+    Boolean(preview) &&
+    !preview?.appliedCoupon;
 
   if (!isLoggedIn) {
     return (
@@ -225,10 +261,81 @@ export default function CheckoutPage() {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCouponCode(e.target.value)}
                 className="flex-1"
               />
-              <Button onClick={() => setAppliedCoupon(couponCode)}>
+              <Button
+                type="button"
+                onClick={() => setAppliedCoupon(couponCode.trim())}
+                disabled={!couponCode.trim() || previewFetching}
+              >
                 Áp dụng
               </Button>
             </div>
+
+            {appliedCoupon && preview?.appliedCoupon && (
+              <div className="flex items-center justify-between gap-2 rounded-inner border border-green-500/30 bg-green-500/10 px-3.5 py-2 text-xs text-green-700 dark:text-green-400">
+                <span>
+                  Đã áp dụng mã <strong className="font-mono">{preview.appliedCoupon}</strong>
+                  {preview.discountMinor > 0 ? ` (-${formatVND(preview.discountMinor)})` : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppliedCoupon("");
+                    setCouponCode("");
+                  }}
+                  className="font-bold uppercase tracking-wider underline hover:opacity-80"
+                >
+                  Bỏ mã
+                </button>
+              </div>
+            )}
+
+            {couponRejected && (
+              <div className="flex items-center justify-between gap-2 rounded-inner border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs text-red-600 dark:text-red-400">
+                <span>
+                  Mã <strong className="font-mono">{appliedCoupon}</strong> không hợp lệ, đã hết hạn hoặc chưa đủ điều kiện áp dụng.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppliedCoupon("");
+                    setCouponCode("");
+                  }}
+                  className="font-bold uppercase tracking-wider underline hover:opacity-80 shrink-0"
+                >
+                  Xóa
+                </button>
+              </div>
+            )}
+
+            {availableVouchers.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+                  Voucher khả dụng của bạn ({availableVouchers.length})
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {availableVouchers.slice(0, 6).map((v) => {
+                    const isSelected = appliedCoupon.toLowerCase() === v.code.toLowerCase();
+                    return (
+                      <button
+                        key={v.couponId}
+                        type="button"
+                        onClick={() => {
+                          setCouponCode(v.code);
+                          setAppliedCoupon(v.code);
+                        }}
+                        className={`px-3 py-1.5 rounded-inner border text-xs font-mono transition-colors cursor-pointer ${
+                          isSelected
+                            ? "border-primary bg-primary/10 text-primary font-bold"
+                            : "border-border hover:border-foreground text-foreground"
+                        }`}
+                      >
+                        {v.code} · {v.type === 0 ? `-${v.value}%` : `-${formatVND(v.value)}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </section>
         </section>
 
@@ -251,7 +358,11 @@ export default function CheckoutPage() {
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="shrink-0 w-12 h-12 rounded-inner bg-background shadow-neo-inset-sm p-1.5 flex items-center justify-center relative overflow-hidden">
                       <img
-                        src={it.primaryImageUrl ? buildImgSrc(it.primaryImageUrl) : DEFAULT_PRODUCT_IMAGE_URL}
+                        src={
+                          (it.primaryImageUrl || (it.skuId ? cartImageBySkuId.get(it.skuId) : undefined))
+                            ? buildImgSrc(it.primaryImageUrl || cartImageBySkuId.get(it.skuId!))
+                            : DEFAULT_PRODUCT_IMAGE_URL
+                        }
                         alt={it.productName || it.name}
                         className="w-full h-full object-contain"
                       />

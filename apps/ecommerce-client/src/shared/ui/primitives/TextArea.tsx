@@ -24,8 +24,8 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
 
           // Focus State & Error Handling
           error
-            ? "border-error focus:border-error focus:ring-2 focus:ring-error/20 bg-error/5"
-            : "focus:border-primary focus:ring-2 focus:ring-primary/20 focus:bg-card",
+            ? "border-error focus:border-error focus:ring-1 focus:ring-error/20 bg-error/5"
+            : "focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-card",
 
           // Disabled
           "disabled:opacity-50 disabled:bg-surface-tertiary disabled:cursor-not-allowed",

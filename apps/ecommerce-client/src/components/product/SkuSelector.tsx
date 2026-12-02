@@ -31,7 +31,7 @@ export default function SkuSelector({ productId, onChange, defaultPick }: Props)
 
   useEffect(() => {
     if (activeSkus.length > 0 && !hasAutoSelected.current && Object.keys(pick).length === 0) {
-      const firstSku = activeSkus[0];
+      const firstSku = activeSkus.find((s) => (s.available ?? 0) > 0) ?? activeSkus[0];
       const newPick: Record<number, string> = {};
       firstSku.options.forEach((o) => {
         newPick[o.attributeId] = o.value;
@@ -46,7 +46,7 @@ export default function SkuSelector({ productId, onChange, defaultPick }: Props)
   useEffect(() => {
     if (!onChange) return;
     if (isLoading || activeSkus.length === 0) return;
-    if (current) {
+    if (current && (current.available ?? 0) > 0) {
       onChange(current.skuId, current.priceMinor, current.skuCode);
     } else {
       onChange(null);

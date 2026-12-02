@@ -6,8 +6,8 @@ const NAV_COLLECTION = [
   { label: "Trang chủ", to: "/" },
   { label: "Sản phẩm mới về", to: "/catalog?sort=newest" },
   { label: "Bộ sưu tập S-S 2026", to: "/catalog" },
-  { label: "Sản phẩm nổi bật", to: "/catalog?featured=true" },
-  { label: "Ưu đãi đặc quyền", to: "/catalog?onSale=true" },
+  { label: "Sản phẩm nổi bật", to: "/catalog?sort=newest" },
+  { label: "Ưu đãi đặc quyền", to: "/catalog?hasPromotion=true" },
 ];
 
 const NAV_CARE = [

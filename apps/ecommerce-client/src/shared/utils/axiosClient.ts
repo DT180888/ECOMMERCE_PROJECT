@@ -37,9 +37,11 @@ const notifyQueue = (token: string | null) => {
 
 axiosClient.interceptors.response.use(
   (res) => {
-    if (res.data && res.data.hasOwnProperty("success")) {
-      if (res.data.data !== undefined) {
+    if (res.data && Object.prototype.hasOwnProperty.call(res.data, "success")) {
+      if (res.data.data !== undefined && res.data.data !== null) {
         res.data = res.data.data;
+      } else if (res.data.data === null && typeof res.data.message === "string" && res.data.message.trim()) {
+        res.data = res.data.message;
       }
     }
     return res;
@@ -50,33 +52,51 @@ axiosClient.interceptors.response.use(
 
     if (error.response && error.response.data) {
       const apiResponse = error.response.data as any;
-      if (apiResponse && typeof apiResponse === "object" && apiResponse.hasOwnProperty("success") && !apiResponse.success) {
-        
+      if (apiResponse && typeof apiResponse === "object" && Object.prototype.hasOwnProperty.call(apiResponse, "success") && !apiResponse.success) {
         let detailedError = apiResponse.message;
-        
+
         if (apiResponse.errors) {
-          if (typeof apiResponse.errors === "string") {
+          if (typeof apiResponse.errors === "string" && apiResponse.errors.trim()) {
             detailedError = apiResponse.errors;
+          } else if (Array.isArray(apiResponse.errors) && apiResponse.errors.length > 0) {
+            const first = apiResponse.errors[0];
+            if (typeof first === "string") {
+              detailedError = first;
+            } else if (first && typeof first === "object") {
+              detailedError = first.description || first.message || detailedError;
+            }
           } else if (apiResponse.errors.message) {
             detailedError = apiResponse.errors.message;
           } else if (apiResponse.errors.error) {
             detailedError = apiResponse.errors.error;
           } else if (typeof apiResponse.errors === "object") {
-            // Lấy value đầu tiên của object (thường dùng cho FluentValidation)
             const firstKey = Object.keys(apiResponse.errors)[0];
             if (firstKey) {
-               const firstErr = apiResponse.errors[firstKey];
-               detailedError = Array.isArray(firstErr) ? firstErr[0] : firstErr;
+              const firstErr = apiResponse.errors[firstKey];
+              if (Array.isArray(firstErr) && typeof firstErr[0] === "string") {
+                detailedError = firstErr[0];
+              } else if (typeof firstErr === "string") {
+                detailedError = firstErr;
+              }
             }
           }
         }
-        
+
         console.error("API Error:", detailedError);
         error.message = detailedError || error.message;
+      } else if (apiResponse && typeof apiResponse === "object") {
+        const rawMsg = apiResponse.error || apiResponse.message || apiResponse.title;
+        if (typeof rawMsg === "string" && rawMsg.trim()) {
+          error.message = rawMsg;
+        }
       }
     }
 
-    if (status === 401 && !original?._retry) {
+    const reqUrl = (original?.url ?? "").toLowerCase();
+    const isAuthRequest =
+      reqUrl.includes("/api/v1/auth/login") || reqUrl.includes("/api/v1/auth/refresh");
+
+    if (status === 401 && !original?._retry && !isAuthRequest) {
       if (isRefreshing) {
         // ĐANG refresh: chờ token mới rồi retry 1 lần
         return new Promise((resolve, reject) => {

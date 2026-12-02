@@ -10,6 +10,22 @@ import type {
   UpdateOrderStatusReq
 } from "./types";
 
+const PAYMENT_STATUS_LABELS: Record<number, string> = {
+  0: "Chờ thanh toán",
+  1: "Đã thanh toán",
+  2: "Thanh toán thất bại",
+  3: "Đã hoàn tiền",
+  4: "Thanh toán thành công",
+};
+
+const SHIPMENT_STATUS_LABELS: Record<number, string> = {
+  0: "Chờ lấy hàng",
+  1: "Đã bàn giao vận chuyển",
+  2: "Đang vận chuyển",
+  3: "Đã giao hàng",
+  4: "Giao hàng thất bại",
+};
+
 const normalizeOrderDetail = (order: any): OrderDetail => {
   if (!order) return order;
   const shipAddr = order.shipToAddress ?? order.shipTo ?? null;
@@ -26,11 +42,11 @@ const normalizeOrderDetail = (order: any): OrderDetail => {
     billTo: billAddr,
     payments: (order.payments || []).map((p: any) => ({
       ...p,
-      statusText: p.statusText || (p.status === 2 ? "Đã thanh toán" : "Chưa thanh toán"),
+      statusText: p.statusText || PAYMENT_STATUS_LABELS[p.status] || "Chờ thanh toán",
     })),
     shipments: (order.shipments || []).map((s: any) => ({
       ...s,
-      statusText: s.statusText || (s.status === 4 ? "Đã giao hàng" : "Đang xử lý"),
+      statusText: s.statusText || SHIPMENT_STATUS_LABELS[s.status] || "Đang xử lý",
     })),
   };
 };

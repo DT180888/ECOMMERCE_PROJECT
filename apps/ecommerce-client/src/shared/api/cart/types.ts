@@ -6,6 +6,7 @@ export type CartItem = {
   cartItemId?: CartItemId;
   skuId: SkuId;
   productId?: number;
+  productSlug?: string;
   name: string;
   skuCode: string;
   priceMinor: number;
@@ -29,6 +30,7 @@ export type CartRes = {
     cartItemId: CartItemId;
     skuId: SkuId;
     productId: number;
+    productSlug?: string;
     name: string;
     skuCode: string;
     priceMinor: number;

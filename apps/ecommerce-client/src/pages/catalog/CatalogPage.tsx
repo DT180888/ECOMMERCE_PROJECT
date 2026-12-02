@@ -12,7 +12,7 @@ import {
 import CatalogFilterDrawer from "@components/catalog/CatalogFilterDrawer";
 import CatalogFilterSidebar from "@components/catalog/CatalogFilterSidebar";
 import ProductGrid, { ViewMode } from "@components/product/ProductGrid";
-import { useProductList, useFilterableAttributes } from "@hooks/useProduct";
+import { useInfiniteProductList, useFilterableAttributes } from "@hooks/useProduct";
 import type { ProductListParams } from "@my-project/api";
 import { useBrandBySlug, useBrandOptions } from "@hooks/useBrand";
 import { useCategoryBySlug, useCategoryOptions } from "@hooks/useCategory";
@@ -48,11 +48,31 @@ export default function CatalogPage() {
 
   const { data: filterData } = useFilterableAttributes();
 
-  const page = parseInt(sp.get("page") || "1", 10);
-  const size = parseInt(sp.get("size") || "24", 10);
+  const pageSize = Math.min(Math.max(parseInt(sp.get("size") || "24", 10) || 24, 1), 100);
+  const categorySlug = sp.get("categorySlug") || sp.get("category") || undefined;
+  const hasPromotion =
+    sp.get("hasPromotion") === "true" || sp.get("onSale") === "true"
+      ? true
+      : undefined;
 
-  const params: ProductListParams = useMemo(() => {
-    const standardKeys = ["keyword", "brandSlug", "categorySlug", "priceMin", "priceMax", "sort", "page", "size", "collectionSlug", "promotionId"];
+  const params: Omit<ProductListParams, "page"> = useMemo(() => {
+    const standardKeys = [
+      "keyword",
+      "brandSlug",
+      "categorySlug",
+      "category",
+      "priceMin",
+      "priceMax",
+      "sort",
+      "page",
+      "size",
+      "collectionSlug",
+      "promotionId",
+      "hasPromotion",
+      "onSale",
+      "featured",
+      "lookbook",
+    ];
     const attrFilters: string[] = [];
     for (const [key, value] of sp.entries()) {
       if (!standardKeys.includes(key) && value) {
@@ -62,22 +82,31 @@ export default function CatalogPage() {
     return {
       keyword: sp.get("keyword") || undefined,
       brandSlug: sp.get("brandSlug") || undefined,
-      categorySlug: sp.get("categorySlug") || undefined,
+      categorySlug,
       priceMin: parseIntOrUndef(sp.get("priceMin")),
       priceMax: parseIntOrUndef(sp.get("priceMax")),
       sort: sp.get("sort") || undefined,
       collectionSlug: sp.get("collectionSlug") || undefined,
       promotionId: parseIntOrUndef(sp.get("promotionId")),
+      hasPromotion,
       attrs: attrFilters.length > 0 ? attrFilters.join("|") : undefined,
-      page: 1, // Luôn nạp từ page 1 với size tích lũy cho Infinite Scroll
-      size,
+      size: pageSize,
     };
-  }, [sp, size]);
+  }, [sp, pageSize, categorySlug, hasPromotion]);
 
-  const { data, isLoading, isFetching } = useProductList(params);
-  const items = data?.items ?? [];
-  const total = data?.total ?? 0;
-  const hasMore = items.length < total;
+  const {
+    data,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteProductList(params);
+  const items = useMemo(
+    () => data?.pages.flatMap((p) => p.items) ?? [],
+    [data]
+  );
+  const total = data?.pages[0]?.total ?? 0;
+  const hasMore = Boolean(hasNextPage);
 
   const promotionId = parseIntOrUndef(sp.get("promotionId"));
   const { data: promotionData } = usePromotion(promotionId);
@@ -85,7 +114,6 @@ export default function CatalogPage() {
   const collectionSlug = sp.get("collectionSlug") || undefined;
   const { data: collectionData } = useCollectionBySlug(collectionSlug);
 
-  const categorySlug = sp.get("categorySlug") || undefined;
   const { data: categoryData } = useCategoryBySlug(categorySlug);
 
   const brandSlug = sp.get("brandSlug") || undefined;
@@ -99,18 +127,17 @@ export default function CatalogPage() {
   const toast = useToast();
 
   const handleLoadMore = () => {
-    if (isFetching || !hasMore) return;
-    const nextSize = size + 24;
-    const next = new URLSearchParams(sp);
-    next.set("size", String(nextSize));
-    setSp(next, { replace: true });
+    if (isFetchingNextPage || !hasMore) return;
+    void fetchNextPage();
   };
 
   const handleAddToCart = async (productId: number) => {
     try {
       toast.info("Đang xử lý...");
       const productDetail = await getProductById(productId);
-      const activeSku = productDetail.skus?.find((sku) => sku.isActive);
+      const activeSku = productDetail.skus?.find(
+        (sku) => sku.isActive && sku.available > 0
+      );
       if (!activeSku) {
         toast.error("Sản phẩm tạm thời hết hàng hoặc không có phân loại khả dụng.");
         return;
@@ -121,6 +148,7 @@ export default function CatalogPage() {
       await addToCart({
         skuId: activeSku.skuId,
         productId: productDetail.productId,
+        productSlug: productDetail.slug,
         name: productDetail.name,
         skuCode: activeSku.skuCode,
         priceMinor: activeSku.priceMinor,
@@ -163,7 +191,7 @@ export default function CatalogPage() {
       });
     }
 
-    const categorySlugStr = sp.get("categorySlug");
+    const categorySlugStr = sp.get("categorySlug") || sp.get("category");
     if (categorySlugStr && categoryData) {
       chips.push({
         key: "categorySlug",
@@ -171,6 +199,7 @@ export default function CatalogPage() {
         onClear: () => {
           const next = new URLSearchParams(sp);
           next.delete("categorySlug");
+          next.delete("category");
           setSp(next);
         }
       });
@@ -197,6 +226,19 @@ export default function CatalogPage() {
         onClear: () => {
           const next = new URLSearchParams(sp);
           next.delete("promotionId");
+          setSp(next);
+        }
+      });
+    }
+
+    if (hasPromotion) {
+      chips.push({
+        key: "hasPromotion",
+        label: "Đang khuyến mãi",
+        onClear: () => {
+          const next = new URLSearchParams(sp);
+          next.delete("hasPromotion");
+          next.delete("onSale");
           setSp(next);
         }
       });
@@ -245,7 +287,21 @@ export default function CatalogPage() {
 
   const clearAllFilters = () => {
     const next = new URLSearchParams(sp);
-    ["brandSlug", "categorySlug", "priceMin", "priceMax", "keyword", "page", "collectionSlug", "promotionId"].forEach((k) => next.delete(k));
+    [
+      "brandSlug",
+      "categorySlug",
+      "category",
+      "priceMin",
+      "priceMax",
+      "keyword",
+      "page",
+      "collectionSlug",
+      "promotionId",
+      "hasPromotion",
+      "onSale",
+      "featured",
+      "lookbook",
+    ].forEach((k) => next.delete(k));
     filterData?.attributes.forEach((attr) => next.delete(attr.slug));
     setSp(next);
   };
@@ -268,6 +324,9 @@ export default function CatalogPage() {
     }
     if (promotionData) {
       return promotionData.name;
+    }
+    if (hasPromotion) {
+      return "Ưu Đãi & Khuyến Mãi";
     }
     if (keyword) {
       return `Kết quả: "${keyword}"`;
@@ -439,10 +498,10 @@ export default function CatalogPage() {
             <ProductGrid
               list={items}
               isLoading={isLoading}
-              isLoadingMore={isFetching && items.length > 0}
+              isLoadingMore={isFetchingNextPage}
               hasMore={hasMore}
               viewMode={viewMode}
-              skeletonCount={size}
+              skeletonCount={pageSize}
               emptyText="Không tìm thấy sản phẩm nào phù hợp với bộ lọc hiện tại."
               onAddToCart={handleAddToCart}
               onLoadMore={handleLoadMore}
