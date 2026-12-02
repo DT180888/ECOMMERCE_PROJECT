@@ -19,7 +19,9 @@ dist-ssr
 !.env.example
 
 # Editor directories and files
+.agents/
 .claude/
+skills-lock.json
 .vscode/*
 !.vscode/extensions.json
 .idea
