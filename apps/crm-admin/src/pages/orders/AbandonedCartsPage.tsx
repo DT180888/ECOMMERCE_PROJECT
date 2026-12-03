@@ -5,7 +5,7 @@ import { ArrowClockwise, EnvelopeSimple } from "@phosphor-icons/react";
 import {
   abandonedCartsApi,
   type AbandonedCartDto,
-} from "@/services/crmApi";
+} from "@/features/orders";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

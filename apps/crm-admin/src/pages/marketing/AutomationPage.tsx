@@ -9,7 +9,7 @@ import {
 import {
   automationApi,
   type AutomationTriggerDto,
-} from "@/services/crmApi";
+} from "@/features/marketing";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

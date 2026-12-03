@@ -7,7 +7,7 @@ import {
   customer360Api,
   usersApi,
   type AdminUserDto,
-} from "@/services/crmApi";
+} from "@/features/customers";
 import { formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

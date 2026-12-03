@@ -1,33 +1,57 @@
-import { Outlet, Link } from "react-router-dom";
-import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { useEffect } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { ArrowLeft, Moon, Sun } from "@phosphor-icons/react";
+import { useThemeStore } from "@/lib/theme";
 
-export default function AuthLayout() {
+export function AuthLayout() {
+  const { pathname } = useLocation();
+  const { theme, toggleTheme } = useThemeStore();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 sm:p-8 animate-in fade-in duration-1000">
-      
-      {/* Global Back Link */}
-      <div className="fixed top-8 left-8 sm:top-12 sm:left-12 z-20">
-        <Link 
-          to="/" 
-          className="group flex items-center gap-3 text-[10px] font-black text-muted uppercase tracking-[0.2em] hover:text-foreground transition-all"
-        >
-          <div className="w-8 h-8 rounded-full border border-black/[0.05] flex items-center justify-center group-hover:bg-white group-hover:shadow-sm transition-all">
-            <ArrowLeftIcon className="w-3 h-3 md:w-4 md:h-4 group-hover:-translate-x-0.5 transition-transform" />
-          </div>
-          Trang chủ
-        </Link>
-      </div>
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <header className="h-16 border-b border-border bg-surface">
+        <div className="store-container flex h-full items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm text-foreground-muted transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Cửa hàng</span>
+          </Link>
 
-      {/* Main Content Area (Pages will provide their own card) */}
-      <div className="w-full flex justify-center py-10 transition-all">
-        <Outlet />
-      </div>
+          <Link
+            to="/"
+            className="text-lg font-semibold tracking-tight text-foreground"
+          >
+            Minimalism
+          </Link>
 
-      {/* Footer helper for Auth */}
-      <div className="fixed bottom-8 text-center sm:bottom-12">
-         <p className="text-[10px] font-black text-muted uppercase tracking-[0.3em]">Minimalism 2.0 Auth Flow</p>
-      </div>
+          <button
+            type="button"
+            aria-label={
+              theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"
+            }
+            onClick={toggleTheme}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-subtle hover:text-foreground cursor-pointer"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-[18px] w-[18px]" />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" />
+            )}
+          </button>
+        </div>
+      </header>
 
+      <main className="flex flex-1 items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-card sm:p-8">
+          <Outlet />
+        </div>
+      </main>
     </div>
   );
 }

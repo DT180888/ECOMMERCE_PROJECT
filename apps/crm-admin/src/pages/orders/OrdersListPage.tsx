@@ -7,7 +7,7 @@ import {
   ORDER_STATUS_META,
   ordersApi,
   type AdminOrderListItem,
-} from "@/services/ordersApi";
+} from "@/features/orders";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,9 @@ import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "@/lib/toast";
 import { PERMISSIONS } from "@/app/navigation";
-import { useAuthStore } from "@/lib/auth";
+import { useAuthStore } from "@/features/auth";
 import { useTableUrlFilters } from "@/lib/use-table-url-filters";
-import { CreateDraftOrderDialog } from "@/components/orders/CreateDraftOrderDialog";
+import { CreateDraftOrderDialog } from "@/features/orders";
 
 export function OrdersListPage() {
   const navigate = useNavigate();

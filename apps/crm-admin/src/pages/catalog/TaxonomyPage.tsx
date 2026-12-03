@@ -4,7 +4,7 @@ import {
   AttributesSection,
   BrandsSection,
   CategoriesSection,
-} from "@/components/catalog/TaxonomyTabs";
+} from "@/features/catalog";
 
 export function TaxonomyPage() {
   const [searchParams, setSearchParams] = useSearchParams();

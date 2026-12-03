@@ -1,145 +1,135 @@
-import { useState, FormEvent } from "react";
-import { useConfirmEmailAndSetPassword } from "@hooks/useAuth";
-import { Button } from "@my-project/ui";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Input } from "@my-project/ui";
-import { useToast } from "@my-project/ui";
-import { 
-  ShieldCheckIcon, 
-  XCircleIcon, 
-  CheckCircleIcon,
-  ArrowRightIcon 
-} from "@heroicons/react/24/outline";
-import AuthShell from "./AuthShell";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { WarningCircle } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/input";
+import { toast } from "@/lib/toast";
+import { PasswordInput } from "@/features/auth/components/PasswordInput";
+import {
+  setPasswordSchema,
+  type SetPasswordFormValues,
+} from "@/features/auth/schemas";
+import { useAuthStore } from "@/features/auth/store";
 
 export default function ConfirmEmailPage() {
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const confirm = useConfirmEmailAndSetPassword();
-  const toast = useToast();
+  const [searchParams] = useSearchParams();
+  const confirmEmailAndLogin = useAuthStore((s) => s.confirmEmailAndLogin);
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const userId = searchParams.get("userId");
-  const token = searchParams.get("token");
+  const userId = searchParams.get("userId")?.trim() || "";
+  const token = searchParams.get("token")?.trim() || "";
 
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<SetPasswordFormValues>({
+    resolver: zodResolver(setPasswordSchema),
+    defaultValues: {
+      newPassword: "",
+      confirmPassword: "",
+    },
+  });
 
   if (!userId || !token) {
     return (
-      <AuthShell
-        title="Liên kết không hợp lệ"
-        subtitle="Vui lòng kiểm tra lại đường dẫn trong email của bạn. Có thể liên kết đã hết hạn."
-        icon={<XCircleIcon className="w-6 h-6 stroke-1 text-foreground" />}
-        footerText="Bảo mật Minimalism đồng hành cùng bạn"
-      >
-        <div className="space-y-6 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <Link to="/" className="h-10 w-full flex items-center justify-center rounded-button font-medium text-xs uppercase tracking-widest transition-all active:scale-[0.98]">
-              Về trang chủ
-          </Link>
-        </div>
-      </AuthShell>
+      <div className="space-y-4 text-center">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Liên kết không hợp lệ
+        </h1>
+        <p className="text-sm text-foreground-muted">
+          Liên kết kích hoạt bị thiếu thông tin hoặc đã hết hạn. Vui lòng đăng
+          ký lại để nhận liên kết mới.
+        </p>
+        <Button asChild className="w-full">
+          <Link to="/auth/register">Quay lại trang đăng ký</Link>
+        </Button>
+      </div>
     );
   }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-
-    if (!userId || !token) {
-        toast.error("Thiếu thông tin xác thực.");
-        return;
-    }
-
-    if (newPassword !== confirmPassword) {
-        toast.error("Mật khẩu nhập lại không khớp!");
-        return;
-    }
-
-    if (newPassword.length < 6) {
-        toast.error("Mật khẩu phải có ít nhất 6 ký tự.");
-        return;
-    }
-
+  const onSubmit = async (values: SetPasswordFormValues) => {
+    setServerError(null);
     try {
-      await confirm.mutateAsync({ 
-          userId, 
-          token, 
-          newPassword 
+      await confirmEmailAndLogin({
+        userId,
+        token,
+        newPassword: values.newPassword,
       });
       toast.success("Kích hoạt tài khoản thành công!");
-      setIsSuccess(true);
-    } catch (error) {
-      const err = error as any;
-      const msg = err?.message || "Lỗi kích hoạt tài khoản. Link có thể đã hết hạn.";
-      toast.error(msg);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setServerError(
+        err instanceof Error
+          ? err.message
+          : "Không thể kích hoạt tài khoản. Vui lòng thử lại."
+      );
     }
-  }
-
-  if (isSuccess) {
-    return (
-      <AuthShell
-        title="Chào mừng bạn!"
-        subtitle="Tài khoản của bạn đã được kích hoạt thành công. Hãy bắt đầu trải nghiệm mua sắm tuyệt vời nhất."
-        icon={<CheckCircleIcon className="w-6 h-6 stroke-1 text-foreground" />}
-        footerText="Bảo mật Minimalism đồng hành cùng bạn"
-      >
-        <div className="space-y-6 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <Button 
-            onClick={() => navigate("/", { replace: true })}
-            className="w-full font-medium text-xs uppercase tracking-widest"
-          >
-              Khám phá ngay
-          </Button>
-        </div>
-      </AuthShell>
-    );
-  }
+  };
 
   return (
-    <AuthShell
-      title="Thiết lập mật khẩu"
-      subtitle="Hoàn tất quy trình đăng ký bằng mật khẩu mới"
-      icon={<ShieldCheckIcon className="w-6 h-6 stroke-1" />}
-      footerText="Bảo mật Minimalism đồng hành cùng bạn"
-    >
-      <form onSubmit={onSubmit} className="space-y-6">
-        <div className="space-y-4">
-          <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" style={{ animationDelay: "50ms" }}>
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-widest ml-1">Mật khẩu mới</label>
-            <Input 
-              className="w-full" 
-              placeholder="••••••••" 
-              type="password" 
-              value={newPassword} 
-              onChange={e => setNewPassword(e.target.value)} 
-              autoFocus
-              required
-            />
-          </div>
+    <div className="space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Hoàn tất kích hoạt tài khoản
+        </h1>
+        <p className="text-sm text-foreground-muted">
+          Tạo mật khẩu đăng nhập để bắt đầu mua sắm tại Minimalism.
+        </p>
+      </div>
 
-          <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" style={{ animationDelay: "100ms" }}>
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-widest ml-1">Nhập lại mật khẩu</label>
-            <Input 
-              className="w-full" 
-              placeholder="••••••••" 
-              type="password" 
-              value={confirmPassword} 
-              onChange={e => setConfirmPassword(e.target.value)} 
-              required
-            />
-          </div>
-        </div>
-
-        <Button 
-          className="w-full font-medium text-xs uppercase tracking-widest flex items-center justify-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" 
-          style={{ animationDelay: "150ms" }}
-          disabled={confirm.isPending} 
-          type="submit"
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
         >
-          {confirm.isPending ? "Đang xử lý..." : "Hoàn tất đăng ký"}
-          <ArrowRightIcon className="w-3 h-3 md:w-4 md:h-4" />
+          <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
+          <span>{serverError}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <FormField
+          label="Mật khẩu mới"
+          htmlFor="confirm-new-password"
+          hint="Tối thiểu 6 ký tự, gồm ít nhất 1 chữ thường và 1 chữ số."
+          error={errors.newPassword?.message}
+          required
+        >
+          <PasswordInput
+            id="confirm-new-password"
+            autoComplete="new-password"
+            placeholder="Nhập mật khẩu"
+            {...register("newPassword")}
+          />
+        </FormField>
+
+        <FormField
+          label="Xác nhận mật khẩu"
+          htmlFor="confirm-repeat-password"
+          error={errors.confirmPassword?.message}
+          required
+        >
+          <PasswordInput
+            id="confirm-repeat-password"
+            autoComplete="new-password"
+            placeholder="Nhập lại mật khẩu"
+            {...register("confirmPassword")}
+          />
+        </FormField>
+
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isSubmitting}
+          className="w-full"
+        >
+          {isSubmitting ? "Đang kích hoạt..." : "Kích hoạt & Đăng nhập"}
         </Button>
       </form>
-    </AuthShell>
+    </div>
   );
 }

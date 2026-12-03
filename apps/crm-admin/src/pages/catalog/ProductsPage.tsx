@@ -7,9 +7,9 @@ import {
   catalogApi,
   PRODUCT_STATUS_META,
   type ProductListItemDto,
-} from "@/services/catalogApi";
+} from "@/features/catalog";
 import { PERMISSIONS } from "@/app/navigation";
-import { useAuthStore } from "@/lib/auth";
+import { useAuthStore } from "@/features/auth";
 import { formatCurrency, resolveAssetUrl } from "@/lib/format";
 import { Badge, ChipList } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

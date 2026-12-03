@@ -4,17 +4,53 @@ import * as path from "path";
 
 export default defineConfig({
   plugins: [react()],
+  server: {
+    port: 5173,
+    strictPort: true,
+  },
   resolve: {
     alias: {
-      "@app": path.resolve(__dirname, "src/app"),
-      "@pages": path.resolve(__dirname, "src/pages"),
-      "@components": path.resolve(__dirname, "src/components"),
-      "@hooks": path.resolve(__dirname, "src/hooks"),
-      "@my-project/ui": path.resolve(__dirname, "src/shared/ui"),
-      "@my-project/api": path.resolve(__dirname, "src/shared/api"),
-      "@my-project/shared-utils": path.resolve(__dirname, "src/shared/utils"),
-      "@schemas": path.resolve(__dirname, "src/schemas"),
+      "@": path.resolve(__dirname, "src"),
     },
     dedupe: ["react", "react-dom"],
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("@phosphor-icons")) {
+            return "vendor-icons";
+          }
+          if (id.includes("@radix-ui") || id.includes("floating-ui")) {
+            return "vendor-radix";
+          }
+          if (id.includes("@tanstack")) {
+            return "vendor-query";
+          }
+          if (id.includes("react-router") || id.includes("@remix-run")) {
+            return "vendor-router";
+          }
+          if (
+            id.includes("axios") ||
+            id.includes("zustand") ||
+            id.includes("zod") ||
+            id.includes("react-hook-form") ||
+            id.includes("@hookform")
+          ) {
+            return "vendor-utils";
+          }
+          if (
+            id.includes("node_modules/react/") ||
+            id.includes("node_modules\\react\\") ||
+            id.includes("react-dom") ||
+            id.includes("scheduler")
+          ) {
+            return "vendor-react";
+          }
+          return undefined;
+        },
+      },
+    },
   },
 });

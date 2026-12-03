@@ -7,7 +7,7 @@ import {
   PAYMENT_STATUS_META,
   SHIPMENT_STATUS_META,
   ordersApi,
-} from "@/services/ordersApi";
+} from "@/features/orders";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";

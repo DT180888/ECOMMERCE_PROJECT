@@ -1,108 +1,122 @@
-import { useState, FormEvent } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useForgotPassword } from "@hooks/useAuth";
-import { Input } from "@my-project/ui";
-import { Button } from "@my-project/ui";
-import { useToast } from "@my-project/ui";
-import { KeyIcon, CheckCircleIcon, ArrowLeftIcon } from "@heroicons/react/24/outline";
-import AuthShell from "./AuthShell";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { FormField, Input } from "@/components/ui/input";
+import { authApi } from "@/features/auth/api";
+import {
+  forgotPasswordSchema,
+  type ForgotPasswordFormValues,
+} from "@/features/auth/schemas";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
-  const forgot = useForgotPassword();
-  const toast = useToast();
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const isValidEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ForgotPasswordFormValues>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: "" },
+  });
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    
-    if (!email) {
-        toast.error("Vui lòng nhập email");
-        return;
-    }
-
-    if (!isValidEmail(email)) {
-        toast.error("Email không hợp lệ");
-        return;
-    }
-
+  const onSubmit = async (values: ForgotPasswordFormValues) => {
+    setServerError(null);
     try {
-      await forgot.mutateAsync({ email });
-      toast.success("Đã gửi hướng dẫn đặt lại mật khẩu.");
-      setIsSuccess(true);
-    } catch (error) {
-      const err = error as any;
-      const msg = err?.message || "Có lỗi xảy ra. Vui lòng thử lại.";
-      toast.error(msg);
+      await authApi.forgotPassword({ email: values.email });
+      setSentTo(values.email);
+    } catch (err) {
+      setServerError(
+        err instanceof Error
+          ? err.message
+          : "Không thể gửi yêu cầu khôi phục mật khẩu."
+      );
     }
-  }
+  };
 
-  if (isSuccess) {
+  if (sentTo) {
     return (
-      <AuthShell
-        title="Hộp thư đã gửi"
-        subtitle={`Chúng tôi đã gửi hướng dẫn đặt lại mật khẩu đến ${email}`}
-        icon={<CheckCircleIcon className="w-6 h-6 stroke-1 text-foreground" />}
-        footerText="Hệ thống bảo mật Minimalism mã hóa đầu cuối"
-      >
-        <div className="space-y-6 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <div className="p-4 rounded-button border border-border/60 bg-background/30 backdrop-blur-[2px] text-xs font-medium text-muted-foreground leading-relaxed">
-             Vui lòng kiểm tra hộp thư của bạn (bao gồm cả thư rác) để tiếp tục quy trình.
-          </div>
-          <div className="pt-2">
-            <Link 
-              to="/auth/login" 
-              className="inline-block text-xs font-medium text-foreground hover:opacity-70 transition-opacity uppercase tracking-widest hover:underline underline-offset-4 decoration-1"
-            >
-              Quay lại đăng nhập
-            </Link>
-          </div>
+      <div className="space-y-5 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-pill bg-success-bg text-success">
+          <CheckCircle className="h-6 w-6" weight="fill" />
         </div>
-      </AuthShell>
+        <div className="space-y-1.5">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            Đã gửi hướng dẫn khôi phục
+          </h1>
+          <p className="text-sm leading-relaxed text-foreground-muted">
+            Nếu địa chỉ{" "}
+            <strong className="font-medium text-foreground">{sentTo}</strong> đã
+            được đăng ký, bạn sẽ nhận được email đặt lại mật khẩu trong ít phút.
+          </p>
+        </div>
+        <Button asChild className="w-full">
+          <Link to="/auth/login">Quay lại đăng nhập</Link>
+        </Button>
+      </div>
     );
   }
 
   return (
-    <AuthShell
-      title="Quên mật khẩu?"
-      subtitle="Nhập email để khôi phục quyền truy cập của bạn"
-      icon={<KeyIcon className="w-6 h-6 stroke-1" />}
-      footerText="Hệ thống bảo mật Minimalism mã hóa đầu cuối"
-    >
-      <form onSubmit={onSubmit} className="space-y-6">
-        <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" style={{ animationDelay: "50ms" }}>
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-widest ml-1">
-            Địa chỉ Email
-          </label>
-          <Input 
-            className="w-full" 
-            placeholder="name@example.com" 
-            type="email" 
-            value={email} 
-            onChange={e => setEmail(e.target.value)} 
-            autoFocus
-            disabled={forgot.isPending}
-          />
-        </div>
+    <div className="space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Quên mật khẩu
+        </h1>
+        <p className="text-sm text-foreground-muted">
+          Nhập email tài khoản của bạn để nhận liên kết đặt lại mật khẩu mới.
+        </p>
+      </div>
 
-        <Button 
-          className="w-full font-medium text-xs uppercase tracking-widest animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" 
-          style={{ animationDelay: "100ms" }}
-          disabled={forgot.isPending} 
-          type="submit"
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
         >
-          {forgot.isPending ? "Đang xử lý..." : "Gửi liên kết"}
-        </Button>
-
-        <div className="text-center pt-2 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" style={{ animationDelay: "150ms" }}>
-          <Link to="/auth/login" className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-widest hover:text-foreground transition-all group">
-            <ArrowLeftIcon className="w-3 h-3 md:w-4 md:h-4 group-hover:-translate-x-1 transition-transform" />
-            Đăng nhập
-          </Link>
+          <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
+          <span>{serverError}</span>
         </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <FormField
+          label="Email tài khoản"
+          htmlFor="forgot-email"
+          error={errors.email?.message}
+          required
+        >
+          <Input
+            id="forgot-email"
+            type="email"
+            autoComplete="email"
+            placeholder="ban@email.com"
+            {...register("email")}
+          />
+        </FormField>
+
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isSubmitting}
+          className="w-full"
+        >
+          {isSubmitting ? "Đang gửi..." : "Gửi liên kết đặt lại"}
+        </Button>
       </form>
-    </AuthShell>
+
+      <p className="border-t border-border-subtle pt-5 text-center text-sm text-foreground-muted">
+        Nhớ mật khẩu của bạn?{" "}
+        <Link
+          to="/auth/login"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Đăng nhập
+        </Link>
+      </p>
+    </div>
   );
 }

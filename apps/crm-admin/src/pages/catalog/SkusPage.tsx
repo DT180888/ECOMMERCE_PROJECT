@@ -1,10 +1,10 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, RowSelectionState } from "@tanstack/react-table";
-import { catalogApi, type AdminSkuDto } from "@/services/catalogApi";
-import { inventoryApi } from "@/services/inventoryApi";
+import { catalogApi, type AdminSkuDto } from "@/features/catalog";
+import { inventoryApi } from "@/features/catalog";
 import { PERMISSIONS } from "@/app/navigation";
-import { useAuthStore } from "@/lib/auth";
+import { useAuthStore } from "@/features/auth";
 import { formatCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

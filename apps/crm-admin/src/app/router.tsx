@@ -1,8 +1,8 @@
 import * as React from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { PERMISSIONS } from "@/app/navigation";
-import { RequireAuth, RequirePermission } from "@/components/shell/RequireAuth";
-import { AppShell } from "@/components/shell/AppShell";
+import { RequireAuth, RequirePermission } from "@/app/RouteGuards";
+import { AdminLayout } from "@/app/layouts/AdminLayout";
 import { LoginPage } from "@/pages/LoginPage";
 
 const DashboardPage = React.lazy(() =>
@@ -94,6 +94,16 @@ const PromotionsPage = React.lazy(() =>
     default: m.PromotionsPage,
   })),
 );
+const HeroSlidesPage = React.lazy(() =>
+  import("@/pages/marketing/HeroSlidesPage").then((m) => ({
+    default: m.HeroSlidesPage,
+  })),
+);
+const HeroSlideDetailPage = React.lazy(() =>
+  import("@/pages/marketing/HeroSlideDetailPage").then((m) => ({
+    default: m.HeroSlideDetailPage,
+  })),
+);
 const AutomationPage = React.lazy(() =>
   import("@/pages/marketing/AutomationPage").then((m) => ({
     default: m.AutomationPage,
@@ -136,7 +146,7 @@ export const router = createBrowserRouter([
     path: "/",
     element: (
       <RequireAuth>
-        <AppShell />
+        <AdminLayout />
       </RequireAuth>
     ),
     children: [
@@ -279,6 +289,30 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission={PERMISSIONS.Promotions.View}>
             {withSuspense(<PromotionsPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "marketing/banners",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.View}>
+            {withSuspense(<HeroSlidesPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "marketing/banners/new",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.Create}>
+            {withSuspense(<HeroSlideDetailPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "marketing/banners/:bannerId",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.View}>
+            {withSuspense(<HeroSlideDetailPage />)}
           </RequirePermission>
         ),
       },

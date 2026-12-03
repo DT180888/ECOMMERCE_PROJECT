@@ -1,2 +1,125 @@
-@import "./globals.css";
-@import "./shared/ui/theme.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ── Monochrome Modern Retail — Light ── */
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f4f4f5;
+  --color-surface-hover: #f1f1f3;
+  --color-scrim: rgba(9, 9, 11, 0.44);
+
+  --color-fg: #18181b;
+  --color-fg-muted: #52525b;
+  --color-fg-subtle: #71717a;
+
+  --color-border: #e4e4e7;
+  --color-border-subtle: #f1f1f3;
+  --color-border-strong: #d4d4d8;
+
+  --color-primary: #18181b;
+  --color-primary-hover: #27272a;
+  --color-on-primary: #ffffff;
+
+  --color-success: #15803d;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+
+  --color-warning: #b45309;
+  --color-warning-bg: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-danger: #dc2626;
+  --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca;
+
+  --color-ring: #18181b;
+  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-popover: 0 12px 32px -8px rgba(9, 9, 11, 0.14), 0 4px 10px -3px rgba(9, 9, 11, 0.06);
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ── Monochrome Modern Retail — Dark ── */
+  --color-bg: #09090b;
+  --color-surface: #121215;
+  --color-surface-subtle: #1c1c21;
+  --color-surface-hover: #232329;
+  --color-scrim: rgba(0, 0, 0, 0.72);
+
+  --color-fg: #fafafa;
+  --color-fg-muted: #a1a1aa;
+  --color-fg-subtle: #71717a;
+
+  --color-border: #27272a;
+  --color-border-subtle: #1f1f23;
+  --color-border-strong: #3f3f46;
+
+  --color-primary: #fafafa;
+  --color-primary-hover: #e4e4e7;
+  --color-on-primary: #09090b;
+
+  --color-success: #4ade80;
+  --color-success-bg: #052e16;
+  --color-success-border: #14532d;
+
+  --color-warning: #fbbf24;
+  --color-warning-bg: #291d05;
+  --color-warning-border: #78350f;
+
+  --color-danger: #f87171;
+  --color-danger-bg: #2c0b0e;
+  --color-danger-border: #7f1d1d;
+
+  --color-ring: #d4d4d8;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 18px 36px -8px rgba(0, 0, 0, 0.65), 0 4px 12px -3px rgba(0, 0, 0, 0.4);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+}
+
+@layer utilities {
+  .store-container {
+    @apply mx-auto w-full max-w-store px-4 sm:px-6 lg:px-8;
+  }
+
+  .price-text {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

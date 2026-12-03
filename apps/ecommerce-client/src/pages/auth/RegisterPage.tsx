@@ -1,113 +1,142 @@
-import { useState, FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { useRegister } from "@hooks/useAuth";
-import { Input } from "@my-project/ui";
-import { Button } from "@my-project/ui";
-import { useToast } from "@my-project/ui";
-import { CheckCircleIcon, EnvelopeIcon } from "@heroicons/react/24/outline";
-import AuthShell from "./AuthShell";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { EnvelopeSimple, WarningCircle } from "@phosphor-icons/react";
+import { Button } from "@/components/ui/button";
+import { FormField, Input } from "@/components/ui/input";
+import { authApi } from "@/features/auth/api";
+import {
+  registerSchema,
+  type RegisterFormValues,
+} from "@/features/auth/schemas";
 
 export default function RegisterPage() {
-  const [email, setEmail] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
-  const reg = useRegister();
-  const toast = useToast();
+  const [searchParams] = useSearchParams();
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [serverMessage, setServerMessage] = useState<string>("");
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const isValidEmail = (email: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const redirectParam = searchParams.get("redirect");
+  const loginHref = redirectParam
+    ? `/auth/login?redirect=${encodeURIComponent(redirectParam)}`
+    : "/auth/login";
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: { email: "" },
+  });
+
+  const onSubmit = async (values: RegisterFormValues) => {
+    setServerError(null);
+    try {
+      const msg = await authApi.register({ email: values.email });
+      setServerMessage(msg);
+      setSubmittedEmail(values.email);
+    } catch (err) {
+      setServerError(
+        err instanceof Error ? err.message : "Không thể gửi yêu cầu đăng ký."
+      );
+    }
   };
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    
-    if (!email) {
-        toast.error("Vui lòng nhập email");
-        return;
-    }
-
-    if (!isValidEmail(email)) {
-        toast.error("Định dạng email không hợp lệ");
-        return;
-    }
-
-    try {
-      await reg.mutateAsync({ email });
-      toast.success("Đăng ký thành công! Vui lòng kiểm tra email.");
-      setIsSuccess(true);
-    } catch (error) {
-      const err = error as any;
-      const msg = err?.message || 
-                  "Đăng ký thất bại. Thử lại sau.";
-      toast.error(msg);
-    }
-  }
-
-  if (isSuccess) {
+  if (submittedEmail) {
     return (
-      <AuthShell
-        title="Kiểm tra hộp thư"
-        subtitle={`Chúng tôi đã gửi một liên kết kích hoạt đến ${email}`}
-        icon={<CheckCircleIcon className="w-6 h-6 stroke-1 text-foreground" />}
-        footerText="Hệ thống bảo mật Minimalism đồng hành cùng bạn"
-      >
-        <div className="space-y-6 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <div className="p-4 rounded-button border border-border/60 bg-background/30 backdrop-blur-[2px] text-xs font-medium text-muted-foreground leading-relaxed">
-             Vui lòng nhấn vào liên kết trong email để đặt mật khẩu và hoàn tất việc tạo tài khoản của bạn.
-          </div>
-          <div className="pt-2">
-            <Link 
-              to="/auth/login" 
-              className="inline-block text-xs font-medium text-foreground hover:opacity-70 transition-opacity uppercase tracking-widest hover:underline underline-offset-4 decoration-1"
-            >
-              Quay lại đăng nhập
-            </Link>
-          </div>
+      <div className="space-y-5 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-pill bg-surface-subtle text-foreground">
+          <EnvelopeSimple className="h-6 w-6" />
         </div>
-      </AuthShell>
+        <div className="space-y-1.5">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            Kiểm tra hộp thư của bạn
+          </h1>
+          <p className="text-sm leading-relaxed text-foreground-muted">
+            {serverMessage || "Liên kết kích hoạt đã được gửi tới"}{" "}
+            <strong className="font-medium text-foreground">
+              {submittedEmail}
+            </strong>
+            . Nhấn vào liên kết trong email để tạo mật khẩu và hoàn tất đăng ký.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 pt-2">
+          <Button asChild variant="primary" className="w-full">
+            <Link to={loginHref}>Đến trang đăng nhập</Link>
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setSubmittedEmail(null);
+              setServerError(null);
+            }}
+          >
+            Dùng địa chỉ email khác
+          </Button>
+        </div>
+      </div>
     );
   }
 
   return (
-    <AuthShell
-      title="Bắt đầu ngay"
-      subtitle="Nhập email để khám phá thế giới Minimalism"
-      icon={<EnvelopeIcon className="w-6 h-6 stroke-1" />}
-      footerText="Bằng việc tiếp tục, bạn đồng ý với Điều khoản của chúng tôi"
-    >
-      <form onSubmit={onSubmit} className="space-y-6">
-        <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" style={{ animationDelay: "50ms" }}>
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-widest ml-1">
-            Địa chỉ Email
-          </label>
-          <Input 
-            className="w-full" 
-            placeholder="name@example.com" 
-            type="email" 
-            value={email} 
-            onChange={e => setEmail(e.target.value)} 
-            autoFocus
-            disabled={reg.isPending}
-          />
-        </div>
+    <div className="space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Tạo tài khoản mới
+        </h1>
+        <p className="text-sm text-foreground-muted">
+          Nhập địa chỉ email của bạn để nhận liên kết kích hoạt và thiết lập mật
+          khẩu.
+        </p>
+      </div>
 
-        <Button 
-          className="w-full font-medium text-xs uppercase tracking-widest animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" 
-          style={{ animationDelay: "100ms" }}
-          disabled={reg.isPending} 
-          type="submit"
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
         >
-          {reg.isPending ? "Đang gửi..." : "Tiếp tục"}
-        </Button>
-
-        <div className="text-center pt-2 animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both" style={{ animationDelay: "150ms" }}>
-          <p className="text-xs font-medium text-muted-foreground">
-            Đã có tài khoản?{" "}
-            <Link to="/auth/login" className="text-foreground font-medium hover:underline underline-offset-4 decoration-1">
-              Đăng nhập
-            </Link>
-          </p>
+          <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
+          <span>{serverError}</span>
         </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <FormField
+          label="Địa chỉ email"
+          htmlFor="register-email"
+          error={errors.email?.message}
+          required
+        >
+          <Input
+            id="register-email"
+            type="email"
+            autoComplete="email"
+            placeholder="ban@email.com"
+            {...register("email")}
+          />
+        </FormField>
+
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isSubmitting}
+          className="w-full"
+        >
+          {isSubmitting ? "Đang gửi liên kết..." : "Gửi liên kết kích hoạt"}
+        </Button>
       </form>
-    </AuthShell>
+
+      <p className="border-t border-border-subtle pt-5 text-center text-sm text-foreground-muted">
+        Đã có tài khoản?{" "}
+        <Link
+          to={loginHref}
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Đăng nhập
+        </Link>
+      </p>
+    </div>
   );
 }

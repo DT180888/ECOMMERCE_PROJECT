@@ -9,7 +9,7 @@ import {
   ShoppingBag,
   Users,
 } from "@phosphor-icons/react";
-import { useAuthStore } from "@/lib/auth";
+import { useAuthStore } from "@/features/auth";
 
 export const PERMISSIONS = {
   Dashboard: {
@@ -179,6 +179,11 @@ export const NAV_MODULES: NavModule[] = [
         label: "Khuyến mãi",
         to: "/marketing/promotions",
         permission: PERMISSIONS.Promotions.View,
+      },
+      {
+        label: "Banner & Hero",
+        to: "/marketing/banners",
+        permission: PERMISSIONS.Products.View,
       },
       {
         label: "Tự động hóa",

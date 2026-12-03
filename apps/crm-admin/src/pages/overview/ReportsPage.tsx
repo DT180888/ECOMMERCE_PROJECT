@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatCurrency, formatNumber } from "@/lib/format";
-import { statsApi } from "@/services/statsApi";
+import { statsApi } from "@/features/overview";
 import { DateRangeBar } from "@/components/ui/date-range-bar";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/ui/page-header";
-import { DeepReportsSection } from "@/components/overview/DeepReportsTabs";
-import { growthBadge, useUrlDateRange } from "./shared";
+import { DeepReportsSection } from "@/features/overview";
+import { growthBadge, useUrlDateRange } from "@/features/overview";
 
 export function ReportsPage() {
   const [range, setRange] = useUrlDateRange("30d");

@@ -8,7 +8,7 @@ import {
   Star,
   Trash,
 } from "@phosphor-icons/react";
-import { marketingApi, type AdminReviewDto } from "@/services/marketingApi";
+import { marketingApi, type AdminReviewDto } from "@/features/marketing";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

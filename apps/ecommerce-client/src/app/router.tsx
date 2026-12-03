@@ -1,113 +1,251 @@
-import { lazy, Suspense } from "react";
-import { createBrowserRouter, Navigate } from "react-router-dom";
-import PageLoader from "@components/common/PageLoader";
+import { lazy } from "react";
+import { createBrowserRouter } from "react-router-dom";
+import { StoreLayout } from "@/app/layouts/StoreLayout";
+import { CheckoutLayout } from "@/app/layouts/CheckoutLayout";
+import { AccountLayout } from "@/app/layouts/AccountLayout";
+import { AuthLayout } from "@/app/layouts/AuthLayout";
+import {
+  GuestOnlyRoute,
+  LazyBoundary,
+  ProtectedRoute,
+} from "@/app/RouteGuards";
 
-// Layouts
-import MainLayout from "@app/layouts/MainLayout";
-import AuthLayout from "@app/layouts/AuthLayout";
-import AccountLayout from "@app/layouts/AccountLayout";
+const HomePage = lazy(() => import("@/pages/HomePage"));
+const CatalogPage = lazy(() => import("@/pages/CatalogPage"));
+const ProductDetailPage = lazy(() => import("@/pages/ProductDetailPage"));
+const PromotionsPage = lazy(() => import("@/pages/PromotionsPage"));
+const CartPage = lazy(() => import("@/pages/CartPage"));
+const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
+const PaymentResultPage = lazy(() => import("@/pages/PaymentResultPage"));
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
-// Client Pages (Lazy Loaded)
-const HomePage = lazy(() => import("@pages/HomePage"));
-const CatalogPage = lazy(() => import("@pages/catalog/CatalogPage"));
-const ProductDetailPage = lazy(() => import("@pages/product/ProductDetailPage"));
-const CartPage = lazy(() => import("@pages/cart/CartPage"));
-const CheckoutPage = lazy(() => import("@pages/checkout/CheckoutPage"));
-const PaymentResultPage = lazy(() => import("@pages/checkout/PaymentResultPage"));
+const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
+const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
+const ConfirmEmailPage = lazy(() => import("@/pages/auth/ConfirmEmailPage"));
+const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 
-// Auth Pages (Lazy Loaded)
-const LoginPage = lazy(() => import("@pages/auth/LoginPage"));
-const RegisterPage = lazy(() => import("@pages/auth/RegisterPage"));
-const ConfirmEmailPage = lazy(() => import("@pages/auth/ConfirmEmailPage"));
-const ForgotPasswordPage = lazy(() => import("@pages/auth/ForgotPasswordPage"));
-const ResetPasswordPage = lazy(() => import("@pages/auth/ResetPasswordPage"));
+const DashboardPage = lazy(() => import("@/pages/account/DashboardPage"));
+const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
+const OrdersPage = lazy(() => import("@/pages/account/OrdersPage"));
+const OrderDetailPage = lazy(() => import("@/pages/account/OrderDetailPage"));
+const VouchersPage = lazy(() => import("@/pages/account/VouchersPage"));
+const LoyaltyPage = lazy(() => import("@/pages/account/LoyaltyPage"));
+const TicketsPage = lazy(() => import("@/pages/account/TicketsPage"));
+const WishlistPage = lazy(() => import("@/pages/account/WishlistPage"));
 
-// Account Pages (Lazy Loaded)
-const UserProfilePage = lazy(() => import("@pages/account/user/UserProfilePage"));
-const OrderHistoryPage = lazy(() => import("@pages/account/order/OrderHistoryPage"));
-const OrderConfirmationPage = lazy(() => import("@pages/account/order/OrderConfirmationPage"));
-const MyVouchersPage = lazy(() => import("@pages/account/vouchers/MyVouchersPage"));
-const MyTicketsPage = lazy(() => import("@pages/account/tickets/MyTicketsPage"));
-const AccountDashboardPage = lazy(() => import("@pages/account/AccountDashboardPage"));
-
-// Guards
-import AuthGate from "./AuthGate";
-import ProtectedRoute from "./ProtectedRoute";
-
-// Helper to wrap lazy components with Suspense fallback
-const withSuspense = (Component: React.LazyExoticComponent<React.ComponentType<any>>) => (
-  <Suspense fallback={<PageLoader />}>
-    <Component />
-  </Suspense>
-);
-
-const router = createBrowserRouter([
+export const router = createBrowserRouter([
   {
-    // --- MAIN CLIENT APP ---
-    path: "/",
-    element: <MainLayout />,
-    children: [
-      { index: true, element: withSuspense(HomePage) },
-      { path: "catalog", element: withSuspense(CatalogPage) },
-      { path: "product/:slug", element: withSuspense(ProductDetailPage) },
-      { path: "cart", element: withSuspense(CartPage) },
-
-      // Account Section
-      {
-        path: "account",
-        element: (
-          <ProtectedRoute roles={["Admin", "Staff", "Customer"]}>
-            <AccountLayout />
-          </ProtectedRoute>
-        ),
-        children: [
-          { index: true, element: withSuspense(AccountDashboardPage) },
-          { path: "profile", element: withSuspense(UserProfilePage) },
-          { path: "orders", element: withSuspense(OrderHistoryPage) },
-          { path: "orders/:id", element: withSuspense(OrderConfirmationPage) },
-          { path: "vouchers", element: withSuspense(MyVouchersPage) },
-          { path: "tickets", element: withSuspense(MyTicketsPage) },
-        ],
-      },
-    ],
-  },
-
-  // --- AUTHENTICATION ---
-  {
-    path: "/auth",
-    element: (
-      <AuthGate>
-        <AuthLayout />
-      </AuthGate>
-    ),
-    children: [
-      { path: "login", element: withSuspense(LoginPage) },
-      { path: "register", element: withSuspense(RegisterPage) },
-      { path: "confirm-email", element: withSuspense(ConfirmEmailPage) },
-      { path: "setup-password", element: withSuspense(ConfirmEmailPage) },
-      { path: "forgot-password", element: withSuspense(ForgotPasswordPage) },
-      { path: "reset-password", element: withSuspense(ResetPasswordPage) },
-    ],
-  },
-
-  // --- CHECKOUT (Minimal Layout) ---
-  {
-    path: "/checkout",
-    element: <MainLayout />,
+    element: <StoreLayout />,
     children: [
       {
         index: true,
         element: (
-          <ProtectedRoute roles={["Admin", "Staff", "Customer"]}>
-            {withSuspense(CheckoutPage)}
-          </ProtectedRoute>
+          <LazyBoundary>
+            <HomePage />
+          </LazyBoundary>
         ),
       },
-      { path: "result", element: withSuspense(PaymentResultPage) },
+      {
+        path: "catalog",
+        element: (
+          <LazyBoundary>
+            <CatalogPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "product/:slugId",
+        element: (
+          <LazyBoundary>
+            <ProductDetailPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "promotions",
+        element: (
+          <LazyBoundary>
+            <PromotionsPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "cart",
+        element: (
+          <LazyBoundary>
+            <CartPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "payment-result",
+        element: (
+          <LazyBoundary>
+            <PaymentResultPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "payment/result",
+        element: (
+          <LazyBoundary>
+            <PaymentResultPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "*",
+        element: (
+          <LazyBoundary>
+            <NotFoundPage />
+          </LazyBoundary>
+        ),
+      },
     ],
   },
-
-  { path: "*", element: <Navigate to="/" replace /> },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <CheckoutLayout />,
+        children: [
+          {
+            path: "checkout",
+            element: (
+              <LazyBoundary>
+                <CheckoutPage />
+              </LazyBoundary>
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: "account",
+    element: <AccountLayout />,
+    children: [
+      {
+        path: "wishlist",
+        element: (
+          <LazyBoundary>
+            <WishlistPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            index: true,
+            element: (
+              <LazyBoundary>
+                <DashboardPage />
+              </LazyBoundary>
+            ),
+          },
+          {
+            path: "profile",
+            element: (
+              <LazyBoundary>
+                <ProfilePage />
+              </LazyBoundary>
+            ),
+          },
+          {
+            path: "orders",
+            element: (
+              <LazyBoundary>
+                <OrdersPage />
+              </LazyBoundary>
+            ),
+          },
+          {
+            path: "orders/:id",
+            element: (
+              <LazyBoundary>
+                <OrderDetailPage />
+              </LazyBoundary>
+            ),
+          },
+          {
+            path: "vouchers",
+            element: (
+              <LazyBoundary>
+                <VouchersPage />
+              </LazyBoundary>
+            ),
+          },
+          {
+            path: "loyalty",
+            element: (
+              <LazyBoundary>
+                <LoyaltyPage />
+              </LazyBoundary>
+            ),
+          },
+          {
+            path: "tickets",
+            element: (
+              <LazyBoundary>
+                <TicketsPage />
+              </LazyBoundary>
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: "auth",
+    element: <AuthLayout />,
+    children: [
+      {
+        element: <GuestOnlyRoute />,
+        children: [
+          {
+            path: "login",
+            element: (
+              <LazyBoundary>
+                <LoginPage />
+              </LazyBoundary>
+            ),
+          },
+          {
+            path: "register",
+            element: (
+              <LazyBoundary>
+                <RegisterPage />
+              </LazyBoundary>
+            ),
+          },
+        ],
+      },
+      {
+        path: "confirm-email",
+        element: (
+          <LazyBoundary>
+            <ConfirmEmailPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "forgot-password",
+        element: (
+          <LazyBoundary>
+            <ForgotPasswordPage />
+          </LazyBoundary>
+        ),
+      },
+      {
+        path: "reset-password",
+        element: (
+          <LazyBoundary>
+            <ResetPasswordPage />
+          </LazyBoundary>
+        ),
+      },
+    ],
+  },
 ]);
-
-export default router;

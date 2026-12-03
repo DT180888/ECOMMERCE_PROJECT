@@ -1,16 +1,137 @@
-import LoginForm from "@components/auth/LoginForm";
-import { UserIcon } from "@heroicons/react/24/outline";
-import AuthShell from "./AuthShell";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { WarningCircle } from "@phosphor-icons/react";
+import { sanitizeRedirectPath } from "@/lib/redirect";
+import { Button } from "@/components/ui/button";
+import { FormField, Input } from "@/components/ui/input";
+import { toast } from "@/lib/toast";
+import { PasswordInput } from "@/features/auth/components/PasswordInput";
+import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
+import { useAuthStore } from "@/features/auth/store";
 
 export default function LoginPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const login = useAuthStore((s) => s.login);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const redirectParam = searchParams.get("redirect");
+  const nextPath = sanitizeRedirectPath(redirectParam);
+  const registerHref = redirectParam
+    ? `/auth/register?redirect=${encodeURIComponent(redirectParam)}`
+    : "/auth/register";
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  const onSubmit = async (values: LoginFormValues) => {
+    setServerError(null);
+    try {
+      const user = await login(values);
+      toast.success(`Xin chào, ${user.displayName}!`);
+      navigate(nextPath, { replace: true });
+    } catch (err) {
+      setServerError(
+        err instanceof Error ? err.message : "Đăng nhập không thành công."
+      );
+    }
+  };
+
   return (
-    <AuthShell
-      title="Chào trở lại"
-      subtitle="Đăng nhập để tiếp tục hành trình của bạn"
-      icon={<UserIcon className="w-6 h-6 stroke-1" />}
-      footerText="Vui lòng bảo mật thông tin đăng nhập"
-    >
-      <LoginForm />
-    </AuthShell>
+    <div className="space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Đăng nhập
+        </h1>
+        <p className="text-sm text-foreground-muted">
+          Đăng nhập để theo dõi đơn hàng, tích điểm và sử dụng ví voucher.
+        </p>
+      </div>
+
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
+        >
+          <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
+          <span>{serverError}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <FormField
+          label="Email"
+          htmlFor="login-email"
+          error={errors.email?.message}
+          required
+        >
+          <Input
+            id="login-email"
+            type="email"
+            autoComplete="email"
+            placeholder="ban@email.com"
+            {...register("email")}
+          />
+        </FormField>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="login-password"
+              className="text-sm font-medium text-foreground"
+            >
+              Mật khẩu <span className="text-danger">*</span>
+            </label>
+            <Link
+              to="/auth/forgot-password"
+              className="text-xs font-medium text-foreground-muted hover:text-foreground hover:underline"
+            >
+              Quên mật khẩu?
+            </Link>
+          </div>
+          <PasswordInput
+            id="login-password"
+            autoComplete="current-password"
+            placeholder="Nhập mật khẩu của bạn"
+            {...register("password")}
+          />
+          {errors.password?.message && (
+            <p className="text-xs text-danger" role="alert">
+              {errors.password.message}
+            </p>
+          )}
+        </div>
+
+        <Button
+          type="submit"
+          size="lg"
+          disabled={isSubmitting}
+          className="w-full"
+        >
+          {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+        </Button>
+      </form>
+
+      <p className="border-t border-border-subtle pt-5 text-center text-sm text-foreground-muted">
+        Chưa có tài khoản?{" "}
+        <Link
+          to={registerHref}
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Đăng ký ngay
+        </Link>
+      </p>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { loyaltyApi } from "@/services/crmApi";
+import { loyaltyApi } from "@/features/customers";
 import { formatCurrency } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import {

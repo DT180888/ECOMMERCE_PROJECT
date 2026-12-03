@@ -11,10 +11,11 @@ Monorepo Frontend cho hệ thống Thương mại Điện tử kết hợp CRM, 
 ## 1. Tính năng Chính
 
 ### Storefront Client (`apps/ecommerce-client`)
-- **Khám phá & Danh mục:** Trang chủ editorial (Hero, danh mục nổi bật, sản phẩm mới về kèm mua nhanh có kiểm tra tồn kho, bộ sưu tập Lookbook), trang Catalog hỗ trợ lọc đa thuộc tính động, lọc khuyến mãi (`hasPromotion`), sắp xếp và phân trang vô hạn (`useInfiniteQuery`).
-- **Sản phẩm & Đánh giá:** Chọn phân loại SKU (tự chọn biến thể còn hàng, khóa SKU hết hàng), thư viện ảnh, xem và gửi đánh giá sản phẩm đã mua.
-- **Giỏ hàng & Thanh toán:** Giỏ hàng thông minh hỗ trợ khách vãng lai (`localStorage`) tự động hợp nhất vào tài khoản khi đăng nhập/kích hoạt email (`MergeCart`), đồng bộ trạng thái tích chọn (`isSelected`) trực tiếp với DB, xem trước đơn hàng (`CheckoutPreview`), chọn nhanh voucher khả dụng và thanh toán chuyển khoản **VietQR (SePay)** có polling cập nhật trạng thái tự động.
-- **Tài khoản & CRM Portal:** Quản lý hồ sơ, sổ địa chỉ, lịch sử/chi tiết đơn hàng (vận đơn, thanh toán), ví Voucher, điểm thưởng & hạng thành viên Loyalty, gửi và theo dõi Ticket hỗ trợ / yêu cầu đổi trả (RMA).
+- **Kiến trúc Hybrid Feature-light:** Tổ chức theo `app/`, `lib/`, `components/ui/`, `components/layout/`, `features/{auth,catalog,product,cart,checkout,promotions,wishlist,account}/` và `pages/` mỏng (quy tắc phụ thuộc 1 chiều, 1 alias `@/*`).
+- **Khám phá & Danh mục:** Trang chủ 3 nhịp gọn (HeroSlides, Sản phẩm mới về kèm mua nhanh kiểm tra tồn kho thực, Danh mục & Bộ sưu tập nổi bật), trang Catalog lọc đa thuộc tính động đồng bộ URL và phân trang vô hạn (`useInfiniteQuery`), trang **Ưu đãi (`/promotions`)** cho phép sưu tầm Voucher 1-click.
+- **Sản phẩm & Đánh giá:** Breadcrumb phân cấp thực, thư viện ảnh `3:4`, chọn phân loại SKU dạng pill (tự chọn biến thể còn hàng, khóa SKU hết hàng), xem lọc sao & gửi đánh giá sản phẩm đã mua.
+- **Giỏ hàng & Thanh toán:** Slide-over **CartDrawer** kèm thanh tiến độ Freeship 500.000₫, giỏ hàng thông minh hỗ trợ khách vãng lai (`CART_V1`) tự động hợp nhất khi đăng nhập/kích hoạt email (`MergeCart`), đồng bộ trạng thái tích chọn (`isSelected`) trực tiếp xuống DB, `CheckoutLayout` tối giản với `VoucherPicker` và thanh toán **VietQR (SePay)** có polling tự dừng.
+- **Tài khoản & CRM Portal:** Trang tổng quan, hồ sơ & đổi mật khẩu, sổ địa chỉ, lịch sử/chi tiết đơn hàng (thanh toán lại VietQR, tạo RMA nhanh), ví Voucher, hạng thành viên & điểm thưởng **Loyalty (`/account/loyalty`)**, yêu thích (`/account/wishlist`) và Ticket hỗ trợ / đổi trả **RMA** (`/account/tickets`).
 
 ### CRM Admin (`apps/crm-admin`)
 - **Tổng quan & Báo cáo:** Dashboard KPI, biểu đồ doanh thu, cảnh báo sắp hết hàng, báo cáo chuyên sâu theo khách hàng/danh mục/thương hiệu/ROI khuyến mãi và xuất file CSV.
@@ -31,10 +32,10 @@ Monorepo Frontend cho hệ thống Thương mại Điện tử kết hợp CRM, 
 |---|---|
 | Monorepo | npm Workspaces, Turborepo 2.x |
 | Core | React 19, TypeScript 5.9, Vite 5.4 |
-| Styling & UI | TailwindCSS 3.4, Radix UI Primitives, CVA, Phosphor / Lucide / Heroicons |
+| Styling & UI | TailwindCSS 3.4 (Monochrome Retail Light/Dark), Radix UI Primitives, CVA, `@phosphor-icons/react` |
 | State & Data Fetching | TanStack Query 5, TanStack Table 8, Zustand 5, Axios |
 | Form & Validation | React Hook Form 7, Zod 4 |
-| Biểu đồ & Media | Recharts 3, Swiper 12 |
+| Biểu đồ (`crm-admin`) | Recharts 3 |
 
 ---
 
@@ -45,20 +46,20 @@ ECommerce_FE/
 ├── apps/
 │   ├── ecommerce-client/         # Storefront Web & Customer Portal (port 5173)
 │   │   ├── src/
-│   │   │   ├── app/              # Router & app providers
-│   │   │   ├── components/       # Home, Catalog, Product, Auth, Address, Layout
-│   │   │   ├── hooks/            # React Query hooks (Auth, SmartCart, Order, Product, CRM Portal)
-│   │   │   ├── pages/            # Home, Catalog, ProductDetail, Cart, Checkout, Account, Tickets
-│   │   │   └── shared/           # API clients, UI primitives, Axios client & utils
+│   │   │   ├── app/              # Router, RouteGuards, AppProviders & 4 Layouts
+│   │   │   ├── components/       # UI Primitives tự chủ (ui/) & Shell (layout/)
+│   │   │   ├── features/         # auth, catalog, product, cart, checkout, promotions, wishlist, account
+│   │   │   ├── lib/              # Axios client, queryClient, queryKeys, formatters, media, theme, toast
+│   │   │   └── pages/            # Route pages mỏng lắp ghép từ features/*
 │   │   ├── .env.example
 │   │   └── vite.config.ts
 │   └── crm-admin/                # CRM & Operations Admin Dashboard (port 5174)
 │       ├── src/
-│       │   ├── app/              # RBAC navigation config & router
-│       │   ├── components/       # Shell, CommandPalette, DataTable, UI primitives
-│       │   ├── lib/              # Auth store, HTTP client, formatters, URL filter hooks
-│       │   ├── pages/            # Overview, Orders, Catalog, Customers, Marketing, System
-│       │   └── services/         # Typed API services
+│       │   ├── app/              # Router, RouteGuards, AppProviders, layouts/ (AdminLayout) & RBAC navigation
+│       │   ├── components/       # UI Primitives, DataView (ui/) & CommandPalette, ShellShared (layout/)
+│       │   ├── features/         # auth, overview, orders, catalog, customers, marketing, system
+│       │   ├── lib/              # HTTP client, queryClient, queryKeys, formatters, URL filter hooks
+│       │   └── pages/            # Route pages mỏng theo 6 cụm nghiệp vụ
 │       ├── .env.example
 │       └── vite.config.ts
 ├── docs/                         # ADRs, specs & tài liệu kỹ thuật

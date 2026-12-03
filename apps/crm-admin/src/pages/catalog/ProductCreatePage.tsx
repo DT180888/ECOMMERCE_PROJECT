@@ -8,7 +8,7 @@ import {
   Trash,
   UploadSimple,
 } from "@phosphor-icons/react";
-import { catalogApi } from "@/services/catalogApi";
+import { catalogApi } from "@/features/catalog";
 import { resolveAssetUrl, slugify } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import { StickyPageBar } from "@/components/ui/page-header";
 import {
   VariantMatrixGenerator,
   type GeneratedSkuRow,
-} from "@/components/catalog/VariantMatrixGenerator";
+} from "@/features/catalog";
 
 interface DraftImage {
   url: string;

@@ -17,18 +17,42 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          "vendor-react": ["react", "react-dom", "react-router-dom"],
-          "vendor-query": ["@tanstack/react-query", "@tanstack/react-table"],
-          "vendor-charts": ["recharts"],
-          "vendor-icons": ["@phosphor-icons/react"],
-          "vendor-radix": [
-            "@radix-ui/react-dialog",
-            "@radix-ui/react-dropdown-menu",
-            "@radix-ui/react-popover",
-            "@radix-ui/react-select",
-            "@radix-ui/react-tabs",
-          ],
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (id.includes("recharts") || id.includes("d3-")) {
+            return "vendor-charts";
+          }
+          if (id.includes("@phosphor-icons")) {
+            return "vendor-icons";
+          }
+          if (id.includes("@radix-ui") || id.includes("floating-ui")) {
+            return "vendor-radix";
+          }
+          if (id.includes("@tanstack")) {
+            return "vendor-query";
+          }
+          if (id.includes("react-router") || id.includes("@remix-run")) {
+            return "vendor-router";
+          }
+          if (
+            id.includes("axios") ||
+            id.includes("zustand") ||
+            id.includes("zod") ||
+            id.includes("react-hook-form") ||
+            id.includes("@hookform") ||
+            id.includes("date-fns")
+          ) {
+            return "vendor-utils";
+          }
+          if (
+            id.includes("node_modules/react/") ||
+            id.includes("node_modules\\react\\") ||
+            id.includes("react-dom") ||
+            id.includes("scheduler")
+          ) {
+            return "vendor-react";
+          }
+          return undefined;
         },
       },
     },

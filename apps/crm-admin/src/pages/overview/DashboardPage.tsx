@@ -17,8 +17,8 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import { statsApi } from "@/services/statsApi";
-import { ORDER_STATUS_META } from "@/services/ordersApi";
+import { statsApi } from "@/features/overview";
+import { ORDER_STATUS_META } from "@/features/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +39,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { growthBadge, useUrlDateRange } from "./shared";
+import { growthBadge, useUrlDateRange } from "@/features/overview";
 
 export function DashboardPage() {
   const [range, setRange] = useUrlDateRange("30d");

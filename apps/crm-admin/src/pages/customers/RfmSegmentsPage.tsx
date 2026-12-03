@@ -2,7 +2,7 @@ import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowClockwise, DownloadSimple } from "@phosphor-icons/react";
-import { rfmApi } from "@/services/crmApi";
+import { rfmApi } from "@/features/customers";
 import { formatCurrency } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
