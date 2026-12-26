@@ -57,7 +57,7 @@ export function BannerActionUrlPicker({
   disabled = false,
 }: BannerActionUrlPickerProps) {
   const [kind, setKind] = React.useState<ActionTargetKind>(() =>
-    detectActionTargetKind(value)
+    detectActionTargetKind(value),
   );
   const [productSearch, setProductSearch] = React.useState("");
 
@@ -83,7 +83,7 @@ export function BannerActionUrlPicker({
     queryFn: async () => {
       const res = await http.get<PagedResponse<CollectionSummary>>(
         "/api/v1/collections",
-        { params: { page: 1, size: 50 } }
+        { params: { page: 1, size: 50 } },
       );
       return res.data;
     },
@@ -123,7 +123,9 @@ export function BannerActionUrlPicker({
     return (productsQuery.data?.items ?? []).map((p) => ({
       value: `/product/${p.slug}-${p.productId}`,
       label: p.name,
-      description: p.brandName ? `${p.brandName} · #${p.productId}` : `#${p.productId}`,
+      description: p.brandName
+        ? `${p.brandName} · #${p.productId}`
+        : `#${p.productId}`,
     }));
   }, [productsQuery.data?.items]);
 
@@ -145,7 +147,7 @@ export function BannerActionUrlPicker({
   const selectedCategorySlug = extractSlugFromCatalogUrl(value, "categorySlug");
   const selectedCollectionSlug = extractSlugFromCatalogUrl(
     value,
-    "collectionSlug"
+    "collectionSlug",
   );
 
   return (
@@ -193,7 +195,9 @@ export function BannerActionUrlPicker({
           options={productOptions}
           selectedLabel={
             productOptions.find((o) => o.value === value)?.label ||
-            (value.startsWith("/product/") ? value.replace("/product/", "") : undefined)
+            (value.startsWith("/product/")
+              ? value.replace("/product/", "")
+              : undefined)
           }
           searchValue={productSearch}
           onSearchChange={setProductSearch}

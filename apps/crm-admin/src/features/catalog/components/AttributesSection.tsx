@@ -6,15 +6,22 @@ import { ATTRIBUTE_DATA_TYPES, catalogApi, type AttributeDto } from "../api";
 import { PERMISSIONS } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
 import { slugify } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DataTable } from "@/components/ui/data-table";
+import { DataView } from "@/components/ui/data-view";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "@/lib/toast";
-import { useTableUrlFilters } from "@/lib/use-table-url-filters";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function AttributesSection() {
   const queryClient = useQueryClient();
@@ -102,22 +109,32 @@ export function AttributesSection() {
       }
     },
     onSuccess: () => {
-      toast(editing ? "Đã cập nhật thuộc tính" : "Đã tạo thuộc tính");
+      toast(editing ? "Đã cập nhật thuộc tính" : "Đã tạo thuộc tính", "success");
       setDialogOpen(false);
-      void queryClient.invalidateQueries({ queryKey: ["catalog", "attributes"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["catalog", "attributes"],
+      });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Lưu thuộc tính thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Lưu thuộc tính thất bại",
+        "error",
+      ),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => catalogApi.deleteAttribute(id),
     onSuccess: () => {
-      toast("Đã xóa thuộc tính");
-      void queryClient.invalidateQueries({ queryKey: ["catalog", "attributes"] });
+      toast("Đã xóa thuộc tính", "success");
+      void queryClient.invalidateQueries({
+        queryKey: ["catalog", "attributes"],
+      });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Xóa thuộc tính thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Xóa thuộc tính thất bại",
+        "error",
+      ),
   });
 
   const columns = React.useMemo<ColumnDef<AttributeDto, unknown>[]>(
@@ -128,15 +145,17 @@ export function AttributesSection() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "name",
-            label: "Tên thuộc tính",
+            key: "name",
+            placeholder: "Tìm tên thuộc tính...",
           },
         },
       },
       {
         accessorKey: "slug",
         header: "Slug",
-        cell: ({ row }) => <span className="font-mono text-xs">{row.original.slug}</span>,
+        cell: ({ row }) => (
+          <span className="font-mono text-xs">{row.original.slug}</span>
+        ),
       },
       {
         accessorKey: "dataType",
@@ -144,8 +163,7 @@ export function AttributesSection() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "dataType",
-            label: "Kiểu dữ liệu",
+            key: "dataType",
             options: ATTRIBUTE_DATA_TYPES.map((t) => ({
               label: t.label,
               value: String(t.value),
@@ -154,8 +172,8 @@ export function AttributesSection() {
         },
         cell: ({ row }) => (
           <Badge variant="neutral">
-            {ATTRIBUTE_DATA_TYPES.find((d) => d.value === row.original.dataType)?.label ??
-              row.original.dataType}
+            {ATTRIBUTE_DATA_TYPES.find((d) => d.value === row.original.dataType)
+              ?.label ?? row.original.dataType}
           </Badge>
         ),
       },
@@ -165,8 +183,7 @@ export function AttributesSection() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "isVariant",
-            label: "Loại biến thể",
+            key: "isVariant",
             options: [
               { label: "Biến thể SKU", value: "true" },
               { label: "Thuộc tính thường", value: "false" },
@@ -175,17 +192,21 @@ export function AttributesSection() {
         },
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
-            {row.original.isVariant && <Badge variant="primary">Biến thể SKU</Badge>}
-            {row.original.isFilterable && <Badge variant="info">Lọc tìm kiếm</Badge>}
+            {row.original.isVariant && (
+              <Badge variant="primary">Biến thể SKU</Badge>
+            )}
+            {row.original.isFilterable && (
+              <Badge variant="info">Lọc tìm kiếm</Badge>
+            )}
           </div>
         ),
       },
       {
         id: "actions",
-        header: "Thao tác",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center justify-end gap-1.5">
             {canEdit && (
               <Button
                 variant="outline"
@@ -223,7 +244,7 @@ export function AttributesSection() {
 
   return (
     <>
-      <DataTable
+      <DataView.Root
         data={query.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -241,11 +262,12 @@ export function AttributesSection() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={query.isLoading}
-        searchPlaceholder="Tìm thuộc tính (Màu sắc, Kích cỡ...)"
-        toolbarActions={
-          canCreate ? (
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm thuộc tính (Màu sắc, Kích cỡ...)">
+          {canCreate && (
             <Button
               variant="cta"
+              size="sm"
               onClick={() => {
                 setEditing(null);
                 setName("");
@@ -260,9 +282,12 @@ export function AttributesSection() {
               <Plus className="h-4 w-4" weight="bold" aria-hidden="true" />
               Thêm thuộc tính
             </Button>
-          ) : undefined
-        }
-      />
+          )}
+        </DataView.Toolbar>
+        <DataView.FilterChips />
+        <DataView.Content />
+        <DataView.Pagination />
+      </DataView.Root>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent title={editing ? "Sửa thuộc tính" : "Thêm thuộc tính"}>
@@ -275,8 +300,8 @@ export function AttributesSection() {
             className="space-y-3.5"
           >
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium">Tên thuộc tính</label>
+              <div className="space-y-1.5">
+                <Label>Tên thuộc tính</Label>
                 <Input
                   required
                   value={name}
@@ -286,14 +311,19 @@ export function AttributesSection() {
                   }}
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Slug</label>
-                <Input required value={slug} onChange={(e) => setSlug(e.target.value)} />
+              <div className="space-y-1.5">
+                <Label>Slug</Label>
+                <Input
+                  required
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  className="font-mono"
+                />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium">Kiểu dữ liệu</label>
+              <div className="space-y-1.5">
+                <Label>Kiểu dữ liệu</Label>
                 <Select value={dataType} onValueChange={setDataType}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -307,20 +337,24 @@ export function AttributesSection() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Đơn vị (tùy chọn)</label>
-                <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="cm, g..." />
+              <div className="space-y-1.5">
+                <Label>Đơn vị (tùy chọn)</Label>
+                <Input
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  placeholder="cm, g..."
+                />
               </div>
             </div>
-            <div className="flex items-center gap-4 text-xs font-medium">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex items-center gap-4 pt-1 text-xs font-medium">
+              <label className="flex cursor-pointer items-center gap-2">
                 <Checkbox
                   checked={isVariant}
                   onCheckedChange={setIsVariant}
                 />
                 Dùng làm biến thể SKU
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2">
                 <Checkbox
                   checked={isFilterable}
                   onCheckedChange={setIsFilterable}

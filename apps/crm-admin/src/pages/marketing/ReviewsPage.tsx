@@ -12,7 +12,7 @@ import { marketingApi, type AdminReviewDto } from "@/features/marketing";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
+import { DataView } from "@/components/ui/data-view";
 import { Drawer } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -88,10 +88,12 @@ export function ReviewsPage() {
     mutationFn: ({ id, isApproved }: { id: number; isApproved: boolean }) =>
       marketingApi.setReviewApproval(id, isApproved),
     onSuccess: (_res, vars) => {
-      toast(
+      toast.success(
         vars.isApproved ? "Đã duyệt hiển thị đánh giá" : "Đã ẩn đánh giá",
       );
-      void queryClient.invalidateQueries({ queryKey: ["marketing", "reviews"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["marketing", "reviews"],
+      });
       setSelected((prev) =>
         prev && prev.reviewId === vars.id
           ? { ...prev, isApproved: vars.isApproved }
@@ -99,9 +101,8 @@ export function ReviewsPage() {
       );
     },
     onError: (err) =>
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Cập nhật đánh giá thất bại",
-        "error",
       ),
   });
 
@@ -109,27 +110,28 @@ export function ReviewsPage() {
     mutationFn: () =>
       marketingApi.replyReview(selected!.reviewId, replyText.trim()),
     onSuccess: () => {
-      toast("Đã gửi phản hồi đánh giá");
+      toast.success("Đã gửi phản hồi đánh giá");
       setReplyText("");
       setSelected(null);
-      void queryClient.invalidateQueries({ queryKey: ["marketing", "reviews"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["marketing", "reviews"],
+      });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Phản hồi thất bại", "error"),
+      toast.error(err instanceof Error ? err.message : "Phản hồi thất bại"),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => marketingApi.deleteReview(id),
     onSuccess: () => {
-      toast("Đã xóa đánh giá");
+      toast.success("Đã xóa đánh giá");
       setSelected(null);
-      void queryClient.invalidateQueries({ queryKey: ["marketing", "reviews"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["marketing", "reviews"],
+      });
     },
     onError: (err) =>
-      toast(
-        err instanceof Error ? err.message : "Xóa đánh giá thất bại",
-        "error",
-      ),
+      toast.error(err instanceof Error ? err.message : "Xóa đánh giá thất bại"),
   });
 
   const columns = React.useMemo<ColumnDef<AdminReviewDto, unknown>[]>(
@@ -140,8 +142,8 @@ export function ReviewsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "keyword",
-            label: "Sản phẩm / Tiêu đề",
+            key: "keyword",
+            placeholder: "Tìm sản phẩm / tiêu đề...",
           },
         },
         cell: ({ row }) => (
@@ -161,8 +163,7 @@ export function ReviewsPage() {
         meta: {
           filter: {
             type: "multi-select",
-            paramKey: "ratings",
-            label: "Số sao",
+            key: "ratings",
             options: [5, 4, 3, 2, 1].map((s) => ({
               label: `${s} sao`,
               value: String(s),
@@ -187,8 +188,8 @@ export function ReviewsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "content",
-            label: "Nội dung",
+            key: "content",
+            placeholder: "Tìm nội dung...",
           },
         },
         cell: ({ row }) => (
@@ -215,8 +216,7 @@ export function ReviewsPage() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "isApproved",
-            label: "Trạng thái duyệt",
+            key: "isApproved",
             options: [
               { label: "Đang hiển thị", value: "true" },
               { label: "Chờ duyệt / Ẩn", value: "false" },
@@ -235,13 +235,12 @@ export function ReviewsPage() {
         meta: {
           filter: {
             type: "date-range",
-            fromParamKey: "createdFrom",
-            toParamKey: "createdTo",
-            label: "Ngày gửi",
+            fromKey: "createdFrom",
+            toKey: "createdTo",
           },
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums text-foreground-muted">
+          <span className="font-mono text-xs tabular-nums text-foreground-subtle">
             {formatDate(row.original.createdAt)}
           </span>
         ),
@@ -251,13 +250,14 @@ export function ReviewsPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 sm:flex sm:min-h-0 sm:flex-1 sm:flex-col">
       <PageHeader
         title="Đánh giá sản phẩm"
         description="Kiểm duyệt, phản hồi và xử lý bình luận vi phạm trực tiếp từ ECommerce_BE."
       />
 
-      <DataTable
+      <DataView.Root
+        fillHeight
         data={reviewsQuery.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -275,12 +275,17 @@ export function ReviewsPage() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={reviewsQuery.isLoading}
-        searchPlaceholder="Tìm sản phẩm, tiêu đề hoặc nội dung..."
-        onRowClick={(row) => {
-          setSelected(row);
-          setReplyText(row.replyMessage ?? "");
-        }}
-      />
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm sản phẩm, tiêu đề hoặc nội dung..." />
+        <DataView.FilterChips />
+        <DataView.Content<AdminReviewDto>
+          onRowClick={(row) => {
+            setSelected(row);
+            setReplyText(row.replyMessage ?? "");
+          }}
+        />
+        <DataView.Pagination />
+      </DataView.Root>
 
       <Drawer
         open={Boolean(selected)}
@@ -339,7 +344,7 @@ export function ReviewsPage() {
               </div>
             </div>
 
-            <div className="space-y-1.5 rounded-lg border border-border bg-surface-subtle p-3.5">
+            <div className="space-y-1.5 rounded-xl bg-surface-subtle p-3.5">
               {selected.title && (
                 <div className="font-semibold text-foreground">
                   {selected.title}
@@ -360,7 +365,7 @@ export function ReviewsPage() {
             >
               <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <ChatCircleText
-                  className="h-4 w-4 text-primary"
+                  className="h-4 w-4 text-primary-ink"
                   aria-hidden="true"
                 />
                 Phản hồi của cửa hàng

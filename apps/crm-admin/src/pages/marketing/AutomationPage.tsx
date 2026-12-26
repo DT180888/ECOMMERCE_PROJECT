@@ -5,6 +5,7 @@ import {
   PencilSimple,
   Play,
   Plus,
+  Trash,
 } from "@phosphor-icons/react";
 import {
   automationApi,
@@ -30,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/toast";
 
 export function AutomationPage() {
@@ -38,6 +40,8 @@ export function AutomationPage() {
   const [editing, setEditing] = React.useState<AutomationTriggerDto | null>(
     null,
   );
+  const [deleteConfirm, setDeleteConfirm] =
+    React.useState<AutomationTriggerDto | null>(null);
 
   const [triggerName, setTriggerName] = React.useState("");
   const [eventType, setEventType] = React.useState("DormantCustomer");
@@ -91,16 +95,17 @@ export function AutomationPage() {
       });
     },
     onSuccess: () => {
-      toast(editing ? "Đã cập nhật kịch bản" : "Đã tạo kịch bản tự động hóa");
+      toast.success(
+        editing ? "Đã cập nhật kịch bản" : "Đã tạo kịch bản tự động hóa",
+      );
       setModalOpen(false);
       void queryClient.invalidateQueries({
         queryKey: ["crm", "automation-triggers"],
       });
     },
     onError: (err) =>
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Lưu kịch bản thất bại",
-        "error",
       ),
   });
 
@@ -108,21 +113,35 @@ export function AutomationPage() {
     mutationFn: ({ id, isEnabled }: { id: number; isEnabled: boolean }) =>
       automationApi.toggle(id, isEnabled),
     onSuccess: () => {
-      toast("Đã thay đổi trạng thái kịch bản");
+      toast.success("Đã thay đổi trạng thái kịch bản");
       void queryClient.invalidateQueries({
         queryKey: ["crm", "automation-triggers"],
       });
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => automationApi.delete(id),
+    onSuccess: () => {
+      toast.success("Đã xóa kịch bản tự động hóa");
+      setDeleteConfirm(null);
+      void queryClient.invalidateQueries({
+        queryKey: ["crm", "automation-triggers"],
+      });
+    },
+    onError: (err) =>
+      toast.error(
+        err instanceof Error ? err.message : "Xóa kịch bản thất bại",
+      ),
+  });
+
   const runNowMutation = useMutation({
     mutationFn: () => automationApi.runNow(),
     onSuccess: (msg) =>
-      toast(typeof msg === "string" ? msg : "Đã chạy quét kịch bản"),
+      toast.success(typeof msg === "string" ? msg : "Đã chạy quét kịch bản"),
     onError: (err) =>
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Chạy kịch bản thất bại",
-        "error",
       ),
   });
 
@@ -151,12 +170,16 @@ export function AutomationPage() {
         }
       />
 
-      {triggers.length === 0 ? (
+      {triggersQuery.isLoading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-56 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : triggers.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-sm text-foreground-subtle">
-            {triggersQuery.isLoading
-              ? "Đang tải kịch bản..."
-              : "Chưa có kịch bản tự động hóa."}
+            Chưa có kịch bản tự động hóa.
           </CardContent>
         </Card>
       ) : (
@@ -167,7 +190,7 @@ export function AutomationPage() {
                 <div className="min-w-0">
                   <CardTitle className="flex items-center gap-1.5 truncate">
                     <Lightning
-                      className="h-4 w-4 shrink-0 text-primary"
+                      className="h-4 w-4 shrink-0 text-primary-ink"
                       aria-hidden="true"
                     />
                     <span className="truncate">{rule.triggerName}</span>
@@ -193,7 +216,7 @@ export function AutomationPage() {
                     </span>
                   </div>
                 )}
-                <p className="line-clamp-2 rounded-sm bg-surface-subtle p-2 text-foreground-muted">
+                <p className="line-clamp-2 rounded-xl bg-surface-subtle p-2.5 text-foreground-muted">
                   {rule.templateContent}
                 </p>
                 <div className="font-mono text-[11px] text-foreground-subtle">
@@ -221,6 +244,17 @@ export function AutomationPage() {
                   >
                     {rule.isEnabled ? "Tạm dừng" : "Kích hoạt"}
                   </Button>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label={`Xóa kịch bản ${rule.triggerName}`}
+                    onClick={() => setDeleteConfirm(rule)}
+                  >
+                    <Trash
+                      className="h-3.5 w-3.5 text-danger"
+                      aria-hidden="true"
+                    />
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -241,7 +275,7 @@ export function AutomationPage() {
             className="space-y-3"
           >
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Tên kịch bản
               </label>
               <Input
@@ -253,7 +287,7 @@ export function AutomationPage() {
             </div>
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="mb-1 block text-xs font-medium">
+                <label className="mb-1 block text-xs font-medium text-foreground-muted">
                   Sự kiện kích hoạt
                 </label>
                 <Select
@@ -269,14 +303,15 @@ export function AutomationPage() {
                       Khách ngủ đông (90 ngày)
                     </SelectItem>
                     <SelectItem value="Birthday">Sinh nhật khách hàng</SelectItem>
-                    {eventType !== "DormantCustomer" && eventType !== "Birthday" && (
-                      <SelectItem value={eventType}>{eventType}</SelectItem>
-                    )}
+                    {eventType !== "DormantCustomer" &&
+                      eventType !== "Birthday" && (
+                        <SelectItem value={eventType}>{eventType}</SelectItem>
+                      )}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium">
+                <label className="mb-1 block text-xs font-medium text-foreground-muted">
                   Kênh gửi
                 </label>
                 <Select value={channel} onValueChange={setChannel}>
@@ -292,7 +327,7 @@ export function AutomationPage() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Mã Coupon đính kèm (tùy chọn)
               </label>
               <Input
@@ -302,7 +337,7 @@ export function AutomationPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Nội dung mẫu
               </label>
               <Textarea
@@ -325,6 +360,43 @@ export function AutomationPage() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleteConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteConfirm(null);
+        }}
+      >
+        <DialogContent
+          title="Xác nhận xóa kịch bản"
+          description={
+            deleteConfirm
+              ? `Kịch bản "${deleteConfirm.triggerName}" sẽ bị xóa vĩnh viễn.`
+              : undefined
+          }
+        >
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteConfirm(null)}
+              disabled={deleteMutation.isPending}
+            >
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                if (deleteConfirm) {
+                  deleteMutation.mutate(deleteConfirm.id);
+                }
+              }}
+            >
+              {deleteMutation.isPending ? "Đang xóa..." : "Xóa kịch bản"}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

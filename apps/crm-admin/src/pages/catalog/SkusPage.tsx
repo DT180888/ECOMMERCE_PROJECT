@@ -1,17 +1,20 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, RowSelectionState } from "@tanstack/react-table";
-import { catalogApi, type AdminSkuDto } from "@/features/catalog";
-import { inventoryApi } from "@/features/catalog";
+import { catalogApi, inventoryApi, type AdminSkuDto } from "@/features/catalog";
 import { PERMISSIONS } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
 import { formatCurrency } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog, DialogContent, Drawer } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DataView } from "@/components/ui/data-view";
+import { Dialog, DialogContent, Drawer } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -19,9 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PageHeader } from "@/components/ui/page-header";
-import { toast } from "@/lib/toast";
-import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 
 export function SkusPage() {
   const queryClient = useQueryClient();
@@ -59,6 +59,42 @@ export function SkusPage() {
   const [bulkMode, setBulkMode] = React.useState<"price" | "stock" | null>(null);
   const [bulkType, setBulkType] = React.useState("Set");
   const [bulkValue, setBulkValue] = React.useState("0");
+
+  const [batchCode, setBatchCode] = React.useState("");
+  const [batchQty, setBatchQty] = React.useState("20");
+  const [batchExpiry, setBatchExpiry] = React.useState("");
+  const [batchCost, setBatchCost] = React.useState("0");
+
+  const batchesQuery = useQuery({
+    queryKey: ["sku-batches", selectedSku?.skuId],
+    queryFn: () => inventoryApi.getSkuBatches(selectedSku!.skuId),
+    enabled: Boolean(selectedSku?.skuId),
+  });
+
+  const createBatchMutation = useMutation({
+    mutationFn: () =>
+      inventoryApi.createBatch({
+        skuId: selectedSku!.skuId,
+        batchCode: batchCode.trim(),
+        expiryDate: new Date(batchExpiry).toISOString(),
+        quantity: Math.max(1, Number(batchQty) || 1),
+        costMinor: Math.max(0, Number(batchCost) || 0),
+      }),
+    onSuccess: (res) => {
+      toast(`Đã nhập lô ${batchCode.trim()} (+${batchQty} SP)`, "success");
+      setBatchCode("");
+      setOnHand(String(res.totalQuantityOnHand));
+      void queryClient.invalidateQueries({ queryKey: ["sku-batches", selectedSku?.skuId] });
+      void queryClient.invalidateQueries({ queryKey: ["catalog", "skus"] });
+      void queryClient.invalidateQueries({ queryKey: ["inventory", "expiring-batches"] });
+    },
+    onError: (err) => {
+      toast(
+        err instanceof Error ? err.message : "Nhập lô hàng thất bại",
+        "error",
+      );
+    },
+  });
 
   const skusQuery = useQuery({
     queryKey: [
@@ -120,7 +156,7 @@ export function SkusPage() {
         reorderPoint: Math.max(0, Number(reorderPoint) || 0),
       }),
     onSuccess: () => {
-      toast(`Đã cập nhật tồn kho SKU ${selectedSku?.skuCode}`);
+      toast(`Đã cập nhật tồn kho SKU ${selectedSku?.skuCode}`, "success");
       void queryClient.invalidateQueries({ queryKey: ["catalog", "skus"] });
       void queryClient.invalidateQueries({
         queryKey: ["inventory", selectedSku?.skuId],
@@ -162,7 +198,7 @@ export function SkusPage() {
       }
     },
     onSuccess: () => {
-      toast(`Đã cập nhật hàng loạt ${selectedSkuIds.length} SKU`);
+      toast(`Đã cập nhật hàng loạt ${selectedSkuIds.length} SKU`, "success");
       setBulkMode(null);
       setRowSelection({});
       void queryClient.invalidateQueries({ queryKey: ["catalog", "skus"] });
@@ -181,7 +217,7 @@ export function SkusPage() {
     mutationFn: (isActive: boolean) =>
       catalogApi.bulkUpdateStatus({ skuIds: selectedSkuIds, isActive }),
     onSuccess: () => {
-      toast("Đã cập nhật trạng thái SKU hàng loạt");
+      toast("Đã cập nhật trạng thái SKU hàng loạt", "success");
       setRowSelection({});
       void queryClient.invalidateQueries({ queryKey: ["catalog", "skus"] });
       void queryClient.invalidateQueries({
@@ -218,8 +254,8 @@ export function SkusPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "skuCode",
-            label: "Mã SKU",
+            key: "skuCode",
+            placeholder: "Tìm mã SKU...",
           },
         },
         cell: ({ row }) => (
@@ -234,8 +270,8 @@ export function SkusPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "productName",
-            label: "Tên sản phẩm",
+            key: "productName",
+            placeholder: "Tìm tên sản phẩm...",
           },
         },
         cell: ({ row }) => (
@@ -259,10 +295,10 @@ export function SkusPage() {
         meta: {
           filter: {
             type: "number-range",
-            minParamKey: "minPrice",
-            maxParamKey: "maxPrice",
-            label: "Đơn giá",
-            unit: "₫",
+            minKey: "minPrice",
+            maxKey: "maxPrice",
+            minPlaceholder: "Từ ₫",
+            maxPlaceholder: "Đến ₫",
           },
         },
         cell: ({ row }) => (
@@ -278,9 +314,10 @@ export function SkusPage() {
         meta: {
           filter: {
             type: "number-range",
-            minParamKey: "minStock",
-            maxParamKey: "maxStock",
-            label: "Tồn kho",
+            minKey: "minStock",
+            maxKey: "maxStock",
+            minPlaceholder: "Từ",
+            maxPlaceholder: "Đến",
           },
         },
         cell: ({ row }) => {
@@ -310,8 +347,7 @@ export function SkusPage() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "isActive",
-            label: "Trạng thái",
+            key: "isActive",
             options: [
               { label: "Đang bật", value: "true" },
               { label: "Đang tắt", value: "false" },
@@ -333,13 +369,14 @@ export function SkusPage() {
   const availablePreview = onHandNum - reservedNum;
 
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader
         title="Quản lý SKU & Tồn kho"
         description="Theo dõi tồn thực tế, hàng đang giữ (Reserved), khả dụng và cập nhật hàng loạt."
       />
 
-      <DataTable
+      <DataView.Root
+        fillHeight
         data={skusQuery.data?.items ?? []}
         columns={columns}
         getRowId={(r) => String(r.skuId)}
@@ -361,10 +398,9 @@ export function SkusPage() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={skusQuery.isLoading}
-        searchPlaceholder="Tìm theo mã SKU..."
-        onRowClick={(row) => setSelectedSku(row)}
-        toolbarActions={
-          canEdit && selectedSkuIds.length > 0 ? (
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm theo mã SKU...">
+          {canEdit && selectedSkuIds.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 size="sm"
@@ -403,9 +439,14 @@ export function SkusPage() {
                 Tắt
               </Button>
             </div>
-          ) : undefined
-        }
-      />
+          )}
+        </DataView.Toolbar>
+        <DataView.FilterChips />
+        <DataView.Content<AdminSkuDto>
+          onRowClick={(row) => setSelectedSku(row)}
+        />
+        <DataView.Pagination />
+      </DataView.Root>
 
       <Drawer
         open={Boolean(selectedSku)}
@@ -416,6 +457,7 @@ export function SkusPage() {
         subtitle={selectedSku?.productName}
       >
         {selectedSku && (
+          <>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -430,7 +472,7 @@ export function SkusPage() {
             }}
             className="space-y-4 text-sm"
           >
-            <div className="grid grid-cols-3 gap-3 rounded-lg border border-border bg-surface-subtle p-3.5 text-center">
+            <div className="grid grid-cols-3 gap-3 rounded-xl bg-surface-subtle p-3.5 text-center">
               <div>
                 <div className="text-xs text-foreground-subtle">Tồn thực tế</div>
                 <div className="mt-1 font-mono text-base font-bold tabular-nums">
@@ -439,7 +481,7 @@ export function SkusPage() {
               </div>
               <div>
                 <div className="text-xs text-foreground-subtle">Đang giữ</div>
-                <div className="mt-1 font-mono text-base font-bold tabular-nums text-warning">
+                <div className="mt-1 font-mono text-base font-bold text-warning tabular-nums">
                   {reservedNum}
                 </div>
               </div>
@@ -455,44 +497,41 @@ export function SkusPage() {
               </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium">
-                Số lượng tồn thực (QuantityOnHand)
-              </label>
+            <div className="space-y-1.5">
+              <Label>Số lượng tồn thực (QuantityOnHand)</Label>
               <Input
                 type="number"
                 min={0}
                 value={onHand}
                 onChange={(e) => setOnHand(e.target.value)}
+                className="font-mono"
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium">
-                Số lượng đang giữ (QuantityReserved)
-              </label>
+            <div className="space-y-1.5">
+              <Label>Số lượng đang giữ (QuantityReserved)</Label>
               <Input
                 type="number"
                 min={0}
                 value={reserved}
                 onChange={(e) => setReserved(e.target.value)}
+                className="font-mono"
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium">
-                Ngưỡng cảnh báo nhập hàng (ReorderPoint)
-              </label>
+            <div className="space-y-1.5">
+              <Label>Ngưỡng cảnh báo nhập hàng (ReorderPoint)</Label>
               <Input
                 type="number"
                 min={0}
                 value={reorderPoint}
                 onChange={(e) => setReorderPoint(e.target.value)}
+                className="font-mono"
               />
             </div>
 
             {onHandNum < reservedNum && (
-              <p className="rounded-sm border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger">
+              <p className="rounded-xl bg-danger-bg px-3.5 py-2.5 text-xs font-medium text-danger">
                 Cảnh báo: Tồn thực tế nhỏ hơn lượng đang giữ cho đơn hàng.
               </p>
             )}
@@ -508,10 +547,133 @@ export function SkusPage() {
                   updateInventoryMutation.isPending || onHandNum < reservedNum
                 }
               >
-                {updateInventoryMutation.isPending ? "Đang lưu..." : "Lưu tồn kho"}
+                {updateInventoryMutation.isPending
+                  ? "Đang lưu..."
+                  : "Lưu tồn kho"}
               </Button>
             </div>
           </form>
+
+          <div className="mt-6 border-t border-border/60 pt-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-foreground">
+                Lô hàng & Hạn sử dụng (FEFO)
+              </h4>
+              <Badge variant="neutral">
+                {batchesQuery.data?.length ?? 0} lô
+              </Badge>
+            </div>
+
+            {batchesQuery.isLoading ? (
+              <p className="text-xs text-foreground-subtle">Đang tải danh sách lô...</p>
+            ) : (batchesQuery.data?.length ?? 0) === 0 ? (
+              <p className="rounded-lg bg-surface-subtle px-3 py-2 text-xs text-foreground-subtle">
+                Chưa có lô hàng nào được ghi nhận cho SKU này.
+              </p>
+            ) : (
+              <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                {(batchesQuery.data ?? []).map((b) => (
+                  <div
+                    key={b.batchId}
+                    className="flex items-center justify-between rounded-lg bg-surface-subtle px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <div className="font-mono font-medium text-foreground">
+                        {b.batchCode}
+                      </div>
+                      <div className="text-[11px] text-foreground-subtle">
+                        HSD: {new Date(b.expiryDate).toLocaleDateString("vi-VN")}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Badge
+                        variant={
+                          b.isExpired
+                            ? "danger"
+                            : b.daysRemaining <= 30
+                              ? "warning"
+                              : "success"
+                        }
+                      >
+                        {b.isExpired ? "Hết hạn" : `Còn ${b.daysRemaining}d`}
+                      </Badge>
+                      <div className="mt-0.5 font-mono text-[11px] text-foreground-muted">
+                        SL: {b.quantityOnHand}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!batchCode.trim() || !batchExpiry) {
+                  toast("Vui lòng nhập mã lô và hạn sử dụng", "error");
+                  return;
+                }
+                createBatchMutation.mutate();
+              }}
+              className="space-y-3 rounded-xl border border-border/60 p-3.5"
+            >
+              <div className="text-xs font-semibold text-foreground">
+                Nhập lô hàng mới
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Mã lô</Label>
+                  <Input
+                    placeholder="VD: LOT-202612-01"
+                    value={batchCode}
+                    onChange={(e) => setBatchCode(e.target.value)}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Số lượng nhập</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={batchQty}
+                    onChange={(e) => setBatchQty(e.target.value)}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Hạn sử dụng</Label>
+                  <Input
+                    type="date"
+                    value={batchExpiry}
+                    onChange={(e) => setBatchExpiry(e.target.value)}
+                    className="h-8 text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px]">Giá vốn (VNĐ)</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={batchCost}
+                    onChange={(e) => setBatchCost(e.target.value)}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
+              </div>
+              <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                className="w-full text-xs"
+                disabled={createBatchMutation.isPending}
+              >
+                {createBatchMutation.isPending
+                  ? "Đang nhập lô..."
+                  : "+ Nhập lô & Cộng tồn kho"}
+              </Button>
+            </form>
+          </div>
+          </>
         )}
       </Drawer>
 
@@ -535,10 +697,8 @@ export function SkusPage() {
             }}
             className="space-y-3.5"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">
-                Kiểu cập nhật
-              </label>
+            <div className="space-y-1.5">
+              <Label>Kiểu cập nhật</Label>
               <Select value={bulkType} onValueChange={setBulkType}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -547,8 +707,12 @@ export function SkusPage() {
                   {bulkMode === "price" ? (
                     <>
                       <SelectItem value="Set">Đặt giá cố định (VNĐ)</SelectItem>
-                      <SelectItem value="AdjustAmount">Cộng / trừ số tiền (VNĐ)</SelectItem>
-                      <SelectItem value="AdjustPercentage">Tăng / giảm theo %</SelectItem>
+                      <SelectItem value="AdjustAmount">
+                        Cộng / trừ số tiền (VNĐ)
+                      </SelectItem>
+                      <SelectItem value="AdjustPercentage">
+                        Tăng / giảm theo %
+                      </SelectItem>
                     </>
                   ) : (
                     <>
@@ -559,13 +723,14 @@ export function SkusPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Giá trị</label>
+            <div className="space-y-1.5">
+              <Label>Giá trị</Label>
               <Input
                 type="number"
                 required
                 value={bulkValue}
                 onChange={(e) => setBulkValue(e.target.value)}
+                className="font-mono"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">

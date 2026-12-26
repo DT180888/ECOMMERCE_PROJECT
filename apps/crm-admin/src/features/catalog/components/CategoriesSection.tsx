@@ -1,20 +1,27 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { PencilSimple, Plus, Star, Trash, TreeStructure } from "@phosphor-icons/react";
+import {
+  PencilSimple,
+  Plus,
+  Star,
+  Trash,
+  TreeStructure,
+} from "@phosphor-icons/react";
 import { catalogApi, type CategoryDto, type CategoryTreeNodeDto } from "../api";
 import { PERMISSIONS } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
 import { resolveAssetUrl, slugify } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
-import { DataTable } from "@/components/ui/data-table";
+import { DataView } from "@/components/ui/data-view";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/lib/toast";
-import { useTableUrlFilters } from "@/lib/use-table-url-filters";
+import { Label } from "@/components/ui/label";
 
 function flattenTree(
   nodes: CategoryTreeNodeDto[],
@@ -126,7 +133,9 @@ export function CategoriesSection() {
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["catalog", "categories"] });
-    void queryClient.invalidateQueries({ queryKey: ["catalog", "categories-tree"] });
+    void queryClient.invalidateQueries({
+      queryKey: ["catalog", "categories-tree"],
+    });
   };
 
   const saveMutation = useMutation({
@@ -145,19 +154,22 @@ export function CategoriesSection() {
       await catalogApi.createCategory(payload);
     },
     onSuccess: () => {
-      toast(editing ? "Đã cập nhật danh mục" : "Đã tạo danh mục mới");
+      toast(editing ? "Đã cập nhật danh mục" : "Đã tạo danh mục mới", "success");
       setDialogOpen(false);
       invalidate();
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Lưu danh mục thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Lưu danh mục thất bại",
+        "error",
+      ),
   });
 
   const toggleFeaturedMutation = useMutation({
     mutationFn: ({ id, next }: { id: number; next: boolean }) =>
       catalogApi.toggleCategoryFeatured(id, next),
     onSuccess: () => {
-      toast("Đã cập nhật trạng thái nổi bật");
+      toast("Đã cập nhật trạng thái nổi bật", "success");
       invalidate();
     },
     onError: (err) =>
@@ -167,11 +179,14 @@ export function CategoriesSection() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => catalogApi.deleteCategory(id),
     onSuccess: () => {
-      toast("Đã xóa danh mục");
+      toast("Đã xóa danh mục", "success");
       invalidate();
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Xóa danh mục thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Xóa danh mục thất bại",
+        "error",
+      ),
   });
 
   const handleUploadImage = async (file: File | undefined) => {
@@ -181,10 +196,13 @@ export function CategoriesSection() {
       const uploaded = await catalogApi.uploadTempImages([file]);
       if (uploaded[0]?.url) {
         setImageUrl(uploaded[0].url);
-        toast("Đã tải ảnh lên tạm thời");
+        toast("Đã tải ảnh lên tạm thời", "success");
       }
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Upload ảnh thất bại", "error");
+      toast(
+        err instanceof Error ? err.message : "Upload ảnh thất bại",
+        "error",
+      );
     } finally {
       setUploading(false);
     }
@@ -198,8 +216,8 @@ export function CategoriesSection() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "name",
-            label: "Tên danh mục",
+            key: "name",
+            placeholder: "Tìm tên danh mục...",
           },
         },
         cell: ({ row }) => (
@@ -208,15 +226,17 @@ export function CategoriesSection() {
               <img
                 src={resolveAssetUrl(row.original.imageUrl)}
                 alt={row.original.name}
-                className="h-8 w-8 rounded-sm border border-border object-cover"
+                className="h-8 w-8 rounded-lg object-cover"
               />
             ) : (
-              <span className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface-subtle text-foreground-subtle">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle text-foreground-subtle">
                 <TreeStructure className="h-4 w-4" aria-hidden="true" />
               </span>
             )}
             <div>
-              <div className="font-medium text-foreground">{row.original.name}</div>
+              <div className="font-medium text-foreground">
+                {row.original.name}
+              </div>
               <div className="font-mono text-xs text-foreground-subtle">
                 /{row.original.slug}
               </div>
@@ -245,7 +265,9 @@ export function CategoriesSection() {
         accessorKey: "productCount",
         header: "Sản phẩm",
         cell: ({ row }) => (
-          <span className="font-mono tabular-nums">{row.original.productCount}</span>
+          <span className="font-mono tabular-nums">
+            {row.original.productCount}
+          </span>
         ),
       },
       {
@@ -254,8 +276,7 @@ export function CategoriesSection() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "isFeatured",
-            label: "Nổi bật",
+            key: "isFeatured",
             options: [
               { label: "Nổi bật", value: "true" },
               { label: "Thường", value: "false" },
@@ -286,10 +307,10 @@ export function CategoriesSection() {
       },
       {
         id: "actions",
-        header: "Thao tác",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center justify-end gap-1.5">
             {canEdit && (
               <Button
                 variant="outline"
@@ -325,7 +346,7 @@ export function CategoriesSection() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-8">
-        <DataTable
+        <DataView.Root
           data={listQuery.data?.items ?? []}
           columns={columns}
           manualPagination
@@ -343,33 +364,36 @@ export function CategoriesSection() {
           onFilterChange={setFilters}
           onResetFilters={resetFilters}
           isLoading={listQuery.isLoading}
-          searchPlaceholder="Tìm tên hoặc slug danh mục..."
-          toolbarActions={
-            canCreate ? (
-              <Button variant="cta" size="md" onClick={openCreate}>
+        >
+          <DataView.Toolbar searchPlaceholder="Tìm tên hoặc slug danh mục...">
+            {canCreate && (
+              <Button variant="cta" size="sm" onClick={openCreate}>
                 <Plus className="h-4 w-4" weight="bold" aria-hidden="true" />
                 Thêm danh mục
               </Button>
-            ) : undefined
-          }
-        />
+            )}
+          </DataView.Toolbar>
+          <DataView.FilterChips />
+          <DataView.Content />
+          <DataView.Pagination />
+        </DataView.Root>
       </div>
 
-      <Card className="lg:col-span-4 h-fit">
+      <Card className="h-fit lg:col-span-4">
         <CardHeader>
           <CardTitle>Cây phân cấp danh mục</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-1.5 text-sm">
+        <CardContent className="space-y-1 text-sm">
           {flatCategories.length === 0 ? (
-            <div className="py-6 text-center text-xs text-foreground-subtle">
+            <div className="rounded-xl bg-surface-subtle/60 py-8 text-center text-xs text-foreground-subtle">
               Chưa có danh mục.
             </div>
           ) : (
             flatCategories.map((node) => (
               <div
                 key={node.categoryId}
-                style={{ paddingLeft: `${node.depth * 16 + 8}px` }}
-                className="flex items-center justify-between rounded-sm py-1.5 pr-2 hover:bg-surface-hover"
+                style={{ paddingLeft: `${node.depth * 16 + 10}px` }}
+                className="flex items-center justify-between rounded-lg py-1.5 pr-2.5 transition-colors hover:bg-surface-subtle"
               >
                 <span className="truncate text-foreground">{node.name}</span>
                 <span className="font-mono text-xs text-foreground-subtle">
@@ -382,7 +406,9 @@ export function CategoriesSection() {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent title={editing ? "Chỉnh sửa danh mục" : "Tạo danh mục mới"}>
+        <DialogContent
+          title={editing ? "Chỉnh sửa danh mục" : "Tạo danh mục mới"}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -391,8 +417,8 @@ export function CategoriesSection() {
             }}
             className="space-y-3.5"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên danh mục</label>
+            <div className="space-y-1.5">
+              <Label>Tên danh mục</Label>
               <Input
                 required
                 value={name}
@@ -403,16 +429,17 @@ export function CategoriesSection() {
                 }}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Slug</label>
+            <div className="space-y-1.5">
+              <Label>Slug</Label>
               <Input
                 required
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
+                className="font-mono"
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Danh mục cha</label>
+            <div className="space-y-1.5">
+              <Label>Danh mục cha</Label>
               <Combobox
                 portaled={false}
                 allowClear
@@ -428,15 +455,15 @@ export function CategoriesSection() {
                   }))}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Ảnh đại diện</label>
+            <div className="space-y-1.5">
+              <Label>Ảnh đại diện</Label>
               <div className="flex items-center gap-2">
                 <Input
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="/uploads/..."
                 />
-                <label className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-md border border-border-strong bg-surface px-3 text-xs font-medium hover:bg-surface-hover">
+                <label className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium hover:bg-surface-hover">
                   {uploading ? "Đang tải..." : "Upload"}
                   <input
                     type="file"
@@ -448,7 +475,7 @@ export function CategoriesSection() {
                 </label>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
               <Checkbox
                 checked={isFeatured}
                 onCheckedChange={setIsFeatured}
@@ -469,4 +496,3 @@ export function CategoriesSection() {
     </div>
   );
 }
-

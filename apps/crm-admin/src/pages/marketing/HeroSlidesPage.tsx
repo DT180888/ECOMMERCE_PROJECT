@@ -17,7 +17,7 @@ import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 import { marketingApi, type HeroSlideDto } from "@/features/marketing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
+import { DataView } from "@/components/ui/data-view";
 import { PageHeader } from "@/components/ui/page-header";
 
 export function HeroSlidesPage() {
@@ -75,15 +75,14 @@ export function HeroSlidesPage() {
   const toggleMutation = useMutation({
     mutationFn: (id: number) => marketingApi.toggleHeroSlideStatus(id),
     onSuccess: () => {
-      toast("Đã cập nhật trạng thái hiển thị.", "success");
+      toast.success("Đã cập nhật trạng thái hiển thị.");
       void queryClient.invalidateQueries({
         queryKey: ["marketing", "hero-slides"],
       });
     },
     onError: (err) => {
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Không thể đổi trạng thái.",
-        "error"
       );
     },
   });
@@ -91,15 +90,14 @@ export function HeroSlidesPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => marketingApi.deleteHeroSlide(id),
     onSuccess: () => {
-      toast("Đã xóa banner.", "success");
+      toast.success("Đã xóa banner.");
       void queryClient.invalidateQueries({
         queryKey: ["marketing", "hero-slides"],
       });
     },
     onError: (err) => {
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Không thể xóa banner.",
-        "error"
       );
     },
   });
@@ -113,7 +111,7 @@ export function HeroSlidesPage() {
           row.original.assets?.fullscreenDesktop?.url ||
           row.original.assets?.bannerDesktop?.url;
         return (
-          <div className="h-14 w-24 overflow-hidden rounded-md border border-border bg-surface-subtle">
+          <div className="h-14 w-24 overflow-hidden rounded-lg bg-surface-subtle">
             {imgUrl ? (
               <img
                 src={resolveAssetUrl(imgUrl)}
@@ -134,8 +132,10 @@ export function HeroSlidesPage() {
       header: "Tiêu đề & Nhãn",
       cell: ({ row }) => (
         <div className="space-y-0.5">
-          <p className="font-medium text-foreground">{row.original.titleText}</p>
-          <p className="text-xs text-foreground-muted">
+          <p className="font-medium text-foreground">
+            {row.original.titleText}
+          </p>
+          <p className="text-xs text-foreground-subtle">
             {[row.original.brandText, row.original.tagText]
               .filter(Boolean)
               .join(" · ") || "—"}
@@ -147,7 +147,7 @@ export function HeroSlidesPage() {
       accessorKey: "actionUrl",
       header: "Liên kết đích",
       cell: ({ row }) => (
-        <span className="font-mono text-xs text-foreground-muted">
+        <span className="font-mono text-xs text-foreground-subtle">
           {row.original.actionUrl || "/catalog"}
         </span>
       ),
@@ -156,7 +156,7 @@ export function HeroSlidesPage() {
       accessorKey: "sortOrder",
       header: "Thứ tự",
       cell: ({ row }) => (
-        <span className="tabular-nums text-sm font-medium">
+        <span className="text-sm font-medium tabular-nums">
           {row.original.sortOrder}
         </span>
       ),
@@ -167,8 +167,7 @@ export function HeroSlidesPage() {
       meta: {
         filter: {
           type: "select",
-          paramKey: "isActive",
-          label: "Trạng thái",
+          key: "isActive",
           options: [
             { label: "Đang hiển thị", value: "true" },
             { label: "Đang ẩn", value: "false" },
@@ -239,7 +238,7 @@ export function HeroSlidesPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 sm:flex sm:min-h-0 sm:flex-1 sm:flex-col">
       <PageHeader
         title="Banner & Hero Slides"
         description="Nhấn vào từng banner để mở trang biên tập chi tiết và xem trước trên Desktop / Mobile."
@@ -255,7 +254,8 @@ export function HeroSlidesPage() {
         }
       />
 
-      <DataTable
+      <DataView.Root
+        fillHeight
         columns={columns}
         data={slidesQuery.data?.items ?? []}
         isLoading={slidesQuery.isLoading}
@@ -270,12 +270,17 @@ export function HeroSlidesPage() {
         onSortingChange={onSortingChange}
         searchValue={searchValue}
         onSearchChange={setSearchValue}
-        searchPlaceholder="Tìm theo tiêu đề hoặc thương hiệu..."
         filterValues={filterValues}
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
-        onRowClick={(row) => navigate(`/marketing/banners/${row.id}`)}
-      />
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm theo tiêu đề hoặc thương hiệu..." />
+        <DataView.FilterChips />
+        <DataView.Content<HeroSlideDto>
+          onRowClick={(row) => navigate(`/marketing/banners/${row.id}`)}
+        />
+        <DataView.Pagination />
+      </DataView.Root>
     </div>
   );
 }

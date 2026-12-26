@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
+import { PromotionScopePicker } from "./PromotionScopePicker";
 
 export interface PromotionFormDialogProps {
   open: boolean;
@@ -44,6 +45,9 @@ export function PromotionFormDialog({
   const [startsAt, setStartsAt] = React.useState("");
   const [endsAt, setEndsAt] = React.useState("");
   const [isActive, setIsActive] = React.useState(true);
+  const [categoryIds, setCategoryIds] = React.useState<number[]>([]);
+  const [productIds, setProductIds] = React.useState<number[]>([]);
+  const [collectionIds, setCollectionIds] = React.useState<number[]>([]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -55,11 +59,13 @@ export function PromotionFormDialog({
       const resolvedScope =
         editing.scope !== undefined && editing.scope !== null
           ? String(editing.scope)
-          : editing.categoryIds.length > 0
-            ? "1"
-            : editing.productIds.length > 0
-              ? "2"
-              : "0";
+          : (editing.collectionIds ?? []).length > 0
+            ? "3"
+            : editing.categoryIds.length > 0
+              ? "1"
+              : editing.productIds.length > 0
+                ? "2"
+                : "0";
       setScope(resolvedScope);
       setMaxRedemptions(
         editing.maxRedemptions ? String(editing.maxRedemptions) : "",
@@ -75,6 +81,9 @@ export function PromotionFormDialog({
       setStartsAt(editing.startsAt ? editing.startsAt.slice(0, 16) : "");
       setEndsAt(editing.endsAt ? editing.endsAt.slice(0, 16) : "");
       setIsActive(editing.isActive);
+      setCategoryIds(editing.categoryIds ?? []);
+      setProductIds(editing.productIds ?? []);
+      setCollectionIds(editing.collectionIds ?? []);
     } else {
       setCode("");
       setName("");
@@ -87,25 +96,30 @@ export function PromotionFormDialog({
       setStartsAt("");
       setEndsAt("");
       setIsActive(true);
+      setCategoryIds([]);
+      setProductIds([]);
+      setCollectionIds([]);
     }
   }, [open, editing]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      const scopeNum = Number(scope);
       const payload = {
         code: code.trim() ? code.trim().toUpperCase() : null,
         name: name.trim(),
         type: Number(type),
         value: Math.max(1, Number(value) || 1),
-        scope: Number(scope),
+        scope: scopeNum,
         minOrderAmount: minOrderAmount ? Number(minOrderAmount) : null,
         maxDiscountAmount: maxDiscountAmount ? Number(maxDiscountAmount) : null,
         maxRedemptions: maxRedemptions ? Number(maxRedemptions) : null,
         startsAt: startsAt ? new Date(startsAt).toISOString() : null,
         endsAt: endsAt ? new Date(endsAt).toISOString() : null,
         isActive,
-        categoryIds: editing?.categoryIds,
-        productIds: editing?.productIds,
+        categoryIds: scopeNum === 1 ? categoryIds : [],
+        productIds: scopeNum === 2 ? productIds : [],
+        collectionIds: scopeNum === 3 ? collectionIds : [],
       };
       if (editing) {
         await marketingApi.updatePromotion(editing.promotionId, payload);
@@ -114,7 +128,7 @@ export function PromotionFormDialog({
       }
     },
     onSuccess: () => {
-      toast(
+      toast.success(
         editing ? "Đã cập nhật khuyến mãi" : "Đã tạo chương trình khuyến mãi",
       );
       onOpenChange(false);
@@ -123,9 +137,8 @@ export function PromotionFormDialog({
       });
     },
     onError: (err) =>
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Lưu khuyến mãi thất bại",
-        "error",
       ),
   });
 
@@ -139,13 +152,26 @@ export function PromotionFormDialog({
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim()) return;
+            const scopeNum = Number(scope);
+            if (scopeNum === 1 && categoryIds.length === 0) {
+              toast.error("Vui lòng chọn ít nhất 1 danh mục áp dụng");
+              return;
+            }
+            if (scopeNum === 2 && productIds.length === 0) {
+              toast.error("Vui lòng chọn ít nhất 1 sản phẩm áp dụng");
+              return;
+            }
+            if (scopeNum === 3 && collectionIds.length === 0) {
+              toast.error("Vui lòng chọn ít nhất 1 bộ sưu tập áp dụng");
+              return;
+            }
             saveMutation.mutate();
           }}
-          className="space-y-3.5"
+          className="max-h-[75vh] space-y-3.5 overflow-y-auto pr-1"
         >
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Mã giảm giá (Code)
               </label>
               <Input
@@ -155,7 +181,7 @@ export function PromotionFormDialog({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Phạm vi áp dụng
               </label>
               <Select value={scope} onValueChange={setScope}>
@@ -172,8 +198,9 @@ export function PromotionFormDialog({
               </Select>
             </div>
           </div>
+
           <div>
-            <label className="mb-1 block text-xs font-medium">
+            <label className="mb-1 block text-xs font-medium text-foreground-muted">
               Tên chương trình *
             </label>
             <Input
@@ -183,9 +210,10 @@ export function PromotionFormDialog({
               placeholder="Giảm 15% cho đơn hàng đầu tiên"
             />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Loại giảm
               </label>
               <Select value={type} onValueChange={setType}>
@@ -202,7 +230,7 @@ export function PromotionFormDialog({
               </Select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Giá trị *
               </label>
               <Input
@@ -214,9 +242,10 @@ export function PromotionFormDialog({
               />
             </div>
           </div>
+
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Đơn tối thiểu
               </label>
               <Input
@@ -228,7 +257,7 @@ export function PromotionFormDialog({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Giảm tối đa
               </label>
               <Input
@@ -240,7 +269,7 @@ export function PromotionFormDialog({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
                 Giới hạn lượt
               </label>
               <Input
@@ -252,9 +281,12 @@ export function PromotionFormDialog({
               />
             </div>
           </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium">Bắt đầu</label>
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
+                Bắt đầu
+              </label>
               <DatePicker
                 showTime
                 portaled={false}
@@ -264,7 +296,9 @@ export function PromotionFormDialog({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium">Kết thúc</label>
+              <label className="mb-1 block text-xs font-medium text-foreground-muted">
+                Kết thúc
+              </label>
               <DatePicker
                 showTime
                 portaled={false}
@@ -274,10 +308,22 @@ export function PromotionFormDialog({
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+
+          <PromotionScopePicker
+            scope={Number(scope)}
+            categoryIds={categoryIds}
+            onCategoryIdsChange={setCategoryIds}
+            productIds={productIds}
+            onProductIdsChange={setProductIds}
+            collectionIds={collectionIds}
+            onCollectionIdsChange={setCollectionIds}
+          />
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
             <Checkbox checked={isActive} onCheckedChange={setIsActive} />
             Kích hoạt chương trình ngay
           </label>
+
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"

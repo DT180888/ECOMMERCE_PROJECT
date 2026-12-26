@@ -46,7 +46,7 @@ export function HeroPreviewCanvas({
     <div
       className={cn("space-y-2", isDesktop ? "min-w-0 flex-1" : "w-52 shrink-0")}
     >
-      <div className="flex items-center justify-between text-xs text-foreground-muted">
+      <div className="flex items-center justify-between text-xs text-foreground-subtle">
         <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
           {isDesktop ? (
             <Desktop className="h-3.5 w-3.5" />
@@ -77,8 +77,8 @@ export function HeroPreviewCanvas({
 
       <div
         className={cn(
-          "relative overflow-hidden rounded-md bg-zinc-950 text-white",
-          isDesktop ? "aspect-[16/9] w-full" : "aspect-[4/5] w-full"
+          "relative overflow-hidden rounded-xl bg-zinc-950 text-white shadow-card",
+          isDesktop ? "aspect-[16/9] w-full" : "aspect-[4/5] w-full",
         )}
       >
         {imageUrl ? (
@@ -92,7 +92,7 @@ export function HeroPreviewCanvas({
             type="button"
             disabled={!canEdit}
             onClick={() => inputRef.current?.click()}
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-zinc-400 transition-colors hover:text-white cursor-pointer"
+            className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-2 p-4 text-center text-zinc-400 transition-colors hover:text-white"
           >
             <ImageIcon className="h-8 w-8" />
             <span className="text-xs font-medium">
@@ -112,7 +112,7 @@ export function HeroPreviewCanvas({
               type="button"
               disabled={isUploading}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-white/25 bg-black/60 px-2.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-black/80 cursor-pointer"
+              className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-black/60 px-2.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-black/80"
             >
               <UploadSimple className="h-3.5 w-3.5" />
               <span>
@@ -129,7 +129,7 @@ export function HeroPreviewCanvas({
                 type="button"
                 aria-label={isDesktop ? "Xóa ảnh Desktop" : "Xóa ảnh Mobile"}
                 onClick={onClearImage}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/25 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-black/80 cursor-pointer"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-black/80"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -147,7 +147,7 @@ export function HeroPreviewCanvas({
             <p
               className={cn(
                 "line-clamp-2 font-semibold leading-tight tracking-tight text-white",
-                isDesktop ? "text-lg sm:text-2xl" : "text-base"
+                isDesktop ? "text-lg sm:text-2xl" : "text-base",
               )}
             >
               {titleText.trim() || "Tiêu đề chiến dịch"}
@@ -158,7 +158,7 @@ export function HeroPreviewCanvas({
               </p>
             )}
             <div className="pt-1.5">
-              <span className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 text-[10px] font-medium text-zinc-950 sm:text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[10px] font-medium text-zinc-950 sm:text-[11px]">
                 <span>Khám phá bộ sưu tập</span>
                 <ArrowRight className="h-3 w-3" />
               </span>

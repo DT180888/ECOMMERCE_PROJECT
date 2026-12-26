@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -130,7 +131,7 @@ export function CreateDraftOrderDialog({
         isPaid,
       }),
     onSuccess: (res) => {
-      toast(`Đã tạo đơn hàng ${res.orderNumber}`);
+      toast(`Đã tạo đơn hàng ${res.orderNumber}`, "success");
       setLines([]);
       setCustomerId("");
       setCustomerName("");
@@ -149,7 +150,10 @@ export function CreateDraftOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Tạo đơn hàng trực tiếp (POS / CSKH)" className="max-w-2xl">
+      <DialogContent
+        title="Tạo đơn hàng trực tiếp (POS / CSKH)"
+        className="max-w-2xl"
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -159,13 +163,11 @@ export function CreateDraftOrderDialog({
             }
             createMutation.mutate();
           }}
-          className="space-y-3.5 text-sm"
+          className="space-y-4 text-sm"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium">
-                Chọn khách hàng có sẵn (tùy chọn)
-              </label>
+            <div className="space-y-1.5">
+              <Label>Chọn khách hàng có sẵn (tùy chọn)</Label>
               <Combobox
                 portaled={false}
                 allowClear
@@ -181,8 +183,8 @@ export function CreateDraftOrderDialog({
                 }))}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên người nhận *</label>
+            <div className="space-y-1.5">
+              <Label>Tên người nhận *</Label>
               <Input
                 required
                 value={customerName}
@@ -193,16 +195,16 @@ export function CreateDraftOrderDialog({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium">Số điện thoại</label>
+            <div className="space-y-1.5">
+              <Label>Số điện thoại</Label>
               <Input
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="090..."
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Email</label>
+            <div className="space-y-1.5">
+              <Label>Email</Label>
               <Input
                 type="email"
                 value={customerEmail}
@@ -210,8 +212,8 @@ export function CreateDraftOrderDialog({
                 placeholder="khach@domain.com"
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Địa chỉ giao</label>
+            <div className="space-y-1.5">
+              <Label>Địa chỉ giao</Label>
               <Input
                 value={shippingAddress}
                 onChange={(e) => setShippingAddress(e.target.value)}
@@ -220,9 +222,10 @@ export function CreateDraftOrderDialog({
             </div>
           </div>
 
-          {/* Add SKU line */}
-          <div className="rounded-lg border border-border bg-surface-subtle p-3 space-y-2.5">
-            <div className="text-xs font-semibold text-foreground">Sản phẩm đặt mua</div>
+          <div className="space-y-2.5 rounded-xl bg-surface-subtle p-3.5">
+            <div className="text-xs font-semibold text-foreground">
+              Sản phẩm đặt mua
+            </div>
             <div className="flex items-center gap-2">
               <Combobox
                 portaled={false}
@@ -232,7 +235,7 @@ export function CreateDraftOrderDialog({
                 placeholder="-- Chọn SKU --"
                 searchPlaceholder="Tìm mã SKU hoặc tên sản phẩm..."
                 isLoading={skusQuery.isLoading}
-                className="flex-1"
+                className="flex-1 bg-surface"
                 options={(skusQuery.data?.items ?? []).map((sku) => ({
                   value: String(sku.skuId),
                   label: `${sku.skuCode} — ${sku.productName}`,
@@ -250,7 +253,7 @@ export function CreateDraftOrderDialog({
                 {lines.map((line) => (
                   <div
                     key={line.skuId}
-                    className="flex items-center justify-between gap-2 rounded-sm border border-border bg-surface px-2.5 py-1.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg bg-surface px-3 py-2 text-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <span className="font-mono font-semibold text-primary-ink">
@@ -261,7 +264,7 @@ export function CreateDraftOrderDialog({
                     <Input
                       type="number"
                       min={1}
-                      className="h-7 w-16 px-2 text-xs font-mono"
+                      className="h-7 w-16 px-2 font-mono text-xs"
                       value={line.quantity}
                       onChange={(e) => {
                         const q = Math.max(1, Number(e.target.value) || 1);
@@ -292,8 +295,8 @@ export function CreateDraftOrderDialog({
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div>
-              <label className="mb-1 block text-xs font-medium">Phí ship (VNĐ)</label>
+            <div className="space-y-1.5">
+              <Label>Phí ship (VNĐ)</Label>
               <Input
                 type="number"
                 min={0}
@@ -301,8 +304,8 @@ export function CreateDraftOrderDialog({
                 onChange={(e) => setShippingFeeMinor(e.target.value)}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Giảm giá (VNĐ)</label>
+            <div className="space-y-1.5">
+              <Label>Giảm giá (VNĐ)</Label>
               <Input
                 type="number"
                 min={0}
@@ -310,8 +313,8 @@ export function CreateDraftOrderDialog({
                 onChange={(e) => setDiscountMinor(e.target.value)}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Thanh toán</label>
+            <div className="space-y-1.5">
+              <Label>Thanh toán</Label>
               <Select value={paymentMethod} onValueChange={setPaymentMethod}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -324,15 +327,15 @@ export function CreateDraftOrderDialog({
               </Select>
             </div>
             <div className="flex items-end pb-2">
-              <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
                 <Checkbox checked={isPaid} onCheckedChange={setIsPaid} />
                 Đã thanh toán
               </label>
             </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium">Ghi chú đơn</label>
+          <div className="space-y-1.5">
+            <Label>Ghi chú đơn</Label>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -341,10 +344,10 @@ export function CreateDraftOrderDialog({
             />
           </div>
 
-          <div className="flex items-center justify-between border-t border-border-subtle pt-3">
+          <div className="flex items-center justify-between rounded-xl bg-surface-subtle/60 px-4 py-3">
             <div className="text-xs text-foreground-muted">
               Tổng thanh toán:{" "}
-              <span className="font-mono text-base font-bold text-foreground">
+              <span className="font-mono text-base font-bold text-foreground tabular-nums">
                 {formatCurrency(totalPreview)}
               </span>
             </div>

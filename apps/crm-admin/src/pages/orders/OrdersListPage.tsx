@@ -4,20 +4,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowClockwise, Broom, Plus } from "@phosphor-icons/react";
 import {
+  CreateDraftOrderDialog,
   ORDER_STATUS_META,
+  SHIPPING_CARRIER_META,
   ordersApi,
   type AdminOrderListItem,
 } from "@/features/orders";
-import { formatCurrency, formatDateTime } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
-import { PageHeader } from "@/components/ui/page-header";
-import { toast } from "@/lib/toast";
 import { PERMISSIONS } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
+import { formatCurrency, formatDateTime } from "@/lib/format";
+import { toast } from "@/lib/toast";
 import { useTableUrlFilters } from "@/lib/use-table-url-filters";
-import { CreateDraftOrderDialog } from "@/features/orders";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataView } from "@/components/ui/data-view";
+import { PageHeader } from "@/components/ui/page-header";
 
 export function OrdersListPage() {
   const navigate = useNavigate();
@@ -70,6 +71,7 @@ export function OrdersListPage() {
         maxTotal: getNumberParam("maxTotal"),
         createdFrom: getParam("createdFrom"),
         createdTo: getParam("createdTo"),
+        carrier: getParam("carrier"),
         page,
         pageSize,
         sortBy,
@@ -85,6 +87,7 @@ export function OrdersListPage() {
         statuses:
           getParam("statuses") ||
           (getParam("status") ? String(getParam("status")) : undefined),
+        carrier: getParam("carrier"),
         minTotal: getNumberParam("minTotal"),
         maxTotal: getNumberParam("maxTotal"),
         createdFrom: getParam("createdFrom")
@@ -103,7 +106,7 @@ export function OrdersListPage() {
   const cleanupMutation = useMutation({
     mutationFn: () => ordersApi.cleanupExpiredAwaitingPayment(),
     onSuccess: () => {
-      toast("Đã dọn các đơn chờ thanh toán hết hạn");
+      toast("Đã dọn các đơn chờ thanh toán hết hạn", "success");
       void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
     },
     onError: (err) => {
@@ -119,8 +122,8 @@ export function OrdersListPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "orderNumber",
-            label: "Mã đơn",
+            key: "orderNumber",
+            placeholder: "Tìm mã đơn...",
           },
         },
         cell: ({ row }) => (
@@ -135,8 +138,8 @@ export function OrdersListPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "customerName",
-            label: "Khách hàng",
+            key: "customerName",
+            placeholder: "Tìm tên khách...",
           },
         },
         cell: ({ row }) => (
@@ -165,10 +168,10 @@ export function OrdersListPage() {
         meta: {
           filter: {
             type: "number-range",
-            minParamKey: "minTotal",
-            maxParamKey: "maxTotal",
-            label: "Tổng tiền",
-            unit: "₫",
+            minKey: "minTotal",
+            maxKey: "maxTotal",
+            minPlaceholder: "Từ ₫",
+            maxPlaceholder: "Đến ₫",
           },
         },
         cell: ({ row }) => (
@@ -178,13 +181,36 @@ export function OrdersListPage() {
         ),
       },
       {
+        accessorKey: "shippingCarrier",
+        header: "Giao nhận",
+        meta: {
+          filter: {
+            type: "select",
+            key: "carrier",
+            placeholder: "Tất cả hình thức",
+            options: [
+              { label: "Hỏa tốc 30-60p", value: "SIMULATED_EXPRESS" },
+              { label: "Nhận tại quầy", value: "STORE_PICKUP" },
+              { label: "Tiêu chuẩn", value: "STANDARD" },
+            ],
+          },
+        },
+        cell: ({ row }) => {
+          const code = row.original.shippingCarrier ?? "STANDARD";
+          const meta = SHIPPING_CARRIER_META[code] ?? {
+            label: code,
+            tone: "neutral" as const,
+          };
+          return <Badge variant={meta.tone}>{meta.label}</Badge>;
+        },
+      },
+      {
         accessorKey: "status",
         header: "Trạng thái",
         meta: {
           filter: {
             type: "multi-select",
-            paramKey: "statuses",
-            label: "Trạng thái",
+            key: "statuses",
             options: Object.entries(ORDER_STATUS_META).map(([code, meta]) => ({
               label: meta.label,
               value: code,
@@ -209,13 +235,12 @@ export function OrdersListPage() {
         meta: {
           filter: {
             type: "date-range",
-            fromParamKey: "createdFrom",
-            toParamKey: "createdTo",
-            label: "Ngày tạo",
+            fromKey: "createdFrom",
+            toKey: "createdTo",
           },
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums text-foreground-muted">
+          <span className="font-mono text-xs text-foreground-muted tabular-nums">
             {formatDateTime(row.original.createdAt)}
           </span>
         ),
@@ -225,7 +250,7 @@ export function OrdersListPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader
         title="Quản lý đơn hàng"
         description="Danh sách đơn hàng trực tiếp từ ECommerce_API, cập nhật trạng thái & mã vận đơn."
@@ -266,7 +291,8 @@ export function OrdersListPage() {
         }
       />
 
-      <DataTable
+      <DataView.Root
+        fillHeight
         data={listQuery.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -284,9 +310,14 @@ export function OrdersListPage() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={listQuery.isLoading}
-        searchPlaceholder="Tìm mã đơn, email, tên khách..."
-        onRowClick={(row) => navigate(`/orders/list/${row.orderId}`)}
-      />
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm mã đơn, email, tên khách..." />
+        <DataView.FilterChips />
+        <DataView.Content<AdminOrderListItem>
+          onRowClick={(row) => navigate(`/orders/list/${row.orderId}`)}
+        />
+        <DataView.Pagination />
+      </DataView.Root>
 
       <CreateDraftOrderDialog
         open={createOpen}

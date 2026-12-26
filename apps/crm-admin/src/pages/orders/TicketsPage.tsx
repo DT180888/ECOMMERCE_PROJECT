@@ -1,18 +1,33 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "@phosphor-icons/react";
-import { ticketsApi, type TicketSummaryDto } from "@/features/orders";
+import {
+  getTicketCategoryLabel,
+  getTicketPriorityLabel,
+  getTicketPriorityTone,
+  getTicketStatusLabel,
+  getTicketStatusTone,
+  ordersApi,
+  TICKET_CATEGORY_LABELS,
+  TICKET_PRIORITY_LABELS,
+  TICKET_STATUS_LABELS,
+  ticketsApi,
+  type TicketSummaryDto,
+} from "@/features/orders";
 import { usersApi } from "@/features/customers";
-import { ordersApi } from "@/features/orders";
 import { formatCurrency, formatDateTime } from "@/lib/format";
+import { toast } from "@/lib/toast";
+import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
-import { DataTable } from "@/components/ui/data-table";
+import { DataView } from "@/components/ui/data-view";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -20,15 +35,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PageHeader } from "@/components/ui/page-header";
-import { toast } from "@/lib/toast";
-import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 
 export function TicketsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const {
+    searchParams,
+    setSearchParams,
     page,
     pageSize,
     sortBy,
@@ -51,6 +65,12 @@ export function TicketsPage() {
   });
 
   const [createOpen, setCreateOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (searchParams.get("create") === "1") {
+      setCreateOpen(true);
+    }
+  }, [searchParams]);
   const [newUserId, setNewUserId] = React.useState("");
   const [selectedUserLabel, setSelectedUserLabel] = React.useState("");
   const [userSearch, setUserSearch] = React.useState("");
@@ -63,14 +83,35 @@ export function TicketsPage() {
   const [newCategory, setNewCategory] = React.useState("GeneralInquiry");
   const [newPriority, setNewPriority] = React.useState("Normal");
   const [newMessage, setNewMessage] = React.useState("");
+  const [formError, setFormError] = React.useState("");
+
+  const resetCreateForm = React.useCallback(() => {
+    setNewUserId("");
+    setSelectedUserLabel("");
+    setUserSearch("");
+    setNewOrderId("");
+    setSelectedOrderLabel("");
+    setOrderSearch("");
+    setNewSubject("");
+    setNewCategory("GeneralInquiry");
+    setNewPriority("Normal");
+    setNewMessage("");
+    setFormError("");
+  }, []);
 
   React.useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedUserSearch(userSearch.trim()), 250);
+    const t = window.setTimeout(
+      () => setDebouncedUserSearch(userSearch.trim()),
+      250,
+    );
     return () => window.clearTimeout(t);
   }, [userSearch]);
 
   React.useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedOrderSearch(orderSearch.trim()), 250);
+    const t = window.setTimeout(
+      () => setDebouncedOrderSearch(orderSearch.trim()),
+      250,
+    );
     return () => window.clearTimeout(t);
   }, [orderSearch]);
 
@@ -147,10 +188,19 @@ export function TicketsPage() {
         message: newMessage.trim(),
       }),
     onSuccess: (res) => {
-      toast(`Đã tạo ticket ${res.ticketCode}`);
+      toast(`Đã tạo ticket ${res.ticketCode}`, "success");
       setCreateOpen(false);
-      setNewSubject("");
-      setNewMessage("");
+      resetCreateForm();
+      if (searchParams.get("create") === "1") {
+        setSearchParams(
+          (prev) => {
+            const next = new URLSearchParams(prev);
+            next.delete("create");
+            return next;
+          },
+          { replace: true },
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: ["crm", "tickets"] });
     },
     onError: (err) =>
@@ -168,14 +218,18 @@ export function TicketsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "ticketCode",
-            label: "Mã Ticket",
+            key: "ticketCode",
+            placeholder: "Tìm mã ticket...",
           },
         },
         cell: ({ row }) => (
-          <span className="font-mono font-semibold text-primary-ink">
+          <Link
+            to={`/orders/tickets/${row.original.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="rounded font-mono font-semibold text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
             {row.original.ticketCode}
-          </span>
+          </Link>
         ),
       },
       {
@@ -184,15 +238,16 @@ export function TicketsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "subject",
-            label: "Tiêu đề",
+            key: "subject",
+            placeholder: "Tìm tiêu đề...",
           },
         },
         cell: ({ row }) => (
           <div>
             <div className="font-medium">{row.original.subject}</div>
             <div className="text-xs text-foreground-subtle">
-              {row.original.category} · {row.original.messageCount} tin nhắn
+              {getTicketCategoryLabel(row.original.category)} ·{" "}
+              {row.original.messageCount} tin nhắn
               {row.original.orderNumber ? ` · #${row.original.orderNumber}` : ""}
             </div>
           </div>
@@ -216,26 +271,15 @@ export function TicketsPage() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "priority",
-            label: "Mức độ",
-            options: [
-              { label: "Low", value: "Low" },
-              { label: "Normal", value: "Normal" },
-              { label: "High", value: "High" },
-              { label: "Urgent", value: "Urgent" },
-            ],
+            key: "priority",
+            options: Object.entries(TICKET_PRIORITY_LABELS).map(
+              ([value, label]) => ({ label, value }),
+            ),
           },
         },
         cell: ({ row }) => (
-          <Badge
-            variant={
-              row.original.priority === "Urgent" ||
-              row.original.priority === "High"
-                ? "danger"
-                : "neutral"
-            }
-          >
-            {row.original.priority}
+          <Badge variant={getTicketPriorityTone(row.original.priority)}>
+            {getTicketPriorityLabel(row.original.priority)}
           </Badge>
         ),
       },
@@ -245,8 +289,7 @@ export function TicketsPage() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "hasRma",
-            label: "RMA",
+            key: "hasRma",
             options: [
               { label: "Có RMA", value: "true" },
               { label: "Không RMA", value: "false" },
@@ -275,30 +318,15 @@ export function TicketsPage() {
         meta: {
           filter: {
             type: "multi-select",
-            paramKey: "statuses",
-            label: "Trạng thái",
-            options: [
-              { label: "Open", value: "Open" },
-              { label: "InProgress", value: "InProgress" },
-              { label: "WaitingCustomer", value: "WaitingCustomer" },
-              { label: "Resolved", value: "Resolved" },
-              { label: "Closed", value: "Closed" },
-            ],
+            key: "statuses",
+            options: Object.entries(TICKET_STATUS_LABELS).map(
+              ([value, label]) => ({ label, value }),
+            ),
           },
         },
         cell: ({ row }) => (
-          <Badge
-            dot
-            variant={
-              row.original.status === "Resolved" ||
-              row.original.status === "Closed"
-                ? "success"
-                : row.original.status === "Open"
-                  ? "warning"
-                  : "info"
-            }
-          >
-            {row.original.status}
+          <Badge dot variant={getTicketStatusTone(row.original.status)}>
+            {getTicketStatusLabel(row.original.status)}
           </Badge>
         ),
       },
@@ -308,13 +336,12 @@ export function TicketsPage() {
         meta: {
           filter: {
             type: "date-range",
-            fromParamKey: "createdFrom",
-            toParamKey: "createdTo",
-            label: "Ngày tạo",
+            fromKey: "createdFrom",
+            toKey: "createdTo",
           },
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums text-foreground-muted">
+          <span className="font-mono text-xs text-foreground-muted tabular-nums">
             {formatDateTime(row.original.createdAt)}
           </span>
         ),
@@ -323,8 +350,16 @@ export function TicketsPage() {
     [],
   );
 
+  const activeQuickTab = React.useMemo(() => {
+    if (getBoolParam("hasRma") === true) return "rma";
+    if (getParam("priority") === "Urgent") return "urgent";
+    if (getParam("statuses") === "Open,InProgress,WaitingCustomer")
+      return "open";
+    return "all";
+  }, [getBoolParam, getParam]);
+
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader
         title="Hỗ trợ (CSKH) & Đổi trả RMA"
         description="Quản lý ticket hội thoại 2 chiều, phân công xử lý và phê duyệt hoàn tiền RMA."
@@ -336,7 +371,8 @@ export function TicketsPage() {
         }
       />
 
-      <DataTable
+      <DataView.Root
+        fillHeight
         data={ticketsQuery.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -354,38 +390,138 @@ export function TicketsPage() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={ticketsQuery.isLoading}
-        searchPlaceholder="Tìm mã ticket, tiêu đề, mã đơn..."
-        onRowClick={(row) => navigate(`/orders/tickets/${row.id}`)}
-      />
+        isFetching={ticketsQuery.isFetching}
+        isError={ticketsQuery.isError}
+        errorMessage={
+          ticketsQuery.error instanceof Error
+            ? ticketsQuery.error.message
+            : undefined
+        }
+        onRetry={() => void ticketsQuery.refetch()}
+      >
+        <DataView.Toolbar
+          searchPlaceholder="Tìm mã ticket, tiêu đề, mã đơn..."
+          filters={
+            <div
+              role="group"
+              aria-label="Lọc nhanh ticket"
+              className="inline-flex h-9 flex-wrap items-center gap-1 rounded-md border border-border bg-surface-subtle p-1"
+            >
+              {(
+                [
+                  { id: "all", label: "Tất cả" },
+                  { id: "open", label: "Cần xử lý" },
+                  { id: "rma", label: "Có RMA" },
+                  { id: "urgent", label: "Khẩn cấp" },
+                ] as const
+              ).map((tab) => {
+                const active = activeQuickTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (tab.id === "all") {
+                        setFilters({
+                          statuses: undefined,
+                          hasRma: undefined,
+                          priority: undefined,
+                        });
+                      } else if (tab.id === "open") {
+                        setFilters({
+                          statuses: "Open,InProgress,WaitingCustomer",
+                          hasRma: undefined,
+                          priority: undefined,
+                        });
+                      } else if (tab.id === "rma") {
+                        setFilters({
+                          statuses: undefined,
+                          hasRma: "true",
+                          priority: undefined,
+                        });
+                      } else {
+                        setFilters({
+                          statuses: undefined,
+                          hasRma: undefined,
+                          priority: "Urgent",
+                        });
+                      }
+                    }}
+                    className={`inline-flex h-full items-center rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                      active
+                        ? "bg-primary-soft font-semibold text-primary-ink"
+                        : "text-foreground-muted hover:text-foreground"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          }
+        />
+        <DataView.FilterChips />
+        <DataView.Content<TicketSummaryDto>
+          onRowClick={(row) => navigate(`/orders/tickets/${row.id}`)}
+        />
+        <DataView.Pagination />
+      </DataView.Root>
 
       {/* Create Ticket Dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent title="Tạo Ticket hỗ trợ mới">
+      <Dialog
+        open={createOpen}
+        onOpenChange={(next) => {
+          setCreateOpen(next);
+          if (!next) {
+            resetCreateForm();
+            if (searchParams.get("create") === "1") {
+              setSearchParams(
+                (prev) => {
+                  const nextParams = new URLSearchParams(prev);
+                  nextParams.delete("create");
+                  return nextParams;
+                },
+                { replace: true },
+              );
+            }
+          }
+        }}
+      >
+        <DialogContent title="Tạo Ticket hỗ trợ mới" className="max-w-xl">
           <form
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              if (
-                !newUserId.trim() ||
-                !newSubject.trim() ||
-                !newMessage.trim()
-              )
+              if (!newUserId.trim()) {
+                setFormError("Vui lòng chọn khách hàng cần hỗ trợ.");
                 return;
+              }
+              if (!newSubject.trim()) {
+                setFormError("Vui lòng nhập tiêu đề ticket.");
+                return;
+              }
+              if (!newMessage.trim()) {
+                setFormError("Vui lòng nhập nội dung chi tiết.");
+                return;
+              }
+              setFormError("");
               createTicketMutation.mutate();
             }}
-            className="space-y-3"
+            className="space-y-3.5"
           >
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium">
-                  Khách hàng *
-                </label>
+            <div className="grid grid-cols-1 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="create-ticket-user">Khách hàng *</Label>
                 <Combobox
+                  id="create-ticket-user"
                   portaled={false}
                   value={newUserId}
                   selectedLabel={selectedUserLabel}
                   onChange={(val, opt) => {
                     setNewUserId(val);
                     setSelectedUserLabel(opt?.label ?? "");
+                    if (formError) setFormError("");
                   }}
                   searchValue={userSearch}
                   onSearchChange={setUserSearch}
@@ -399,11 +535,10 @@ export function TicketsPage() {
                   }))}
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">
-                  Đơn hàng (tùy chọn)
-                </label>
+              <div className="space-y-1.5">
+                <Label htmlFor="create-ticket-order">Đơn hàng (tùy chọn)</Label>
                 <Combobox
+                  id="create-ticket-order"
                   portaled={false}
                   allowClear
                   value={newOrderId}
@@ -425,58 +560,91 @@ export function TicketsPage() {
                 />
               </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tiêu đề</label>
+            <div className="space-y-1.5">
+              <Label htmlFor="ticket-subject">Tiêu đề *</Label>
               <Input
+                id="ticket-subject"
                 required
                 value={newSubject}
-                onChange={(e) => setNewSubject(e.target.value)}
+                onChange={(e) => {
+                  setNewSubject(e.target.value);
+                  if (formError) setFormError("");
+                }}
                 placeholder="Nội dung vấn đề..."
               />
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Select value={newCategory} onValueChange={setNewCategory}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="GeneralInquiry">GeneralInquiry</SelectItem>
-                  <SelectItem value="OrderIssue">OrderIssue</SelectItem>
-                  <SelectItem value="DefectiveItem">DefectiveItem</SelectItem>
-                  <SelectItem value="ReturnRefund">ReturnRefund</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={newPriority} onValueChange={setNewPriority}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Low">Low</SelectItem>
-                  <SelectItem value="Normal">Normal</SelectItem>
-                  <SelectItem value="High">High</SelectItem>
-                  <SelectItem value="Urgent">Urgent</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-1.5">
+                <Label htmlFor="ticket-category">Phân loại</Label>
+                <Select value={newCategory} onValueChange={setNewCategory}>
+                  <SelectTrigger id="ticket-category" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(TICKET_CATEGORY_LABELS).map(
+                      ([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ticket-priority">Mức độ ưu tiên</Label>
+                <Select value={newPriority} onValueChange={setNewPriority}>
+                  <SelectTrigger id="ticket-priority" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(TICKET_PRIORITY_LABELS).map(
+                      ([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <Textarea
-              required
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder="Nội dung chi tiết..."
-            />
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <div className="space-y-1.5">
+              <Label htmlFor="ticket-message">Nội dung chi tiết *</Label>
+              <Textarea
+                id="ticket-message"
+                required
+                value={newMessage}
+                onChange={(e) => {
+                  setNewMessage(e.target.value);
+                  if (formError) setFormError("");
+                }}
+                placeholder="Mô tả chi tiết vấn đề hoặc yêu cầu hỗ trợ..."
+              />
+            </div>
+            {formError && (
+              <p
+                role="alert"
+                className="rounded-lg bg-danger-bg px-3 py-2 text-xs font-medium text-danger"
+              >
+                {formError}
+              </p>
+            )}
+            <div className="flex justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setCreateOpen(false);
+                  resetCreateForm();
+                }}
+              >
                 Hủy
               </Button>
               <Button
                 type="submit"
                 variant="cta"
-                disabled={
-                  !newUserId.trim() ||
-                  !newSubject.trim() ||
-                  !newMessage.trim() ||
-                  createTicketMutation.isPending
-                }
+                disabled={createTicketMutation.isPending}
               >
                 {createTicketMutation.isPending ? "Đang tạo..." : "Tạo Ticket"}
               </Button>

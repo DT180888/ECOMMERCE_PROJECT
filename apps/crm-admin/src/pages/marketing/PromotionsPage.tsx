@@ -1,9 +1,9 @@
 import * as React from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "@phosphor-icons/react";
 import {
-  GenerateCouponsDialog,
   marketingApi,
   PROMOTION_TYPE_LABELS,
   PromotionFormDialog,
@@ -14,15 +14,14 @@ import { useAuthStore } from "@/features/auth";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
+import { DataView } from "@/components/ui/data-view";
 import { PageHeader } from "@/components/ui/page-header";
 import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 
 export function PromotionsPage() {
+  const navigate = useNavigate();
   const hasPermission = useAuthStore((s) => s.hasPermission);
   const canCreate = hasPermission(PERMISSIONS.Promotions.Create);
-  const canEdit = hasPermission(PERMISSIONS.Promotions.Edit);
-  const canDelete = hasPermission(PERMISSIONS.Promotions.Delete);
 
   const {
     searchParams,
@@ -50,9 +49,6 @@ export function PromotionsPage() {
 
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<PromotionDto | null>(null);
-  const [inspectPromo, setInspectPromo] = React.useState<PromotionDto | null>(
-    null,
-  );
 
   React.useEffect(() => {
     if (searchParams.get("create") === "1") {
@@ -108,17 +104,6 @@ export function PromotionsPage() {
     );
   };
 
-  const openEdit = async (p: PromotionDto) => {
-    let full = p;
-    try {
-      full = await marketingApi.getPromotion(p.promotionId);
-    } catch {
-      // Fallback to list row if detail lookup fails
-    }
-    setEditing(full);
-    setFormOpen(true);
-  };
-
   const handleFormOpenChange = (open: boolean) => {
     setFormOpen(open);
     if (!open) {
@@ -141,8 +126,8 @@ export function PromotionsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "code",
-            label: "Mã Code",
+            key: "code",
+            placeholder: "Tìm mã Code...",
           },
         },
         cell: ({ row }) => (
@@ -157,8 +142,8 @@ export function PromotionsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "name",
-            label: "Tên chương trình",
+            key: "name",
+            placeholder: "Tìm tên chương trình...",
           },
         },
       },
@@ -168,8 +153,7 @@ export function PromotionsPage() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "type",
-            label: "Loại ưu đãi",
+            key: "type",
             options: Object.entries(PROMOTION_TYPE_LABELS).map(([k, label]) => ({
               label,
               value: k,
@@ -189,7 +173,8 @@ export function PromotionsPage() {
         header: "Lượt dùng",
         cell: ({ row }) => (
           <span className="font-mono tabular-nums">
-            {row.original.redemptionsCount} / {row.original.maxRedemptions ?? "∞"}
+            {row.original.redemptionsCount} /{" "}
+            {row.original.maxRedemptions ?? "∞"}
           </span>
         ),
       },
@@ -199,13 +184,12 @@ export function PromotionsPage() {
         meta: {
           filter: {
             type: "date-range",
-            fromParamKey: "endsFrom",
-            toParamKey: "endsTo",
-            label: "Hạn dùng",
+            fromKey: "endsFrom",
+            toKey: "endsTo",
           },
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums text-foreground-muted">
+          <span className="font-mono text-xs tabular-nums text-foreground-subtle">
             {row.original.endsAt
               ? formatDate(row.original.endsAt)
               : "Không giới hạn"}
@@ -218,8 +202,7 @@ export function PromotionsPage() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "isActive",
-            label: "Trạng thái",
+            key: "isActive",
             options: [
               { label: "Đang bật", value: "true" },
               { label: "Tạm tắt", value: "false" },
@@ -237,10 +220,10 @@ export function PromotionsPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 sm:flex sm:min-h-0 sm:flex-1 sm:flex-col">
       <PageHeader
         title="Chương trình khuyến mãi"
-        description="Quản lý mã giảm giá, hạn mức sử dụng và sinh mã coupon từ ECommerce_BE."
+        description="Quản lý mã giảm giá, hạn mức sử dụng và sinh mã coupon — nhấn vào dòng để mở trang chi tiết."
         actions={
           canCreate ? (
             <Button variant="cta" onClick={openCreate}>
@@ -251,7 +234,8 @@ export function PromotionsPage() {
         }
       />
 
-      <DataTable
+      <DataView.Root
+        fillHeight
         data={listQuery.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -269,18 +253,16 @@ export function PromotionsPage() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={listQuery.isLoading}
-        searchPlaceholder="Tìm mã hoặc tên chương trình..."
-        onRowClick={(row) => setInspectPromo(row)}
-      />
-
-      <GenerateCouponsDialog
-        promotion={inspectPromo}
-        onClose={() => setInspectPromo(null)}
-        canCreate={canCreate}
-        canEdit={canEdit}
-        canDelete={canDelete}
-        onEdit={openEdit}
-      />
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm mã hoặc tên chương trình..." />
+        <DataView.FilterChips />
+        <DataView.Content<PromotionDto>
+          onRowClick={(row) =>
+            navigate(`/marketing/promotions/${row.promotionId}`)
+          }
+        />
+        <DataView.Pagination />
+      </DataView.Root>
 
       <PromotionFormDialog
         open={formOpen}

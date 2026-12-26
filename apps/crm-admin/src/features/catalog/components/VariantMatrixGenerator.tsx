@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -89,9 +90,6 @@ export interface VariantMatrixGeneratorProps {
   onGenerate: (rows: GeneratedSkuRow[]) => void;
 }
 
-/**
- * Interactive Tag-Chip input + Live Review table for generating SKU variants
- */
 export function VariantMatrixGenerator({
   variantAttributes,
   defaultPrefix = "SKU",
@@ -223,7 +221,10 @@ export function VariantMatrixGenerator({
   }, [parsedGroups, prefix, price, overrides, existingSet]);
 
   const selectedValidRows = React.useMemo(
-    () => previewRows.filter((r) => r.selected && !r.isDuplicate && r.skuCode.trim()),
+    () =>
+      previewRows.filter(
+        (r) => r.selected && !r.isDuplicate && r.skuCode.trim(),
+      ),
     [previewRows],
   );
 
@@ -262,14 +263,15 @@ export function VariantMatrixGenerator({
 
   if (variantAttributes.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-4 text-xs text-foreground-subtle">
-        Chưa có thuộc tính biến thể nào. Hãy tạo thuộc tính (Màu sắc, Kích cỡ...) trong mục Danh mục & Thương hiệu.
+      <div className="rounded-xl bg-surface-subtle p-4 text-xs text-foreground-subtle">
+        Chưa có thuộc tính biến thể nào. Hãy tạo thuộc tính (Màu sắc, Kích cỡ...)
+        trong mục Danh mục & Thương hiệu.
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-surface-subtle p-3.5 text-xs">
+    <div className="space-y-4 rounded-xl bg-surface-subtle p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-semibold text-foreground">
@@ -292,30 +294,25 @@ export function VariantMatrixGenerator({
         )}
       </div>
 
-      {/* Prefix & Default Price */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-foreground-muted">
-            Tiền tố mã SKU
-          </label>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label>Tiền tố mã SKU</Label>
           <Input
             value={prefix}
             onChange={(e) => setPrefix(e.target.value)}
             placeholder="VD: AT-COTTON"
-            className="h-8 font-mono text-xs uppercase"
+            className="bg-surface font-mono text-xs uppercase"
           />
         </div>
-        <div>
-          <label className="mb-1 block text-foreground-muted">
-            Giá mặc định (VNĐ)
-          </label>
-          <div className="flex gap-1.5">
+        <div className="space-y-1.5">
+          <Label>Giá mặc định (VNĐ)</Label>
+          <div className="flex gap-2">
             <Input
               type="number"
               min={0}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              className="h-8 font-mono text-xs"
+              className="bg-surface font-mono text-xs"
             />
             {previewRows.length > 0 && (
               <Button
@@ -332,12 +329,11 @@ export function VariantMatrixGenerator({
         </div>
       </div>
 
-      {/* Attribute Rows with Tag Chips */}
       <div className="space-y-2.5">
         {attrRows.map((row, idx) => (
           <div
             key={idx}
-            className="flex flex-wrap items-start gap-2 rounded-md border border-border bg-surface p-2.5"
+            className="flex flex-wrap items-start gap-2 rounded-xl bg-surface p-2.5"
           >
             <Select
               value={String(row.attributeId)}
@@ -371,18 +367,18 @@ export function VariantMatrixGenerator({
               </SelectContent>
             </Select>
 
-            <div className="flex flex-1 flex-wrap items-center gap-1.5 min-w-[220px]">
+            <div className="flex min-w-[220px] flex-1 flex-wrap items-center gap-1.5">
               {row.values.map((val) => (
                 <span
                   key={val}
-                  className="inline-flex items-center gap-1 rounded-pill border border-border bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary-ink"
+                  className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-ink"
                 >
                   <span>{val}</span>
                   <button
                     type="button"
                     onClick={() => removeChip(idx, val)}
                     aria-label={`Xóa giá trị ${val}`}
-                    className="rounded p-0.5 hover:bg-surface cursor-pointer"
+                    className="rounded-full p-0.5 hover:bg-surface cursor-pointer"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -424,7 +420,7 @@ export function VariantMatrixGenerator({
                     ? "VD: Đen (Enter), Trắng (Enter)..."
                     : "Thêm giá trị..."
                 }
-                className="h-7 min-w-[140px] flex-1 border-0 px-1 text-xs shadow-none focus-visible:ring-0"
+                className="h-7 min-w-[140px] flex-1 bg-transparent px-1 text-xs focus-visible:bg-transparent focus-visible:ring-0"
               />
             </div>
 
@@ -445,9 +441,8 @@ export function VariantMatrixGenerator({
         ))}
       </div>
 
-      {/* Live Review Table */}
       {previewRows.length > 0 && (
-        <div className="space-y-2.5 rounded-md border border-border bg-surface p-3">
+        <div className="space-y-3 rounded-xl bg-surface p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-semibold text-foreground">
               Xem trước tổ hợp ({selectedValidRows.length}/{previewRows.length}{" "}
@@ -469,11 +464,11 @@ export function VariantMatrixGenerator({
             </Button>
           </div>
 
-          <div className="max-h-72 overflow-y-auto divide-y divide-border-subtle rounded border border-border-subtle">
+          <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
             {previewRows.map((row) => (
               <div
                 key={row.key}
-                className="flex flex-wrap items-center gap-2 px-2.5 py-2"
+                className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-subtle/60 px-2.5 py-2"
               >
                 <Checkbox
                   checked={row.selected}
@@ -506,7 +501,7 @@ export function VariantMatrixGenerator({
                       },
                     }))
                   }
-                  className="h-7 w-44 font-mono text-xs uppercase"
+                  className="h-7 w-44 bg-surface font-mono text-xs uppercase"
                 />
                 <Input
                   type="number"
@@ -521,7 +516,7 @@ export function VariantMatrixGenerator({
                       },
                     }))
                   }
-                  className="h-7 w-28 font-mono text-xs"
+                  className="h-7 w-28 bg-surface font-mono text-xs"
                 />
                 <span className="w-20 text-right font-mono text-[11px] text-foreground-subtle tabular-nums">
                   {formatCurrency(row.priceMinor)}

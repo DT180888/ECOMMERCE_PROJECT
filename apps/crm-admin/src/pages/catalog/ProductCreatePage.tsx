@@ -8,7 +8,11 @@ import {
   Trash,
   UploadSimple,
 } from "@phosphor-icons/react";
-import { catalogApi } from "@/features/catalog";
+import {
+  catalogApi,
+  VariantMatrixGenerator,
+  type GeneratedSkuRow,
+} from "@/features/catalog";
 import { resolveAssetUrl, slugify } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -16,6 +20,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
 import { Input, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { StickyPageBar } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -23,16 +29,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StickyPageBar } from "@/components/ui/page-header";
-import {
-  VariantMatrixGenerator,
-  type GeneratedSkuRow,
-} from "@/features/catalog";
 
 interface DraftImage {
   url: string;
   isPrimary: boolean;
+  skuCode: string | null;
 }
+
+const GENERAL_SCOPE = "__general__";
 
 export function ProductCreatePage() {
   const navigate = useNavigate();
@@ -74,16 +78,17 @@ export function ProductCreatePage() {
     try {
       const uploaded = await catalogApi.uploadTempImages(Array.from(fileList));
       setImages((prev) => {
-        const hasPrimary = prev.some((i) => i.isPrimary);
+        const hasPrimary = prev.some((i) => i.isPrimary && !i.skuCode);
         const added = uploaded
           .filter((u) => Boolean(u.url))
           .map((u, idx) => ({
             url: u.url,
             isPrimary: !hasPrimary && idx === 0,
+            skuCode: null,
           }));
         return [...prev, ...added];
       });
-      toast(`Đã tải lên ${uploaded.length} ảnh`);
+      toast(`Đã tải lên ${uploaded.length} ảnh`, "success");
     } catch (err) {
       toast(
         err instanceof Error ? err.message : "Upload ảnh thất bại",
@@ -114,15 +119,25 @@ export function ProductCreatePage() {
               value: o.value,
             })),
           })),
-        images: images.map((img, idx) => ({
-          url: img.url,
-          isPrimary: img.isPrimary,
-          sortOrder: idx,
-        })),
+        images: images.map((img, idx) => {
+          const validCodes = new Set(
+            skus
+              .map((s) => s.skuCode.trim().toUpperCase())
+              .filter(Boolean),
+          );
+          const resolvedSkuCode =
+            img.skuCode && validCodes.has(img.skuCode) ? img.skuCode : null;
+          return {
+            url: img.url,
+            isPrimary: img.isPrimary,
+            sortOrder: idx,
+            skuCode: resolvedSkuCode,
+          };
+        }),
         attributes: [],
       }),
     onSuccess: (newProductId) => {
-      toast("Đã tạo sản phẩm mới");
+      toast("Đã tạo sản phẩm mới", "success");
       void queryClient.invalidateQueries({ queryKey: ["catalog", "products"] });
       void queryClient.invalidateQueries({ queryKey: ["catalog", "skus"] });
       navigate(`/catalog/products/${newProductId}`, { replace: true });
@@ -163,11 +178,9 @@ export function ProductCreatePage() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* Header */}
       <StickyPageBar
         onBack={handleBack}
         title="Thêm sản phẩm mới"
-        subtitle="Thiết lập thông tin, hình ảnh và tự động sinh tổ hợp biến thể SKU."
         actions={
           <Button
             type="submit"
@@ -179,20 +192,17 @@ export function ProductCreatePage() {
         }
       />
 
-      {/* 2-Column Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left 2/3 */}
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left 8/12 */}
+        <div className="space-y-5 lg:col-span-8">
           <Card>
             <CardHeader>
               <CardTitle>Thông tin cơ bản</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                    Tên sản phẩm *
-                  </label>
+                <div className="space-y-1.5">
+                  <Label>Tên sản phẩm *</Label>
                   <Input
                     required
                     value={name}
@@ -203,10 +213,8 @@ export function ProductCreatePage() {
                     placeholder="VD: Áo thun Cotton Compact"
                   />
                 </div>
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                    Slug URL *
-                  </label>
+                <div className="space-y-1.5">
+                  <Label>Slug URL *</Label>
                   <Input
                     required
                     value={slug}
@@ -216,10 +224,8 @@ export function ProductCreatePage() {
                   />
                 </div>
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Mô tả sản phẩm
-                </label>
+              <div className="space-y-1.5">
+                <Label>Mô tả sản phẩm</Label>
                 <Textarea
                   rows={5}
                   value={description}
@@ -230,11 +236,10 @@ export function ProductCreatePage() {
             </CardContent>
           </Card>
 
-          {/* Gallery Upload */}
           <Card>
             <CardHeader>
               <CardTitle>Hình ảnh sản phẩm ({images.length})</CardTitle>
-              <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-xs font-medium hover:bg-surface-hover">
+              <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-xs font-medium hover:bg-surface-hover">
                 <UploadSimple className="h-3.5 w-3.5" aria-hidden="true" />
                 {uploading ? "Đang tải..." : "Tải ảnh lên"}
                 <input
@@ -243,80 +248,162 @@ export function ProductCreatePage() {
                   multiple
                   className="hidden"
                   disabled={uploading}
-                  onChange={(e) => void handleUpload(e.target.files)}
+                  onChange={(e) => {
+                    void handleUpload(e.target.files);
+                    e.target.value = "";
+                  }}
                 />
               </label>
             </CardHeader>
             <CardContent>
               {images.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border py-8 text-xs text-foreground-subtle">
+                <div className="flex flex-col items-center justify-center gap-2 rounded-xl bg-surface-subtle/60 py-10 text-xs text-foreground-subtle">
                   <ImageIcon className="h-6 w-6" aria-hidden="true" />
-                  <span>Chưa có hình ảnh nào. Có thể chọn nhiều ảnh cùng lúc.</span>
+                  <span>
+                    Chưa có hình ảnh nào. Có thể chọn nhiều ảnh cùng lúc.
+                  </span>
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-                  {images.map((img, idx) => (
-                    <div
-                      key={`${img.url}-${idx}`}
-                      className={`group relative aspect-[3/4] overflow-hidden rounded-md bg-surface-subtle ${
-                        img.isPrimary
-                          ? "border-2 border-primary"
-                          : "border border-border"
-                      }`}
-                    >
-                      {img.isPrimary && (
-                        <span className="absolute left-1.5 top-1.5 z-10 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-                          Ảnh chính
-                        </span>
-                      )}
-                      <img
-                        src={resolveAssetUrl(img.url)}
-                        alt={`Ảnh ${idx + 1}`}
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute inset-x-1 bottom-1 flex items-center justify-between gap-1">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setImages((prev) =>
-                              prev.map((item, i) => ({
-                                ...item,
-                                isPrimary: i === idx,
-                              })),
-                            )
-                          }
-                          title="Đặt làm ảnh chính"
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium cursor-pointer ${
-                            img.isPrimary
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-surface text-foreground-muted border border-border"
-                          }`}
-                        >
-                          <Star
-                            className="inline h-3 w-3"
-                            weight={img.isPrimary ? "fill" : "regular"}
-                            aria-hidden="true"
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {images.map((img, idx) => {
+                    const validSkus = skus
+                      .map((s) => ({
+                        code: s.skuCode.trim().toUpperCase(),
+                        opts: s.options.map((o) => o.value).join(" / "),
+                      }))
+                      .filter((s) => Boolean(s.code));
+                    const currentSkuVal =
+                      img.skuCode && validSkus.some((s) => s.code === img.skuCode)
+                        ? img.skuCode
+                        : GENERAL_SCOPE;
+                    return (
+                      <div
+                        key={`${img.url}-${idx}`}
+                        className={`flex flex-col overflow-hidden rounded-xl bg-surface-subtle ${
+                          img.isPrimary ? "ring-2 ring-primary" : ""
+                        }`}
+                      >
+                        <div className="group relative aspect-[3/4] overflow-hidden bg-surface-subtle">
+                          <div className="absolute left-2 top-2 z-10 flex flex-wrap gap-1">
+                            {img.isPrimary && (
+                              <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                                {img.skuCode ? "Chính (SKU)" : "Ảnh chính"}
+                              </span>
+                            )}
+                            {img.skuCode && (
+                              <span className="max-w-[100px] truncate rounded-full bg-surface/95 px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground shadow-sm">
+                                {img.skuCode}
+                              </span>
+                            )}
+                          </div>
+                          <img
+                            src={resolveAssetUrl(img.url)}
+                            alt={`Ảnh ${idx + 1}`}
+                            className="h-full w-full object-cover"
                           />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setImages((prev) => prev.filter((_, i) => i !== idx))
-                          }
-                          aria-label="Xóa ảnh"
-                          className="rounded border border-border bg-surface p-1 text-danger hover:bg-surface-hover cursor-pointer"
-                        >
-                          <Trash className="h-3 w-3" aria-hidden="true" />
-                        </button>
+                          <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setImages((prev) => {
+                                  const targetScope =
+                                    prev[idx]?.skuCode ?? null;
+                                  return prev.map((item, i) => ({
+                                    ...item,
+                                    isPrimary:
+                                      (item.skuCode ?? null) === targetScope
+                                        ? i === idx
+                                        : item.isPrimary,
+                                  }));
+                                })
+                              }
+                              title={
+                                img.skuCode
+                                  ? `Đặt làm ảnh chính cho ${img.skuCode}`
+                                  : "Đặt làm ảnh chính sản phẩm"
+                              }
+                              className={`cursor-pointer rounded-md px-1.5 py-1 text-[10px] font-medium shadow-sm ${
+                                img.isPrimary
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-surface/95 text-foreground-muted hover:text-foreground"
+                              }`}
+                            >
+                              <Star
+                                className="inline h-3 w-3"
+                                weight={img.isPrimary ? "fill" : "regular"}
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setImages((prev) =>
+                                  prev.filter((_, i) => i !== idx),
+                                )
+                              }
+                              aria-label="Xóa ảnh"
+                              className="cursor-pointer rounded-md bg-surface/95 p-1 text-danger shadow-sm hover:bg-danger-bg"
+                            >
+                              <Trash className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {validSkus.length > 0 && (
+                          <div className="p-1.5">
+                            <Select
+                              value={currentSkuVal}
+                              onValueChange={(v) => {
+                                const nextSkuCode =
+                                  v === GENERAL_SCOPE ? null : v;
+                                setImages((prev) => {
+                                  const targetHasPrimary = prev.some(
+                                    (it, i) =>
+                                      i !== idx &&
+                                      it.isPrimary &&
+                                      (it.skuCode ?? null) === nextSkuCode,
+                                  );
+                                  return prev.map((it, i) =>
+                                    i === idx
+                                      ? {
+                                          ...it,
+                                          skuCode: nextSkuCode,
+                                          isPrimary: targetHasPrimary
+                                            ? false
+                                            : it.isPrimary,
+                                        }
+                                      : it,
+                                  );
+                                });
+                              }}
+                            >
+                              <SelectTrigger className="h-7 bg-surface px-2 text-[11px]">
+                                <SelectValue placeholder="Ảnh chung SP" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value={GENERAL_SCOPE}>
+                                  Ảnh chung sản phẩm
+                                </SelectItem>
+                                {validSkus.map((s) => (
+                                  <SelectItem key={s.code} value={s.code}>
+                                    <span className="font-mono text-[11px]">
+                                      {s.code}
+                                    </span>
+                                    {s.opts ? ` (${s.opts})` : ""}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Variant Matrix Generator & SKUs Table */}
           <Card>
             <CardHeader>
               <CardTitle>Biến thể SKU ({skus.length})</CardTitle>
@@ -346,7 +433,7 @@ export function ProductCreatePage() {
                 defaultPrefix={defaultPrefix}
                 onGenerate={(generated) => {
                   setSkus(generated);
-                  toast(`Đã sinh ${generated.length} tổ hợp biến thể`);
+                  toast(`Đã sinh ${generated.length} tổ hợp biến thể`, "success");
                 }}
               />
 
@@ -354,7 +441,7 @@ export function ProductCreatePage() {
                 {skus.map((sku, idx) => (
                   <div
                     key={idx}
-                    className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface p-2.5 text-xs"
+                    className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-subtle p-3 text-xs"
                   >
                     <div className="min-w-[140px] flex-1">
                       <Input
@@ -371,7 +458,7 @@ export function ProductCreatePage() {
                           )
                         }
                         placeholder="Mã SKU (VD: AT-DEN-M)"
-                        className="h-8 font-mono text-xs uppercase"
+                        className="h-8 bg-surface font-mono text-xs uppercase"
                       />
                     </div>
                     {sku.options.length > 0 && (
@@ -399,10 +486,10 @@ export function ProductCreatePage() {
                             ),
                           )
                         }
-                        className="h-8 font-mono text-xs"
+                        className="h-8 bg-surface font-mono text-xs"
                       />
                     </div>
-                    <label className="flex items-center gap-1.5 text-foreground-muted cursor-pointer">
+                    <label className="flex cursor-pointer items-center gap-1.5 text-foreground-muted">
                       <Checkbox
                         checked={sku.isActive}
                         onCheckedChange={(checked) =>
@@ -440,17 +527,15 @@ export function ProductCreatePage() {
           </Card>
         </div>
 
-        {/* Right 1/3 Sidebar */}
-        <div className="space-y-6">
+        {/* Right 4/12 Sticky Sidebar */}
+        <div className="order-first space-y-5 lg:order-none lg:col-span-4 lg:sticky lg:top-16 lg:self-start">
           <Card>
             <CardHeader>
-              <CardTitle>Phân loại & Hiển thị</CardTitle>
+              <CardTitle>Phân loại & Trạng thái</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Trạng thái
-                </label>
+              <div className="space-y-1.5">
+                <Label>Trạng thái hiển thị</Label>
                 <Select value={status} onValueChange={setStatus}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -462,15 +547,13 @@ export function ProductCreatePage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Thương hiệu
-                </label>
+              <div className="space-y-1.5">
+                <Label>Thương hiệu</Label>
                 <Combobox
                   allowClear
                   value={brandId}
                   onChange={(v) => setBrandId(v)}
-                  placeholder="-- Không chọn --"
+                  placeholder="-- Chọn thương hiệu --"
                   searchPlaceholder="Tìm thương hiệu..."
                   options={brands.map((b) => ({
                     value: String(b.brandId),
@@ -478,15 +561,13 @@ export function ProductCreatePage() {
                   }))}
                 />
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Danh mục
-                </label>
+              <div className="space-y-1.5">
+                <Label>Danh mục chính</Label>
                 <Combobox
                   allowClear
                   value={categoryId}
                   onChange={(v) => setCategoryId(v)}
-                  placeholder="-- Không chọn --"
+                  placeholder="-- Chọn danh mục --"
                   searchPlaceholder="Tìm danh mục..."
                   options={categories.map((c) => ({
                     value: String(c.categoryId),

@@ -7,14 +7,15 @@ import {
   type AbandonedCartDto,
 } from "@/features/orders";
 import { formatCurrency, formatDateTime } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog, DialogContent, Drawer } from "@/components/ui/dialog";
-import { Input, Textarea } from "@/components/ui/input";
-import { PageHeader } from "@/components/ui/page-header";
 import { toast } from "@/lib/toast";
 import { useTableUrlFilters } from "@/lib/use-table-url-filters";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataView } from "@/components/ui/data-view";
+import { Dialog, DialogContent, Drawer } from "@/components/ui/dialog";
+import { Input, Textarea } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 
 export function AbandonedCartsPage() {
   const queryClient = useQueryClient();
@@ -96,7 +97,7 @@ export function AbandonedCartsPage() {
         customNote: customNote.trim() || undefined,
       }),
     onSuccess: (res) => {
-      toast(`Đã gửi email nhắc tới ${res.recipientEmail}`);
+      toast(`Đã gửi email nhắc tới ${res.recipientEmail}`, "success");
       setRecoveryCart(null);
       setCouponCode("");
       setCustomNote("");
@@ -116,8 +117,8 @@ export function AbandonedCartsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "customerName",
-            label: "Khách hàng",
+            key: "customerName",
+            placeholder: "Tìm tên khách...",
           },
         },
         cell: ({ row }) => (
@@ -148,10 +149,10 @@ export function AbandonedCartsPage() {
         meta: {
           filter: {
             type: "number-range",
-            minParamKey: "minTotalMinor",
-            maxParamKey: "maxTotalMinor",
-            label: "Giá trị giỏ",
-            unit: "₫",
+            minKey: "minTotalMinor",
+            maxKey: "maxTotalMinor",
+            minPlaceholder: "Từ ₫",
+            maxPlaceholder: "Đến ₫",
           },
         },
         cell: ({ row }) => (
@@ -175,13 +176,12 @@ export function AbandonedCartsPage() {
         meta: {
           filter: {
             type: "date-range",
-            fromParamKey: "from",
-            toParamKey: "to",
-            label: "Hoạt động gần nhất",
+            fromKey: "from",
+            toKey: "to",
           },
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums text-foreground-muted">
+          <span className="font-mono text-xs text-foreground-muted tabular-nums">
             {formatDateTime(row.original.lastActivityAt)}
           </span>
         ),
@@ -192,8 +192,7 @@ export function AbandonedCartsPage() {
         meta: {
           filter: {
             type: "select",
-            paramKey: "isRecovered",
-            label: "Trạng thái",
+            key: "isRecovered",
             options: [
               { label: "Đã khôi phục", value: "true" },
               { label: "Chưa thanh toán", value: "false" },
@@ -208,21 +207,23 @@ export function AbandonedCartsPage() {
       },
       {
         id: "actions",
-        header: "Thao tác",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={row.original.isRecovered}
-            onClick={(e) => {
-              e.stopPropagation();
-              setRecoveryCart(row.original);
-            }}
-          >
-            <EnvelopeSimple className="h-3.5 w-3.5" aria-hidden="true" />
-            Gửi email
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={row.original.isRecovered}
+              onClick={(e) => {
+                e.stopPropagation();
+                setRecoveryCart(row.original);
+              }}
+            >
+              <EnvelopeSimple className="h-3.5 w-3.5" aria-hidden="true" />
+              Gửi email
+            </Button>
+          </div>
         ),
       },
     ],
@@ -230,10 +231,10 @@ export function AbandonedCartsPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader
         title="Giỏ hàng bỏ quên"
-        description="Danh sách giỏ hàng chưa thanh toán từ ECommerce_API — xem sản phẩm bên trong và gửi email khôi phục kèm mã ưu đãi."
+        description="Danh sách giỏ hàng chưa thanh toán — xem sản phẩm bên trong và gửi email khôi phục kèm mã ưu đãi."
         actions={
           <Button variant="outline" onClick={() => void cartsQuery.refetch()}>
             <ArrowClockwise className="h-4 w-4" aria-hidden="true" />
@@ -242,7 +243,8 @@ export function AbandonedCartsPage() {
         }
       />
 
-      <DataTable
+      <DataView.Root
+        fillHeight
         data={cartsQuery.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -260,9 +262,14 @@ export function AbandonedCartsPage() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={cartsQuery.isLoading}
-        searchPlaceholder="Tìm tên khách, email, số điện thoại..."
-        onRowClick={(row) => setInspectCart(row)}
-      />
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm tên khách, email, số điện thoại..." />
+        <DataView.FilterChips />
+        <DataView.Content<AbandonedCartDto>
+          onRowClick={(row) => setInspectCart(row)}
+        />
+        <DataView.Pagination />
+      </DataView.Root>
 
       {/* Cart Detail Drawer */}
       <Drawer
@@ -291,7 +298,7 @@ export function AbandonedCartsPage() {
               </div>
             </div>
 
-            <div className="space-y-1 rounded-lg border border-border bg-surface-subtle p-3 text-xs">
+            <div className="space-y-1 rounded-xl bg-surface-subtle p-3.5 text-xs">
               <div className="font-semibold text-foreground">
                 Thông tin liên hệ
               </div>
@@ -308,11 +315,11 @@ export function AbandonedCartsPage() {
               <div className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">
                 Sản phẩm trong giỏ ({inspectCart.items.length})
               </div>
-              <div className="max-h-72 space-y-1.5 overflow-y-auto">
+              <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
                 {inspectCart.items.map((item) => (
                   <div
                     key={item.cartItemId}
-                    className="flex items-center justify-between rounded-lg border border-border bg-surface p-2.5 text-xs"
+                    className="flex items-center justify-between rounded-xl bg-surface-subtle px-3.5 py-2.5 text-xs"
                   >
                     <div>
                       <div className="font-medium text-foreground">
@@ -322,7 +329,7 @@ export function AbandonedCartsPage() {
                         {item.skuCode} × {item.quantity}
                       </div>
                     </div>
-                    <div className="font-mono font-medium text-primary-ink">
+                    <div className="font-mono font-semibold text-primary-ink tabular-nums">
                       {formatCurrency(item.totalMinor)}
                     </div>
                   </div>
@@ -365,7 +372,7 @@ export function AbandonedCartsPage() {
               }}
               className="space-y-3.5 text-xs"
             >
-              <div className="rounded-md border border-border bg-surface-subtle p-3">
+              <div className="rounded-xl bg-surface-subtle p-3.5">
                 <div className="font-medium text-foreground">
                   Gửi tới:{" "}
                   {recoveryCart.customerEmail ?? recoveryCart.customerName}
@@ -376,10 +383,8 @@ export function AbandonedCartsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1 block font-medium">
-                  Mã ưu đãi đính kèm (tùy chọn)
-                </label>
+              <div className="space-y-1.5">
+                <Label>Mã ưu đãi đính kèm (tùy chọn)</Label>
                 <Input
                   value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
@@ -388,10 +393,8 @@ export function AbandonedCartsPage() {
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block font-medium">
-                  Lời nhắn riêng (tùy chọn)
-                </label>
+              <div className="space-y-1.5">
+                <Label>Lời nhắn riêng (tùy chọn)</Label>
                 <Textarea
                   value={customNote}
                   onChange={(e) => setCustomNote(e.target.value)}

@@ -26,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { StickyPageBar } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface BannerFormState {
   titleText: string;
@@ -151,9 +152,8 @@ export function HeroSlideDetailPage() {
       return { id: numericId };
     },
     onSuccess: async (res) => {
-      toast(
+      toast.success(
         isCreate ? "Đã tạo banner mới." : "Đã lưu thay đổi banner.",
-        "success"
       );
       await invalidateAll();
       if (isCreate && res?.id) {
@@ -161,9 +161,8 @@ export function HeroSlideDetailPage() {
       }
     },
     onError: (err) => {
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Không thể lưu banner.",
-        "error"
       );
     },
   });
@@ -171,13 +170,12 @@ export function HeroSlideDetailPage() {
   const toggleMutation = useMutation({
     mutationFn: () => marketingApi.toggleHeroSlideStatus(numericId),
     onSuccess: async () => {
-      toast("Đã cập nhật trạng thái hiển thị.", "success");
+      toast.success("Đã cập nhật trạng thái hiển thị.");
       await invalidateAll();
     },
     onError: (err) => {
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Không thể đổi trạng thái.",
-        "error"
       );
     },
   });
@@ -185,15 +183,14 @@ export function HeroSlideDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => marketingApi.deleteHeroSlide(numericId),
     onSuccess: async () => {
-      toast("Đã xóa banner.", "success");
+      toast.success("Đã xóa banner.");
       setDeleteConfirmOpen(false);
       await invalidateAll();
       navigate("/marketing/banners", { replace: true });
     },
     onError: (err) => {
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Không thể xóa banner.",
-        "error"
       );
     },
   });
@@ -205,17 +202,17 @@ export function HeroSlideDetailPage() {
       const uploaded = await catalogApi.uploadTempImages([file]);
       const url = uploaded[0]?.url;
       if (!url) {
-        toast("Không nhận được đường dẫn ảnh sau khi tải lên.", "error");
+        toast.error("Không nhận được đường dẫn ảnh sau khi tải lên.");
         return;
       }
       setForm((prev) =>
         mode === "desktop"
           ? { ...prev, fullscreenDesktopUrl: url }
-          : { ...prev, fullscreenMobileUrl: url }
+          : { ...prev, fullscreenMobileUrl: url },
       );
-      toast("Đã tải ảnh lên thành công.", "success");
+      toast.success("Đã tải ảnh lên thành công.");
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Tải ảnh thất bại.", "error");
+      toast.error(err instanceof Error ? err.message : "Tải ảnh thất bại.");
     } finally {
       setUploadingMode(null);
     }
@@ -233,11 +230,11 @@ export function HeroSlideDetailPage() {
     e.preventDefault();
     if (!canSave) return;
     if (!form.titleText.trim()) {
-      toast("Vui lòng nhập tiêu đề banner.", "error");
+      toast.error("Vui lòng nhập tiêu đề banner.");
       return;
     }
     if (!form.fullscreenDesktopUrl.trim()) {
-      toast("Vui lòng chọn ảnh cho chế độ Desktop (16:9).", "error");
+      toast.error("Vui lòng chọn ảnh cho chế độ Desktop (16:9).");
       return;
     }
     saveMutation.mutate({
@@ -254,10 +251,10 @@ export function HeroSlideDetailPage() {
   if (!isCreate && slidesQuery.isLoading) {
     return (
       <div className="space-y-5">
-        <div className="h-9 w-48 animate-pulse rounded-md bg-surface-subtle" />
+        <Skeleton className="h-9 w-48" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="h-80 animate-pulse rounded-lg border border-border bg-surface lg:col-span-2" />
-          <div className="h-80 animate-pulse rounded-lg border border-border bg-surface" />
+          <Skeleton className="h-80 lg:col-span-2" />
+          <Skeleton className="h-80" />
         </div>
       </div>
     );
@@ -303,7 +300,6 @@ export function HeroSlideDetailPage() {
             </>
           ) : undefined
         }
-        // subtitle="Thiết lập ảnh Desktop (16:9), Mobile (4:5) và nội dung chiến dịch hiển thị trên Storefront."
         actions={
           <>
             {!isCreate && existingSlide && canEdit && (
@@ -364,15 +360,15 @@ export function HeroSlideDetailPage() {
         onSubmit={handleSubmit}
         className="grid grid-cols-1 gap-6 lg:grid-cols-3"
       >
-        {/* Left 2/3: Side-by-Side Desktop (16:9) & Mobile (4:5) Preview + Upload */}
         <div className="space-y-6 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle>Hình ảnh &amp; Xem trước trực tiếp</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-xs text-foreground-muted">
-                Hiển thị đồng thời bản Desktop (16:9) và Mobile (4:5) — nhấn trực tiếp lên từng khung để tải hoặc thay ảnh.
+              <p className="text-xs text-foreground-subtle">
+                Hiển thị đồng thời bản Desktop (16:9) và Mobile (4:5) — nhấn trực
+                tiếp lên từng khung để tải hoặc thay ảnh.
               </p>
 
               <div className="flex flex-col gap-5 md:flex-row md:items-start">
@@ -419,7 +415,6 @@ export function HeroSlideDetailPage() {
           </Card>
         </div>
 
-        {/* Right 1/3: Campaign Info & Action URL */}
         <div className="space-y-6">
           <Card>
             <CardHeader>

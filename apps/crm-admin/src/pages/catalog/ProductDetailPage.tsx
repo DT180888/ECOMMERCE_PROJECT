@@ -14,9 +14,11 @@ import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Combobox } from "@/components/ui/combobox";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input, Textarea } from "@/components/ui/input";
-import { Combobox } from "@/components/ui/combobox";
+import { Label } from "@/components/ui/label";
+import { StickyPageBar } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -24,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StickyPageBar } from "@/components/ui/page-header";
+import { DetailPageSkeleton } from "@/components/ui/skeleton";
 
 export function ProductDetailPage() {
   const { productId: rawId } = useParams<{ productId: string }>();
@@ -89,23 +91,31 @@ export function ProductDetailPage() {
       });
     },
     onSuccess: () => {
-      toast("Đã cập nhật thông tin sản phẩm");
+      toast("Đã cập nhật thông tin sản phẩm", "success");
       void queryClient.invalidateQueries({ queryKey: ["catalog", "products"] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog", "product-detail", productId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["catalog", "product-detail", productId],
+      });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Cập nhật sản phẩm thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Cập nhật sản phẩm thất bại",
+        "error",
+      ),
   });
 
   const deleteMutation = useMutation({
     mutationFn: () => catalogApi.deleteProduct(productId),
     onSuccess: () => {
-      toast("Đã xóa sản phẩm");
+      toast("Đã xóa sản phẩm", "success");
       void queryClient.invalidateQueries({ queryKey: ["catalog", "products"] });
       navigate("/catalog/products", { replace: true });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Xóa sản phẩm thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Xóa sản phẩm thất bại",
+        "error",
+      ),
   });
 
   const handleBack = () => {
@@ -117,15 +127,7 @@ export function ProductDetailPage() {
   };
 
   if (detailQuery.isLoading) {
-    return (
-      <div className="space-y-5">
-        <div className="h-9 w-48 animate-pulse rounded-md bg-surface-subtle" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="h-80 animate-pulse rounded-lg border border-border bg-surface lg:col-span-2" />
-          <div className="h-64 animate-pulse rounded-lg border border-border bg-surface" />
-        </div>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   const p = detailQuery.data;
@@ -174,13 +176,14 @@ export function ProductDetailPage() {
             {isDirty && <Badge variant="warning">Chưa lưu</Badge>}
           </>
         }
-        subtitle={<span className="font-mono">/{p.slug}</span>}
         actions={
           canEdit ? (
             <Button
-              variant="primary"
+              variant="cta"
               size="md"
-              disabled={!isDirty || !name.trim() || !slug.trim() || updateMutation.isPending}
+              disabled={
+                !isDirty || !name.trim() || !slug.trim() || updateMutation.isPending
+              }
               onClick={() => updateMutation.mutate()}
             >
               {updateMutation.isPending ? "Đang lưu..." : "Lưu thay đổi"}
@@ -189,8 +192,8 @@ export function ProductDetailPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-8">
           <ProductImagesCard
             productId={productId}
             productName={p.name}
@@ -201,26 +204,28 @@ export function ProductDetailPage() {
             productId={productId}
             productSlug={p.slug}
             skus={p.skus ?? []}
+            images={p.images ?? []}
             canEdit={canEdit}
+            canDelete={canDelete}
           />
         </div>
 
-        <div className="order-first space-y-5 lg:order-none lg:sticky lg:top-[72px] lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:overflow-y-auto lg:pr-1">
+        <div className="order-first space-y-5 lg:order-none lg:col-span-4 lg:sticky lg:top-16 lg:self-start">
           <Card>
             <CardHeader>
               <CardTitle>Thông tin sản phẩm</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3.5">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Tên sản phẩm
-                </label>
-                <Input disabled={!canEdit} value={name} onChange={(e) => setName(e.target.value)} />
+              <div className="space-y-1.5">
+                <Label>Tên sản phẩm</Label>
+                <Input
+                  disabled={!canEdit}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Slug URL
-                </label>
+              <div className="space-y-1.5">
+                <Label>Slug URL</Label>
                 <Input
                   disabled={!canEdit}
                   value={slug}
@@ -228,10 +233,8 @@ export function ProductDetailPage() {
                   className="font-mono text-xs"
                 />
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Mô tả sản phẩm
-                </label>
+              <div className="space-y-1.5">
+                <Label>Mô tả sản phẩm</Label>
                 <Textarea
                   disabled={!canEdit}
                   rows={4}
@@ -247,11 +250,13 @@ export function ProductDetailPage() {
               <CardTitle>Phân loại & Hiển thị</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Trạng thái
-                </label>
-                <Select disabled={!canEdit} value={status} onValueChange={setStatus}>
+              <div className="space-y-1.5">
+                <Label>Trạng thái</Label>
+                <Select
+                  disabled={!canEdit}
+                  value={status}
+                  onValueChange={setStatus}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -262,10 +267,8 @@ export function ProductDetailPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Thương hiệu
-                </label>
+              <div className="space-y-1.5">
+                <Label>Thương hiệu</Label>
                 <Combobox
                   disabled={!canEdit}
                   allowClear
@@ -273,13 +276,14 @@ export function ProductDetailPage() {
                   onChange={(v) => setBrandId(v)}
                   placeholder="-- Trống --"
                   searchPlaceholder="Tìm thương hiệu..."
-                  options={brands.map((b) => ({ value: String(b.brandId), label: b.name }))}
+                  options={brands.map((b) => ({
+                    value: String(b.brandId),
+                    label: b.name,
+                  }))}
                 />
               </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-foreground-muted">
-                  Danh mục
-                </label>
+              <div className="space-y-1.5">
+                <Label>Danh mục</Label>
                 <Combobox
                   disabled={!canEdit}
                   allowClear
@@ -287,7 +291,10 @@ export function ProductDetailPage() {
                   onChange={(v) => setCategoryId(v)}
                   placeholder="-- Trống --"
                   searchPlaceholder="Tìm danh mục..."
-                  options={categories.map((c) => ({ value: String(c.categoryId), label: c.name }))}
+                  options={categories.map((c) => ({
+                    value: String(c.categoryId),
+                    label: c.name,
+                  }))}
                 />
               </div>
             </CardContent>
@@ -300,7 +307,8 @@ export function ProductDetailPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-xs text-foreground-muted">
-                  Xóa sản phẩm sẽ ẩn hoặc gỡ bỏ sản phẩm khỏi danh mục bán hàng.
+                  Xóa sản phẩm sẽ ẩn hoặc gỡ bỏ sản phẩm khỏi danh mục bán
+                  hàng.
                 </p>
                 <Button
                   variant="danger"

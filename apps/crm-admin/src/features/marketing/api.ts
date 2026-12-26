@@ -40,13 +40,24 @@ export interface UpsertHeroSlidePayload {
 export const PROMOTION_TYPE_LABELS: Record<number, string> = {
   0: "Phần trăm (%)",
   1: "Số tiền cố định (VNĐ)",
+  2: "Mua X Tặng Y (Buy X Get Y)",
+  3: "Combo / Bundle",
 };
 
 export const PROMOTION_SCOPE_LABELS: Record<number, string> = {
   0: "Toàn bộ đơn hàng",
   1: "Theo danh mục",
   2: "Theo sản phẩm",
+  3: "Theo bộ sưu tập",
 };
+
+export interface CollectionOptionDto {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  isActive: boolean;
+}
 
 export interface PromotionDto {
   promotionId: number;
@@ -61,9 +72,14 @@ export interface PromotionDto {
   redemptionsCount: number;
   categoryIds: number[];
   productIds: number[];
+  collectionIds?: number[];
   scope?: number;
   minOrderAmount?: number | null;
   maxDiscountAmount?: number | null;
+  buyQuantity?: number | null;
+  getQuantity?: number | null;
+  dailyStartTime?: string | null;
+  dailyEndTime?: string | null;
 }
 
 export interface PromotionUpsertPayload {
@@ -80,6 +96,11 @@ export interface PromotionUpsertPayload {
   maxRedemptions?: number | null;
   categoryIds?: number[];
   productIds?: number[];
+  collectionIds?: number[];
+  buyQuantity?: number | null;
+  getQuantity?: number | null;
+  dailyStartTime?: string | null;
+  dailyEndTime?: string | null;
 }
 
 export interface CouponDto {
@@ -152,6 +173,18 @@ export const marketingApi = {
 
   deletePromotion: async (id: number): Promise<void> => {
     await http.delete(`/api/v1/promotions/${id}`);
+  },
+
+  listCollections: async (params?: {
+    page?: number;
+    size?: number;
+    keyword?: string;
+  }): Promise<PagedResponse<CollectionOptionDto>> => {
+    const res = await http.get<PagedResponse<CollectionOptionDto>>(
+      "/api/v1/collections",
+      { params: { page: params?.page ?? 1, size: params?.size ?? 100, keyword: params?.keyword } },
+    );
+    return res.data;
   },
 
   /* Coupons */
@@ -294,6 +327,10 @@ export const automationApi = {
     await http.patch(`/api/v1/admin/automation/triggers/${id}/toggle`, {
       isEnabled,
     });
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await http.delete(`/api/v1/admin/automation/triggers/${id}`);
   },
 
   runNow: async (): Promise<string> => {

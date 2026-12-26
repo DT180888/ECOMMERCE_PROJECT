@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { StickyPageBar } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
@@ -21,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StickyPageBar } from "@/components/ui/page-header";
+import { DetailPageSkeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -39,6 +41,7 @@ export function OrderDetailPage() {
 
   const [nextStatus, setNextStatus] = React.useState<string>("0");
   const [statusNote, setStatusNote] = React.useState("");
+  const [dispatchProvider, setDispatchProvider] = React.useState<string>("SIMULATED_EXPRESS");
   const [trackingForm, setTrackingForm] = React.useState<{
     shipmentId: number | null;
     carrier: string;
@@ -85,7 +88,7 @@ export function OrderDetailPage() {
       note?: string;
     }) => ordersApi.updateStatus(id, status, note),
     onSuccess: () => {
-      toast("Đã cập nhật trạng thái đơn hàng");
+      toast("Đã cập nhật trạng thái đơn hàng", "success");
       setStatusNote("");
       void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
       void queryClient.invalidateQueries({
@@ -119,7 +122,7 @@ export function OrderDetailPage() {
         status,
       }),
     onSuccess: () => {
-      toast("Đã cập nhật mã vận đơn");
+      toast("Đã cập nhật mã vận đơn", "success");
       void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
       void queryClient.invalidateQueries({
         queryKey: ["admin-order-detail", orderId],
@@ -128,6 +131,24 @@ export function OrderDetailPage() {
     onError: (err) => {
       toast(
         err instanceof Error ? err.message : "Cập nhật vận đơn thất bại",
+        "error",
+      );
+    },
+  });
+
+  const dispatchMutation = useMutation({
+    mutationFn: (providerCode: string) =>
+      ordersApi.dispatchShipment(orderId, providerCode),
+    onSuccess: (res) => {
+      toast(`Đã tạo vận đơn ${res.trackingNumber} (${res.carrier})`, "success");
+      void queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["admin-order-detail", orderId],
+      });
+    },
+    onError: (err) => {
+      toast(
+        err instanceof Error ? err.message : "Đẩy đơn sang hãng ship thất bại",
         "error",
       );
     },
@@ -142,15 +163,7 @@ export function OrderDetailPage() {
   };
 
   if (detailQuery.isLoading) {
-    return (
-      <div className="space-y-5">
-        <div className="h-9 w-48 animate-pulse rounded-md bg-surface-subtle" />
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="h-80 animate-pulse rounded-lg border border-border bg-surface lg:col-span-2" />
-          <div className="h-64 animate-pulse rounded-lg border border-border bg-surface" />
-        </div>
-      </div>
-    );
+    return <DetailPageSkeleton />;
   }
 
   const o = detailQuery.data;
@@ -177,7 +190,6 @@ export function OrderDetailPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
       <StickyPageBar
         onBack={handleBack}
         title={`Đơn hàng ${o.orderNumber}`}
@@ -186,31 +198,21 @@ export function OrderDetailPage() {
             {statusMeta.label}
           </Badge>
         }
-        subtitle={
-          <>
-            Tạo lúc {formatDateTime(o.createdAt)} · Tổng{" "}
-            <span className="font-mono font-semibold text-foreground tabular-nums">
-              {formatCurrency(o.totalMinor ?? 0)}
-            </span>
-          </>
-        }
       />
 
-      {/* 2-Column Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left 2/3 */}
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left 8/12 */}
+        <div className="space-y-5 lg:col-span-8">
           <Card>
             <CardHeader>
               <CardTitle>Sản phẩm trong đơn ({o.items.length})</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Mobile (<640px): Card list */}
+            <CardContent className="flex flex-col gap-3 sm:gap-4">
               <div className="space-y-2 sm:hidden">
                 {o.items.map((item, idx) => (
                   <div
-                    key={idx}
-                    className="rounded-md border border-border bg-surface p-3 text-xs"
+                    key={`${item.skuId}-${idx}`}
+                    className="rounded-xl bg-surface-subtle p-3 text-xs"
                   >
                     <div className="font-medium text-foreground">
                       {item.productName}
@@ -232,39 +234,36 @@ export function OrderDetailPage() {
                 ))}
               </div>
 
-              {/* Tablet & Desktop (>=640px): Table */}
-              <div className="hidden overflow-hidden sm:block">
+              <div className="hidden sm:block">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-surface-subtle">
-                      <TableHead className="text-xs">Sản phẩm</TableHead>
-                      <TableHead className="text-right text-xs">SL</TableHead>
-                      <TableHead className="text-right text-xs">Đơn giá</TableHead>
-                      <TableHead className="text-right text-xs">
-                        Thành tiền
-                      </TableHead>
+                    <TableRow className="hover:bg-surface-subtle">
+                      <TableHead>Sản phẩm</TableHead>
+                      <TableHead className="text-right">SL</TableHead>
+                      <TableHead className="text-right">Đơn giá</TableHead>
+                      <TableHead className="text-right">Thành tiền</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {o.items.map((item, idx) => (
-                      <TableRow key={idx}>
-                        <TableCell className="text-xs">
+                      <TableRow key={`${item.skuId}-${idx}`}>
+                        <TableCell>
                           <div className="font-medium text-foreground">
                             {item.productName}
                           </div>
                           {item.skuName && (
-                            <div className="text-foreground-subtle">
+                            <div className="text-xs text-foreground-subtle">
                               {item.skuName}
                             </div>
                           )}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs tabular-nums">
+                        <TableCell className="text-right font-mono tabular-nums">
                           {item.qty}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs tabular-nums">
+                        <TableCell className="text-right font-mono tabular-nums">
                           {formatCurrency(item.unitPriceMinor)}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
+                        <TableCell className="text-right font-mono font-medium tabular-nums">
                           {formatCurrency(item.lineTotalMinor ?? 0)}
                         </TableCell>
                       </TableRow>
@@ -273,7 +272,7 @@ export function OrderDetailPage() {
                 </Table>
               </div>
 
-              <div className="flex flex-col items-end gap-1 pt-1 text-xs">
+              <div className="flex flex-col items-end gap-1 rounded-xl bg-surface-subtle/60 px-4 py-3.5 text-xs">
                 <div className="text-foreground-muted">
                   Tiền hàng:{" "}
                   <span className="font-mono tabular-nums">
@@ -313,10 +312,8 @@ export function OrderDetailPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-xs">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-foreground-subtle">
-                    Đơn vị vận chuyển
-                  </label>
+                <div className="space-y-1.5">
+                  <Label>Đơn vị vận chuyển</Label>
                   <Input
                     value={trackingForm.carrier}
                     onChange={(e) =>
@@ -326,13 +323,10 @@ export function OrderDetailPage() {
                       }))
                     }
                     placeholder="GHTK, GHN, ViettelPost..."
-                    className="h-9 text-xs"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-foreground-subtle">
-                    Mã vận đơn
-                  </label>
+                <div className="space-y-1.5">
+                  <Label>Mã vận đơn</Label>
                   <Input
                     value={trackingForm.trackingNumber}
                     onChange={(e) =>
@@ -342,7 +336,7 @@ export function OrderDetailPage() {
                       }))
                     }
                     placeholder="Mã tracking..."
-                    className="h-9 font-mono text-xs"
+                    className="font-mono"
                   />
                 </div>
               </div>
@@ -356,7 +350,7 @@ export function OrderDetailPage() {
                     }))
                   }
                 >
-                  <SelectTrigger className="h-9 w-48 text-xs">
+                  <SelectTrigger className="w-48 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -401,7 +395,7 @@ export function OrderDetailPage() {
                 {o.payments.map((p) => (
                   <div
                     key={p.paymentId}
-                    className="flex items-center justify-between rounded-sm border border-border bg-surface px-3 py-2"
+                    className="flex items-center justify-between rounded-xl bg-surface-subtle px-3.5 py-2.5"
                   >
                     <div>
                       <span className="font-medium text-foreground">
@@ -436,8 +430,8 @@ export function OrderDetailPage() {
           )}
         </div>
 
-        {/* Right 1/3 Sidebar */}
-        <div className="space-y-6">
+        {/* Right 4/12 Sticky Sidebar */}
+        <div className="space-y-5 lg:col-span-4 lg:sticky lg:top-16 lg:self-start">
           <Card>
             <CardHeader>
               <CardTitle>Trạng thái đơn hàng</CardTitle>
@@ -447,7 +441,7 @@ export function OrderDetailPage() {
                 <Select value={nextStatus} onValueChange={setNextStatus}>
                   <SelectTrigger
                     aria-label="Cập nhật trạng thái"
-                    className="h-9 flex-1 text-xs"
+                    className="flex-1 text-xs"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -481,8 +475,32 @@ export function OrderDetailPage() {
                 placeholder="Ghi chú thay đổi trạng thái (tùy chọn)..."
                 value={statusNote}
                 onChange={(e) => setStatusNote(e.target.value)}
-                className="h-8 text-xs"
+                className="text-xs"
               />
+              <div className="border-t border-border/60 pt-3 flex items-center gap-2">
+                <Select
+                  value={dispatchProvider}
+                  onValueChange={setDispatchProvider}
+                >
+                  <SelectTrigger aria-label="Chọn hãng vận chuyển" className="flex-1 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="SIMULATED_EXPRESS">Hỏa tốc (3rd-Party)</SelectItem>
+                    <SelectItem value="STORE_PICKUP">Nhận tại quầy</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0 text-xs"
+                  disabled={dispatchMutation.isPending}
+                  onClick={() => dispatchMutation.mutate(dispatchProvider)}
+                >
+                  <Truck className="mr-1.5 h-3.5 w-3.5" />
+                  {dispatchMutation.isPending ? "Đang tạo..." : "Đẩy đơn"}
+                </Button>
+              </div>
             </CardContent>
           </Card>
 
@@ -511,7 +529,7 @@ export function OrderDetailPage() {
                   </div>
                 )}
               </div>
-              <div className="border-t border-border-subtle pt-2.5">
+              <div className="rounded-xl bg-surface-subtle p-3">
                 <div className="mb-1 font-medium text-foreground-muted">
                   Địa chỉ giao hàng
                 </div>
@@ -534,24 +552,28 @@ export function OrderDetailPage() {
             <CardContent className="space-y-2 text-xs text-foreground-muted">
               <div className="flex justify-between">
                 <span>Ngày tạo:</span>
-                <span className="text-foreground">{formatDateTime(o.createdAt)}</span>
+                <span className="font-mono text-foreground">
+                  {formatDateTime(o.createdAt)}
+                </span>
               </div>
               {o.paidAt && (
                 <div className="flex justify-between">
                   <span>Thanh toán:</span>
-                  <span className="text-foreground">{formatDateTime(o.paidAt)}</span>
+                  <span className="font-mono text-foreground">
+                    {formatDateTime(o.paidAt)}
+                  </span>
                 </div>
               )}
               {o.completedAt && (
                 <div className="flex justify-between">
                   <span>Hoàn tất:</span>
-                  <span className="text-foreground">
+                  <span className="font-mono text-foreground">
                     {formatDateTime(o.completedAt)}
                   </span>
                 </div>
               )}
               {o.notes && (
-                <div className="border-t border-border-subtle pt-2 text-foreground">
+                <div className="rounded-xl bg-surface-subtle p-3 text-foreground">
                   {o.notes}
                 </div>
               )}

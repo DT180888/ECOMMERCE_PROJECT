@@ -515,6 +515,18 @@ export interface InventoryDto {
   updatedAt: string;
 }
 
+export interface SkuBatchDto {
+  batchId: number;
+  skuId: number;
+  batchCode: string;
+  manufacturedAt: string | null;
+  expiryDate: string;
+  daysRemaining: number;
+  quantityOnHand: number;
+  costMinor: number;
+  isExpired: boolean;
+}
+
 export const inventoryApi = {
   get: async (skuId: number): Promise<InventoryDto> => {
     const res = await http.get<InventoryDto>(`/api/v1/admin/inventory/${skuId}`);
@@ -530,5 +542,94 @@ export const inventoryApi = {
     },
   ): Promise<void> => {
     await http.patch(`/api/v1/admin/inventory/${skuId}`, payload);
+  },
+
+  getSkuBatches: async (skuId: number): Promise<SkuBatchDto[]> => {
+    const res = await http.get<SkuBatchDto[]>(
+      `/api/v1/admin/inventory/skus/${skuId}/batches`,
+    );
+    return res.data ?? [];
+  },
+
+  createBatch: async (payload: {
+    skuId: number;
+    batchCode: string;
+    expiryDate: string;
+    quantity: number;
+    costMinor?: number;
+  }): Promise<{ batchId: number; skuId: number; totalQuantityOnHand: number }> => {
+    const res = await http.post<{
+      batchId: number;
+      skuId: number;
+      totalQuantityOnHand: number;
+    }>("/api/v1/admin/inventory/batches", payload);
+    return res.data;
+  },
+};
+
+export interface CollectionDto {
+  id: number;
+  name: string;
+  slug: string;
+  description: string | null;
+  coverImageUrl: string | null;
+  isActive: boolean;
+}
+
+export const collectionsApi = {
+  list: async (params?: {
+    keyword?: string;
+    name?: string;
+    slug?: string;
+    isActive?: boolean;
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    sortDir?: string;
+  }): Promise<PagedResponse<CollectionDto>> => {
+    const res = await http.get<PagedResponse<CollectionDto>>(
+      "/api/v1/collections",
+      { params },
+    );
+    return res.data;
+  },
+
+  create: async (payload: {
+    name: string;
+    slug: string;
+    description?: string | null;
+    coverImageUrl?: string | null;
+    isActive: boolean;
+  }): Promise<number> => {
+    const res = await http.post<number | { id: number }>(
+      "/api/v1/collections",
+      payload,
+    );
+    return typeof res.data === "number" ? res.data : res.data.id;
+  },
+
+  update: async (
+    id: number,
+    payload: {
+      name: string;
+      slug: string;
+      description?: string | null;
+      coverImageUrl?: string | null;
+      isActive: boolean;
+    },
+  ): Promise<void> => {
+    await http.put(`/api/v1/collections/${id}`, payload);
+  },
+
+  toggleStatus: async (id: number): Promise<void> => {
+    await http.patch(`/api/v1/collections/${id}/toggle-status`);
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await http.delete(`/api/v1/collections/${id}`);
+  },
+
+  updateProducts: async (id: number, productIds: number[]): Promise<void> => {
+    await http.put(`/api/v1/collections/${id}/products`, productIds);
   },
 };

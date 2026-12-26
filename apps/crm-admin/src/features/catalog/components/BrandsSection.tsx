@@ -6,12 +6,13 @@ import { catalogApi, type BrandDto } from "../api";
 import { PERMISSIONS } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
 import { formatDate, slugify } from "@/lib/format";
-import { Button } from "@/components/ui/button";
-import { DataTable } from "@/components/ui/data-table";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/toast";
 import { useTableUrlFilters } from "@/lib/use-table-url-filters";
+import { Button } from "@/components/ui/button";
+import { DataView } from "@/components/ui/data-view";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export function BrandsSection() {
   const queryClient = useQueryClient();
@@ -84,22 +85,28 @@ export function BrandsSection() {
       }
     },
     onSuccess: () => {
-      toast(editing ? "Đã cập nhật thương hiệu" : "Đã thêm thương hiệu");
+      toast(editing ? "Đã cập nhật thương hiệu" : "Đã thêm thương hiệu", "success");
       setDialogOpen(false);
       void queryClient.invalidateQueries({ queryKey: ["catalog", "brands"] });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Lưu thương hiệu thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Lưu thương hiệu thất bại",
+        "error",
+      ),
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => catalogApi.deleteBrand(id),
     onSuccess: () => {
-      toast("Đã xóa thương hiệu");
+      toast("Đã xóa thương hiệu", "success");
       void queryClient.invalidateQueries({ queryKey: ["catalog", "brands"] });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Xóa thương hiệu thất bại", "error"),
+      toast(
+        err instanceof Error ? err.message : "Xóa thương hiệu thất bại",
+        "error",
+      ),
   });
 
   const columns = React.useMemo<ColumnDef<BrandDto, unknown>[]>(
@@ -107,7 +114,11 @@ export function BrandsSection() {
       {
         accessorKey: "brandId",
         header: "ID",
-        cell: ({ row }) => <span className="font-mono text-xs">#{row.original.brandId}</span>,
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-foreground-subtle">
+            #{row.original.brandId}
+          </span>
+        ),
       },
       {
         accessorKey: "name",
@@ -115,8 +126,8 @@ export function BrandsSection() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "name",
-            label: "Tên thương hiệu",
+            key: "name",
+            placeholder: "Tìm tên thương hiệu...",
           },
         },
       },
@@ -126,29 +137,31 @@ export function BrandsSection() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "slug",
-            label: "Slug",
+            key: "slug",
+            placeholder: "Tìm slug...",
           },
         },
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-foreground-muted">/{row.original.slug}</span>
+          <span className="font-mono text-xs text-foreground-muted">
+            /{row.original.slug}
+          </span>
         ),
       },
       {
         accessorKey: "createdAt",
         header: "Ngày tạo",
         cell: ({ row }) => (
-          <span className="font-mono text-xs tabular-nums text-foreground-muted">
+          <span className="font-mono text-xs text-foreground-muted tabular-nums">
             {formatDate(row.original.createdAt)}
           </span>
         ),
       },
       {
         id: "actions",
-        header: "Thao tác",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center justify-end gap-1.5">
             {canEdit && (
               <Button
                 variant="outline"
@@ -182,7 +195,7 @@ export function BrandsSection() {
 
   return (
     <>
-      <DataTable
+      <DataView.Root
         data={query.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -200,11 +213,12 @@ export function BrandsSection() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={query.isLoading}
-        searchPlaceholder="Tìm thương hiệu..."
-        toolbarActions={
-          canCreate ? (
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm thương hiệu...">
+          {canCreate && (
             <Button
               variant="cta"
+              size="sm"
               onClick={() => {
                 setEditing(null);
                 setName("");
@@ -215,9 +229,12 @@ export function BrandsSection() {
               <Plus className="h-4 w-4" weight="bold" aria-hidden="true" />
               Thêm thương hiệu
             </Button>
-          ) : undefined
-        }
-      />
+          )}
+        </DataView.Toolbar>
+        <DataView.FilterChips />
+        <DataView.Content />
+        <DataView.Pagination />
+      </DataView.Root>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent title={editing ? "Sửa thương hiệu" : "Thêm thương hiệu"}>
@@ -229,8 +246,8 @@ export function BrandsSection() {
             }}
             className="space-y-3.5"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên thương hiệu</label>
+            <div className="space-y-1.5">
+              <Label>Tên thương hiệu</Label>
               <Input
                 required
                 value={name}
@@ -240,9 +257,14 @@ export function BrandsSection() {
                 }}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Slug</label>
-              <Input required value={slug} onChange={(e) => setSlug(e.target.value)} />
+            <div className="space-y-1.5">
+              <Label>Slug</Label>
+              <Input
+                required
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                className="font-mono"
+              />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
@@ -258,4 +280,3 @@ export function BrandsSection() {
     </>
   );
 }
-

@@ -41,7 +41,18 @@ export interface AdminOrderListItem {
   customerName: string | null;
   createdAt: string;
   itemCount: number;
+  shippingCarrier?: string | null;
 }
+
+export const SHIPPING_CARRIER_META: Record<
+  string,
+  { label: string; tone: "warning" | "info" | "success" | "danger" | "neutral" }
+> = {
+  SIMULATED_EXPRESS: { label: "Hỏa tốc 30-60p", tone: "warning" },
+  STORE_PICKUP: { label: "Nhận tại quầy", tone: "success" },
+  STANDARD: { label: "Tiêu chuẩn", tone: "neutral" },
+  Standard: { label: "Tiêu chuẩn", tone: "neutral" },
+};
 
 export interface ListAdminOrdersResponse {
   items: AdminOrderListItem[];
@@ -66,6 +77,7 @@ export interface ListAdminOrdersParams {
   size?: number;
   sortBy?: string;
   sortDir?: "asc" | "desc";
+  carrier?: string;
 }
 
 export interface AdminOrderDetailDto {
@@ -177,6 +189,28 @@ export const ordersApi = {
       orderNumber: string;
       totalMinor: number;
     }>("/api/v1/admin/orders", payload);
+    return res.data;
+  },
+
+  dispatchShipment: async (
+    orderId: number,
+    providerCode = "SIMULATED_EXPRESS",
+  ): Promise<{
+    shipmentId: number;
+    orderId: number;
+    carrier: string;
+    serviceCode: string;
+    trackingNumber: string;
+    status: number;
+  }> => {
+    const res = await http.post<{
+      shipmentId: number;
+      orderId: number;
+      carrier: string;
+      serviceCode: string;
+      trackingNumber: string;
+      status: number;
+    }>(`/api/v1/admin/orders/${orderId}/dispatch`, { providerCode });
     return res.data;
   },
 };
@@ -301,6 +335,47 @@ export const ticketsApi = {
     await http.post(`/api/v1/admin/tickets/${ticketId}/assign`, { assignedAdminId });
   },
 
+  listAssignees: async (
+    search?: string,
+  ): Promise<
+    Array<{
+      id: string;
+      email: string;
+      fullName: string | null;
+      roles: string[];
+    }>
+  > => {
+    const res = await http.get("/api/v1/admin/tickets/assignees", {
+      params: search ? { search } : undefined,
+    });
+    return res.data;
+  },
+
+  listCustomerOrders: async (
+    ticketId: number,
+    search?: string,
+  ): Promise<
+    Array<{
+      orderId: number;
+      orderNumber: string;
+      status: number;
+      totalMinor: number | null;
+      createdAt: string;
+    }>
+  > => {
+    const res = await http.get(
+      `/api/v1/admin/tickets/${ticketId}/customer-orders`,
+      {
+        params: search ? { search } : undefined,
+      },
+    );
+    return res.data;
+  },
+
+  updateOrder: async (ticketId: number, orderId: number | null): Promise<void> => {
+    await http.patch(`/api/v1/admin/tickets/${ticketId}/order`, { orderId });
+  },
+
   approveRma: async (
     ticketId: number,
     payload: {
@@ -308,6 +383,7 @@ export const ticketsApi = {
       status: "Approved" | "Refunded" | "Rejected";
       refundAmountMinor?: number;
       note?: string;
+      restockInventory?: boolean;
     },
   ): Promise<void> => {
     await http.post(`/api/v1/admin/tickets/${ticketId}/rma/approve-refund`, payload);

@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { CardListSkeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/toast";
 
 export interface GenerateCouponsDialogProps {
@@ -42,16 +43,15 @@ export function GenerateCouponsDialog({
   const deleteMutation = useMutation({
     mutationFn: (id: number) => marketingApi.deletePromotion(id),
     onSuccess: () => {
-      toast("Đã xóa chương trình khuyến mãi");
+      toast.success("Đã xóa chương trình khuyến mãi");
       onClose();
       void queryClient.invalidateQueries({
         queryKey: ["marketing", "promotions"],
       });
     },
     onError: (err) =>
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Xóa khuyến mãi thất bại",
-        "error",
       ),
   });
 
@@ -62,15 +62,14 @@ export function GenerateCouponsDialog({
         Math.min(1000, Math.max(1, Number(couponCount) || 1)),
       ),
     onSuccess: (codes) => {
-      toast(`Đã sinh ${codes.length} mã coupon mới`);
+      toast.success(`Đã sinh ${codes.length} mã coupon mới`);
       void queryClient.invalidateQueries({
         queryKey: ["marketing", "coupons", promotion?.promotionId],
       });
     },
     onError: (err) =>
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Sinh mã coupon thất bại",
-        "error",
       ),
   });
 
@@ -122,19 +121,19 @@ export function GenerateCouponsDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface-subtle p-3.5">
+          <div className="grid grid-cols-2 gap-3 rounded-xl bg-surface-subtle p-3.5">
             <div>
               <div className="text-xs text-foreground-subtle">Loại ưu đãi</div>
-              <div className="mt-1 font-medium">
+              <div className="mt-1 font-medium text-foreground">
                 {PROMOTION_TYPE_LABELS[promotion.type] ??
                   `Loại ${promotion.type}`}
               </div>
             </div>
             <div>
               <div className="text-xs text-foreground-subtle">
-                Giá trị & Lượt dùng
+                Giá trị &amp; Lượt dùng
               </div>
-              <div className="mt-1 font-mono font-semibold">
+              <div className="mt-1 font-mono font-semibold text-foreground">
                 {promotion.type === 0
                   ? `${promotion.value}%`
                   : formatCurrency(promotion.value)}{" "}
@@ -143,11 +142,13 @@ export function GenerateCouponsDialog({
             </div>
           </div>
 
-          {/* Coupons management */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-foreground-muted">
-                <Ticket className="h-4 w-4 text-primary" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-foreground-subtle">
+                <Ticket
+                  className="h-4 w-4 text-primary-ink"
+                  aria-hidden="true"
+                />
                 Danh sách Coupon ({couponsQuery.data?.total ?? 0})
               </div>
             </div>
@@ -180,20 +181,18 @@ export function GenerateCouponsDialog({
               </form>
             )}
 
-            <div className="max-h-64 space-y-1.5 overflow-y-auto">
+            <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
               {couponsQuery.isLoading ? (
-                <div className="py-6 text-center text-xs text-foreground-subtle">
-                  Đang tải mã coupon...
-                </div>
+                <CardListSkeleton count={4} itemClassName="h-9" />
               ) : (couponsQuery.data?.items ?? []).length === 0 ? (
-                <div className="py-6 text-center text-xs text-foreground-subtle">
+                <div className="rounded-xl bg-surface-subtle py-6 text-center text-xs text-foreground-subtle">
                   Chưa có mã coupon riêng cho chương trình này.
                 </div>
               ) : (
                 (couponsQuery.data?.items ?? []).map((c) => (
                   <div
                     key={c.couponId}
-                    className="flex items-center justify-between rounded-sm border border-border bg-surface px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl bg-surface-subtle px-3.5 py-2 text-xs"
                   >
                     <span className="font-mono font-semibold text-primary-ink">
                       {c.code}

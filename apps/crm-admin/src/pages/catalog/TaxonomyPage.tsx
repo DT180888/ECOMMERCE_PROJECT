@@ -1,18 +1,26 @@
 import { useSearchParams } from "react-router-dom";
-import { PageHeader } from "@/components/ui/page-header";
 import {
   AttributesSection,
   BrandsSection,
   CategoriesSection,
+  CollectionsSection,
 } from "@/features/catalog";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+type TaxonomyTab = "categories" | "brands" | "attributes" | "collections";
 
 export function TaxonomyPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get("tab");
-  const activeTab: "categories" | "brands" | "attributes" =
-    rawTab === "brands" || rawTab === "attributes" ? rawTab : "categories";
+  const activeTab: TaxonomyTab =
+    rawTab === "brands" ||
+    rawTab === "attributes" ||
+    rawTab === "collections"
+      ? rawTab
+      : "categories";
 
-  const handleTabChange = (nextTab: "categories" | "brands" | "attributes") => {
+  const handleTabChange = (nextTab: string) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams();
@@ -28,34 +36,31 @@ export function TaxonomyPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Danh mục, Thương hiệu & Thuộc tính"
-        description="Quản lý cây danh mục sản phẩm, thương hiệu và bộ thuộc tính biến thể."
+        title="Danh mục, Thương hiệu, Bộ sưu tập & Thuộc tính"
+        description="Quản lý cây danh mục sản phẩm, thương hiệu, bộ sưu tập và bộ thuộc tính biến thể."
       />
 
-      <div className="inline-flex rounded-lg border border-border bg-surface p-1">
-        {[
-          { id: "categories" as const, label: "Danh mục (Cây)" },
-          { id: "brands" as const, label: "Thương hiệu" },
-          { id: "attributes" as const, label: "Thuộc tính biến thể" },
-        ].map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => handleTabChange(item.id)}
-            className={`cursor-pointer rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
-              activeTab === item.id
-                ? "bg-primary-soft font-semibold text-primary-ink"
-                : "text-foreground-muted hover:text-foreground"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
+        <TabsList>
+          <TabsTrigger value="categories">Danh mục (Cây)</TabsTrigger>
+          <TabsTrigger value="brands">Thương hiệu</TabsTrigger>
+          <TabsTrigger value="collections">Bộ sưu tập</TabsTrigger>
+          <TabsTrigger value="attributes">Thuộc tính biến thể</TabsTrigger>
+        </TabsList>
 
-      {activeTab === "categories" && <CategoriesSection />}
-      {activeTab === "brands" && <BrandsSection />}
-      {activeTab === "attributes" && <AttributesSection />}
+        <TabsContent value="categories">
+          <CategoriesSection />
+        </TabsContent>
+        <TabsContent value="brands">
+          <BrandsSection />
+        </TabsContent>
+        <TabsContent value="collections">
+          <CollectionsSection />
+        </TabsContent>
+        <TabsContent value="attributes">
+          <AttributesSection />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

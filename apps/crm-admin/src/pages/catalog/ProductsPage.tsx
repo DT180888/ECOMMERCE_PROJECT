@@ -11,11 +11,12 @@ import {
 import { PERMISSIONS } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
 import { formatCurrency, resolveAssetUrl } from "@/lib/format";
+import { useTableUrlFilters } from "@/lib/use-table-url-filters";
 import { Badge, ChipList } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataView } from "@/components/ui/data-view";
 import { PageHeader } from "@/components/ui/page-header";
-import { useTableUrlFilters } from "@/lib/use-table-url-filters";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function ProductsPage() {
   const navigate = useNavigate();
@@ -28,8 +29,6 @@ export function ProductsPage() {
     sortBy,
     sortDir,
     sorting,
-    viewMode,
-    onViewModeChange,
     searchValue,
     setSearchValue,
     filterValues,
@@ -117,8 +116,7 @@ export function ProductsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "productId",
-            label: "Mã sản phẩm",
+            key: "productId",
             placeholder: "VD: 102",
           },
         },
@@ -134,8 +132,8 @@ export function ProductsPage() {
         meta: {
           filter: {
             type: "text",
-            paramKey: "name",
-            label: "Tên sản phẩm",
+            key: "name",
+            placeholder: "Tìm tên sản phẩm...",
           },
         },
         cell: ({ row }) => (
@@ -144,17 +142,20 @@ export function ProductsPage() {
               <img
                 src={resolveAssetUrl(row.original.thumbnailUrl)}
                 alt={row.original.name}
-                className="h-9 w-9 shrink-0 rounded-sm border border-border object-cover"
+                className="h-9 w-9 shrink-0 rounded-lg object-cover"
               />
             ) : (
-              <span className="h-9 w-9 shrink-0 rounded-sm border border-border bg-surface-subtle" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-subtle text-foreground-subtle">
+                <ImageIcon className="h-4 w-4" aria-hidden="true" />
+              </span>
             )}
             <div className="min-w-0">
               <div className="truncate font-medium text-foreground">
                 {row.original.name}
               </div>
               <div className="text-xs text-foreground-subtle">
-                {row.original.brandName || "Chưa gán hãng"} · {row.original.skuCount} SKU
+                {row.original.brandName || "Chưa gán hãng"} ·{" "}
+                {row.original.skuCount} SKU
               </div>
             </div>
           </div>
@@ -166,8 +167,7 @@ export function ProductsPage() {
         meta: {
           filter: {
             type: "multi-select",
-            paramKey: "brandIds",
-            label: "Thương hiệu",
+            key: "brandIds",
             options: brandOptions,
           },
         },
@@ -184,8 +184,7 @@ export function ProductsPage() {
         meta: {
           filter: {
             type: "multi-select",
-            paramKey: "categoryIds",
-            label: "Danh mục",
+            key: "categoryIds",
             options: categoryOptions,
           },
         },
@@ -202,10 +201,10 @@ export function ProductsPage() {
         meta: {
           filter: {
             type: "number-range",
-            minParamKey: "minPrice",
-            maxParamKey: "maxPrice",
-            label: "Khoảng giá",
-            unit: "₫",
+            minKey: "minPrice",
+            maxKey: "maxPrice",
+            minPlaceholder: "Từ ₫",
+            maxPlaceholder: "Đến ₫",
           },
         },
         cell: ({ row }) => (
@@ -222,8 +221,7 @@ export function ProductsPage() {
         meta: {
           filter: {
             type: "multi-select",
-            paramKey: "statuses",
-            label: "Trạng thái",
+            key: "statuses",
             options: [
               { label: "Đang bán", value: "1" },
               { label: "Bản nháp", value: "0" },
@@ -243,19 +241,21 @@ export function ProductsPage() {
       },
       {
         id: "actions",
-        header: "Thao tác",
+        header: "",
         enableSorting: false,
         cell: ({ row }) => (
-          <Button
-            variant="outline"
-            size="sm"
-            asChild
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Link to={`/catalog/products/${row.original.productId}`}>
-              Chi tiết / Sửa
-            </Link>
-          </Button>
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Link to={`/catalog/products/${row.original.productId}`}>
+                Chi tiết
+              </Link>
+            </Button>
+          </div>
         ),
       },
     ],
@@ -263,10 +263,10 @@ export function ProductsPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <PageHeader
         title="Danh sách sản phẩm"
-        description="Quản lý danh mục sản phẩm, biến thể SKU và hình ảnh trực tiếp từ ECommerce_BE."
+        description="Quản lý danh mục sản phẩm, biến thể SKU và thư viện ảnh."
         actions={
           canCreate ? (
             <Button
@@ -280,7 +280,8 @@ export function ProductsPage() {
         }
       />
 
-      <DataView
+      <DataView.Root
+        fillHeight
         data={productsQuery.data?.items ?? []}
         columns={columns}
         manualPagination
@@ -298,25 +299,19 @@ export function ProductsPage() {
         onFilterChange={setFilters}
         onResetFilters={resetFilters}
         isLoading={productsQuery.isLoading}
-        searchPlaceholder="Tìm kiếm nhanh sản phẩm..."
-        viewMode={viewMode}
-        onViewModeChange={onViewModeChange}
-        cardGridClassName="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3"
-        renderCardSkeleton={() => (
-          <div className="overflow-hidden rounded-lg border border-border bg-surface animate-pulse">
-            <div className="aspect-[3/4] w-full bg-surface-subtle" />
-            <div className="space-y-1.5 p-2.5">
-              <div className="flex items-center justify-between">
-                <div className="h-3 w-10 rounded bg-surface-subtle" />
-                <div className="h-3 w-12 rounded bg-surface-subtle" />
-              </div>
-              <div className="h-3.5 w-4/5 rounded bg-surface-subtle" />
-              <div className="h-2.5 w-3/5 rounded bg-surface-subtle" />
-              <div className="h-2.5 w-1/2 rounded bg-surface-subtle" />
-              <div className="mt-1.5 flex items-center justify-between border-t border-border-subtle pt-2">
-                <div className="h-4 w-14 rounded bg-surface-subtle" />
-                <div className="h-4 w-16 rounded bg-surface-subtle" />
-              </div>
+        viewStorageKey="crm_admin_products_view"
+      >
+        <DataView.Toolbar searchPlaceholder="Tìm kiếm nhanh sản phẩm..." />
+        <DataView.FilterChips />
+        <DataView.Content<ProductListItemDto>
+          cardGridClassName="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3"
+          renderCardSkeleton={() => (
+          <div className="overflow-hidden rounded-xl bg-surface-subtle">
+            <Skeleton className="aspect-[3/4] w-full rounded-none" />
+            <div className="space-y-2 p-3">
+              <Skeleton className="h-3.5 w-4/5" />
+              <Skeleton className="h-3 w-3/5" />
+              <Skeleton className="h-4 w-1/2" />
             </div>
           </div>
         )}
@@ -329,8 +324,8 @@ export function ProductsPage() {
               : `${formatCurrency(product.minPriceMinor)} – ${formatCurrency(product.maxPriceMinor)}`;
 
           return (
-            <div className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface transition-colors hover:border-border-strong">
-              <div className="relative aspect-[3/4] w-full overflow-hidden border-b border-border-subtle bg-surface-subtle">
+            <div className="group flex h-full flex-col overflow-hidden rounded-xl bg-surface-subtle transition-colors hover:bg-surface-hover">
+              <div className="relative aspect-[3/4] w-full overflow-hidden bg-surface-subtle">
                 {product.thumbnailUrl ? (
                   <img
                     src={resolveAssetUrl(product.thumbnailUrl)}
@@ -350,7 +345,7 @@ export function ProductsPage() {
                 </div>
               </div>
 
-              <div className="flex flex-1 flex-col justify-between gap-2 p-2.5">
+              <div className="flex flex-1 flex-col justify-between gap-2 p-3">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-1 font-mono text-[11px] text-foreground-subtle">
                     <span>#{product.productId}</span>
@@ -359,20 +354,12 @@ export function ProductsPage() {
                   <h3 className="line-clamp-2 text-xs font-semibold leading-snug text-foreground">
                     {product.name}
                   </h3>
-                  <p className="truncate font-mono text-[10px] text-foreground-subtle">
-                    /{product.slug}
-                  </p>
                   <p className="truncate text-[11px] text-foreground-muted">
                     {product.brandName || "Chưa gán hãng"}
                   </p>
-                  {product.description && (
-                    <p className="line-clamp-1 text-[11px] text-foreground-subtle">
-                      {product.description}
-                    </p>
-                  )}
                 </div>
 
-                <div className="flex items-center justify-between gap-1.5 border-t border-border-subtle pt-2">
+                <div className="flex items-center justify-between gap-1.5 pt-1">
                   <ChipList
                     items={(product.categories ?? []).map((c) => c.name)}
                     maxVisible={1}
@@ -385,8 +372,10 @@ export function ProductsPage() {
             </div>
           );
         }}
-        onRowClick={(row) => navigate(`/catalog/products/${row.productId}`)}
-      />
+          onRowClick={(row) => navigate(`/catalog/products/${row.productId}`)}
+        />
+        <DataView.Pagination />
+      </DataView.Root>
     </div>
   );
 }
