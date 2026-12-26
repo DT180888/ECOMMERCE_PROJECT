@@ -36,7 +36,10 @@ export function CustomerLoyaltyCard({
         reason: pointsReason,
       }),
     onSuccess: (res) => {
-      toast(`Đã điều chỉnh điểm. Số dư mới: ${formatNumber(res.newBalance)}`);
+      toast(
+        `Đã điều chỉnh điểm. Số dư mới: ${formatNumber(res.newBalance)}`,
+        "success",
+      );
       setPointsReason("");
       void queryClient.invalidateQueries({
         queryKey: ["crm", "customer-360", userId],
@@ -66,7 +69,7 @@ export function CustomerLoyaltyCard({
               if (!pointsReason.trim() || delta === 0) return;
               adjustPointsMutation.mutate();
             }}
-            className="space-y-2.5 rounded-lg border border-border bg-surface-subtle p-3.5"
+            className="space-y-3 rounded-xl bg-surface-subtle p-3.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-foreground">
@@ -90,14 +93,14 @@ export function CustomerLoyaltyCard({
                 value={pointsDelta}
                 onChange={(e) => setPointsDelta(e.target.value)}
                 placeholder="+100 hoặc -50"
-                className="font-mono text-xs"
+                className="bg-surface font-mono text-xs"
               />
               <Input
                 required
                 value={pointsReason}
                 onChange={(e) => setPointsReason(e.target.value)}
                 placeholder="Lý do điều chỉnh bắt buộc..."
-                className="text-xs sm:col-span-2"
+                className="bg-surface text-xs sm:col-span-2"
               />
             </div>
             <Button
@@ -122,7 +125,7 @@ export function CustomerLoyaltyCard({
             Lịch sử biến động điểm
           </div>
           {(ledgerQuery.data?.items ?? []).length === 0 ? (
-            <div className="text-xs text-foreground-subtle">
+            <div className="rounded-xl bg-surface-subtle/60 py-6 text-center text-xs text-foreground-subtle">
               Chưa có giao dịch điểm.
             </div>
           ) : (
@@ -130,10 +133,10 @@ export function CustomerLoyaltyCard({
               {(ledgerQuery.data?.items ?? []).map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-md border border-border-subtle px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-surface-subtle px-3.5 py-2.5 text-xs"
                 >
                   <div className="min-w-0">
-                    <div className="truncate font-medium">
+                    <div className="truncate font-medium text-foreground">
                       {item.description}
                     </div>
                     <div className="font-mono text-[11px] text-foreground-subtle">

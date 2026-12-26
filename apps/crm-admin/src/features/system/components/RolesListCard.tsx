@@ -1,6 +1,7 @@
 import { Lock, ShieldCheck, Trash } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CardListSkeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -40,9 +41,7 @@ export function RolesListCard({
       </CardHeader>
       <CardContent className="space-y-2">
         {isLoading ? (
-          <div className="py-6 text-center text-xs text-foreground-subtle">
-            Đang tải vai trò...
-          </div>
+          <CardListSkeleton count={4} itemClassName="h-11" />
         ) : (
           roles.map((role) => {
             const locked = LOCKED_CORE_ROLES.has(role);
@@ -51,22 +50,22 @@ export function RolesListCard({
               <div
                 key={role}
                 className={cn(
-                  "flex items-center justify-between rounded-md border px-3 py-2.5 transition-colors",
+                  "flex items-center justify-between rounded-xl px-3.5 py-2.5 transition-all",
                   active
-                    ? "border-primary bg-primary-soft/60 ring-1 ring-primary/30"
-                    : "border-border bg-surface hover:bg-surface-hover",
+                    ? "bg-primary-soft ring-2 ring-primary"
+                    : "bg-surface-subtle hover:bg-surface-hover",
                 )}
               >
                 <button
                   type="button"
                   aria-pressed={active}
                   onClick={() => onSelectRole(role)}
-                  className="flex flex-1 cursor-pointer items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex flex-1 cursor-pointer items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                 >
                   <ShieldCheck
                     className={cn(
                       "h-4 w-4 shrink-0",
-                      active ? "text-primary-ink" : "text-foreground-muted",
+                      active ? "text-primary-ink" : "text-foreground-subtle",
                     )}
                     aria-hidden="true"
                   />

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { PushPin, Tag, Trash } from "@phosphor-icons/react";
+import { PushPin, Trash } from "@phosphor-icons/react";
 import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
@@ -16,29 +16,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  customer360Api,
-  type Customer360Response,
-  type CustomerNoteDto,
-} from "../api";
+import { customer360Api } from "../api";
 
-export interface CustomerNotesTagsCardProps {
+export interface CustomerNotesCardProps {
   userId: string;
-  assignedTags: Customer360Response["tags"];
-  pinnedNotes: CustomerNoteDto[];
-  canManageTags: boolean;
   canManageNotes: boolean;
-  children?: React.ReactNode;
 }
 
-export function CustomerNotesTagsCard({
+export function CustomerNotesCard({
   userId,
-  assignedTags,
-  pinnedNotes,
-  canManageTags,
   canManageNotes,
-  children,
-}: CustomerNotesTagsCardProps) {
+}: CustomerNotesCardProps) {
   const queryClient = useQueryClient();
 
   const [noteContent, setNoteContent] = React.useState("");
@@ -54,12 +42,6 @@ export function CustomerNotesTagsCard({
     enabled: Boolean(userId),
   });
 
-  const allTagsQuery = useQuery({
-    queryKey: ["crm", "customer-tags"],
-    queryFn: () => customer360Api.listTags(),
-    enabled: Boolean(userId),
-  });
-
   const createNoteMutation = useMutation({
     mutationFn: () =>
       customer360Api.createNote(userId, {
@@ -68,7 +50,7 @@ export function CustomerNotesTagsCard({
         isPinned: notePinned,
       }),
     onSuccess: () => {
-      toast("Đã lưu ghi chú khách hàng");
+      toast("Đã lưu ghi chú khách hàng", "success");
       setNoteContent("");
       setNotePinned(false);
       void queryClient.invalidateQueries({
@@ -98,7 +80,7 @@ export function CustomerNotesTagsCard({
   const deleteNoteMutation = useMutation({
     mutationFn: (noteId: number) => customer360Api.deleteNote(userId, noteId),
     onSuccess: () => {
-      toast("Đã xóa ghi chú");
+      toast("Đã xóa ghi chú", "success");
       setDeleteConfirmNoteId(null);
       void queryClient.invalidateQueries({
         queryKey: ["crm", "customer-notes", userId],
@@ -109,92 +91,13 @@ export function CustomerNotesTagsCard({
     },
   });
 
-  const assignTagsMutation = useMutation({
-    mutationFn: (tagIds: number[]) => customer360Api.assignTags(userId, tagIds),
-    onSuccess: () => {
-      toast("Đã cập nhật nhãn khách hàng");
-      void queryClient.invalidateQueries({
-        queryKey: ["crm", "customer-360", userId],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["crm", "customer-tags"] });
-    },
-    onError: (err) =>
-      toast(err instanceof Error ? err.message : "Lỗi cập nhật nhãn", "error"),
-  });
-
-  const assignedTagIds = new Set(assignedTags.map((t) => t.tagId));
-
   return (
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Tag className="h-4 w-4 text-primary" aria-hidden="true" />
-            Nhãn khách hàng
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {(allTagsQuery.data ?? []).length === 0 ? (
-            <div className="text-xs text-foreground-subtle">
-              Chưa có nhãn khách hàng nào.
-            </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {(allTagsQuery.data ?? []).map((tag) => {
-                const id = tag.id ?? tag.tagId ?? 0;
-                const active = assignedTagIds.has(id);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={active}
-                    disabled={!canManageTags || assignTagsMutation.isPending}
-                    onClick={() => {
-                      if (!canManageTags) return;
-                      const next = new Set(assignedTagIds);
-                      if (active) next.delete(id);
-                      else next.add(id);
-                      assignTagsMutation.mutate(Array.from(next));
-                    }}
-                    className={`rounded-pill border px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50 ${
-                      active
-                        ? "border-primary bg-primary-soft text-primary-ink"
-                        : "border-border bg-surface text-foreground-muted hover:bg-surface-hover"
-                    }`}
-                  >
-                    {tag.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {children}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Ghi chú CSKH</CardTitle>
+          <CardTitle>Ghi chú CSKH ({(notesQuery.data ?? []).length})</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {pinnedNotes.length > 0 && (
-            <div className="space-y-1.5 rounded-lg border border-warning-border bg-warning-bg p-3 text-xs">
-              <div className="font-semibold text-warning">Ghi chú đã ghim</div>
-              {pinnedNotes.map((n) => (
-                <div
-                  key={n.id}
-                  className="whitespace-pre-wrap break-words text-foreground"
-                >
-                  • {n.content}{" "}
-                  <span className="text-foreground-subtle">
-                    ({n.authorName})
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
           {canManageNotes && (
             <form
               onSubmit={(e) => {
@@ -204,54 +107,56 @@ export function CustomerNotesTagsCard({
               }}
               className="space-y-2.5"
             >
-              <div className="flex items-center gap-2">
-                <Select value={noteCategory} onValueChange={setNoteCategory}>
-                  <SelectTrigger className="h-8 w-[140px] text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="General">General</SelectItem>
-                    <SelectItem value="Care">CSKH</SelectItem>
-                    <SelectItem value="Warning">Cảnh báo</SelectItem>
-                    <SelectItem value="VIP">VIP</SelectItem>
-                  </SelectContent>
-                </Select>
-                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-foreground-muted">
-                  <Checkbox
-                    checked={notePinned}
-                    onCheckedChange={setNotePinned}
-                  />
-                  Ghim
-                </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Select value={noteCategory} onValueChange={setNoteCategory}>
+                    <SelectTrigger className="h-8 w-[140px] text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="General">General</SelectItem>
+                      <SelectItem value="Care">CSKH</SelectItem>
+                      <SelectItem value="Warning">Cảnh báo</SelectItem>
+                      <SelectItem value="VIP">VIP</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-foreground-muted">
+                    <Checkbox
+                      checked={notePinned}
+                      onCheckedChange={setNotePinned}
+                    />
+                    Ghim lên hồ sơ
+                  </label>
+                </div>
+                <Button
+                  type="submit"
+                  variant="cta"
+                  size="sm"
+                  disabled={!noteContent.trim() || createNoteMutation.isPending}
+                >
+                  {createNoteMutation.isPending ? "Đang lưu..." : "Lưu ghi chú"}
+                </Button>
               </div>
               <Textarea
+                rows={2}
                 value={noteContent}
                 onChange={(e) => setNoteContent(e.target.value)}
                 placeholder="Nhập ghi chú chăm sóc khách hàng..."
               />
-              <Button
-                type="submit"
-                variant="cta"
-                size="sm"
-                className="w-full"
-                disabled={!noteContent.trim() || createNoteMutation.isPending}
-              >
-                {createNoteMutation.isPending ? "Đang lưu..." : "Lưu ghi chú"}
-              </Button>
             </form>
           )}
 
           <div className="space-y-2">
             {(notesQuery.data ?? []).length === 0 ? (
-              <div className="py-3 text-center text-xs text-foreground-subtle">
+              <div className="rounded-xl bg-surface-subtle/60 py-6 text-center text-xs text-foreground-subtle">
                 Chưa có ghi chú chăm sóc nào.
               </div>
             ) : (
-              <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+              <div className="space-y-2">
                 {(notesQuery.data ?? []).map((note) => (
                   <div
                     key={note.id}
-                    className="space-y-1.5 rounded-lg border border-border p-3 text-xs"
+                    className="space-y-1.5 rounded-xl bg-surface-subtle p-3.5 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-1.5">
@@ -260,6 +165,9 @@ export function CustomerNotesTagsCard({
                         </Badge>
                         <span className="truncate font-medium">
                           {note.authorName}
+                        </span>
+                        <span className="font-mono text-[11px] text-foreground-subtle">
+                          · {formatDateTime(note.createdAt)}
                         </span>
                       </div>
                       {canManageNotes && (
@@ -298,9 +206,6 @@ export function CustomerNotesTagsCard({
                     <p className="whitespace-pre-wrap break-words text-foreground">
                       {note.content}
                     </p>
-                    <div className="font-mono text-[11px] text-foreground-subtle">
-                      {formatDateTime(note.createdAt)}
-                    </div>
                   </div>
                 ))}
               </div>

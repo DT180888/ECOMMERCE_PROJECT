@@ -24,16 +24,15 @@ export function CreateRoleDialog({
     mutationFn: () => securityApi.createRole(newRoleName.trim()),
     onSuccess: () => {
       const created = newRoleName.trim();
-      toast(`Đã tạo vai trò ${created}`);
+      toast.success(`Đã tạo vai trò ${created}`);
       onCreated(created);
       setNewRoleName("");
       onOpenChange(false);
       void queryClient.invalidateQueries({ queryKey: ["security", "roles"] });
     },
     onError: (err) =>
-      toast(
+      toast.error(
         err instanceof Error ? err.message : "Tạo vai trò thất bại",
-        "error",
       ),
   });
 
@@ -51,7 +50,7 @@ export function CreateRoleDialog({
           <div>
             <label
               htmlFor="new-role-name"
-              className="mb-1 block text-xs font-medium"
+              className="mb-1 block text-xs font-medium text-foreground-muted"
             >
               Tên vai trò (VD: Staff, CSKH, Warehouse)
             </label>
@@ -64,7 +63,11 @@ export function CreateRoleDialog({
             />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Hủy
             </Button>
             <Button

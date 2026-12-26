@@ -1,6 +1,15 @@
 import { http } from "@/lib/http";
 import type { TimeInterval } from "@/lib/date-range";
 
+export interface OrderStatusPipelineDto {
+  awaitingPayment: number;
+  pending: number;
+  processing: number;
+  shipped: number;
+  completed: number;
+  cancelled: number;
+}
+
 export interface AdminKpisDto {
   totalOrders: number;
   ordersGrowthPercent: number;
@@ -12,6 +21,14 @@ export interface AdminKpisDto {
   customersGrowthPercent: number;
   pendingPaymentsCount: number;
   totalProducts: number;
+  pendingOrdersCount?: number;
+  openTicketsCount?: number;
+  pendingRmaCount?: number;
+  pendingReviewsCount?: number;
+  abandonedCartsCount?: number;
+  abandonedCartsValueMinor?: number;
+  atRiskCustomersCount?: number;
+  orderPipeline?: OrderStatusPipelineDto | null;
 }
 
 export interface RevenuePointDto {
@@ -97,6 +114,33 @@ export const statsApi = {
   getLowStockAlerts: async (limit = 6): Promise<LowStockDto[]> => {
     const res = await http.get<LowStockDto[]>("/api/v1/admin/stats/low-stock-alerts", {
       params: { limit },
+    });
+    return res.data;
+  },
+
+  getExpiringBatches: async (withinDays = 30): Promise<Array<{
+    batchId: number;
+    skuId: number;
+    skuCode: string;
+    productName: string;
+    batchCode: string;
+    expiryDate: string;
+    daysRemaining: number;
+    quantityOnHand: number;
+    isExpired: boolean;
+  }>> => {
+    const res = await http.get<Array<{
+      batchId: number;
+      skuId: number;
+      skuCode: string;
+      productName: string;
+      batchCode: string;
+      expiryDate: string;
+      daysRemaining: number;
+      quantityOnHand: number;
+      isExpired: boolean;
+    }>>("/api/v1/admin/inventory/expiring-batches", {
+      params: { withinDays },
     });
     return res.data;
   },

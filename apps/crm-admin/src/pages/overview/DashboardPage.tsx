@@ -14,10 +14,26 @@ import {
 import {
   ArrowClockwise,
   ArrowRight,
+  ChartBar,
+  Coins,
+  CurrencyDollar,
+  ShoppingBag,
+  Users,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { formatCurrency, formatDateTime, formatNumber } from "@/lib/format";
-import { statsApi } from "@/features/overview";
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  formatNumber,
+} from "@/lib/format";
+import {
+  growthBadge,
+  OperationsActionBar,
+  OrderPipelineCard,
+  statsApi,
+  useUrlDateRange,
+} from "@/features/overview";
 import { ORDER_STATUS_META } from "@/features/orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +48,12 @@ import { DateRangeBar } from "@/components/ui/date-range-bar";
 import { KpiCard } from "@/components/ui/kpi-card";
 import { PageHeader } from "@/components/ui/page-header";
 import {
+  CardListSkeleton,
+  KpiGridSkeleton,
+  Skeleton,
+  TableSkeletonRows,
+} from "@/components/ui/skeleton";
+import {
   Table,
   TableBody,
   TableCell,
@@ -39,7 +61,30 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { growthBadge, useUrlDateRange } from "@/features/overview";
+
+const INTERVAL_LABELS: Record<string, string> = {
+  auto: "Tự động",
+  day: "Theo ngày",
+  week: "Theo tuần",
+  month: "Theo tháng",
+};
+
+function formatCompactVndAxis(value: number): string {
+  if (value === 0) return "0";
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000_000) {
+    const num = value / 1_000_000_000;
+    return `${Number.isInteger(num) ? num : num.toFixed(1)} Tỷ`;
+  }
+  if (abs >= 1_000_000) {
+    const num = value / 1_000_000;
+    return `${Number.isInteger(num) ? num : num.toFixed(1)} Tr`;
+  }
+  if (abs >= 1_000) {
+    return `${Math.round(value / 1_000)}K`;
+  }
+  return `${Math.round(value)}đ`;
+}
 
 export function DashboardPage() {
   const [range, setRange] = useUrlDateRange("30d");
@@ -51,7 +96,8 @@ export function DashboardPage() {
 
   const chartQuery = useQuery({
     queryKey: ["stats", "revenue-chart", range.from, range.to, range.interval],
-    queryFn: () => statsApi.getRevenueChart(range.from, range.to, range.interval),
+    queryFn: () =>
+      statsApi.getRevenueChart(range.from, range.to, range.interval),
   });
 
   const topSellingQuery = useQuery({
@@ -69,11 +115,22 @@ export function DashboardPage() {
     queryFn: () => statsApi.getLowStockAlerts(6),
   });
 
+  const expiringBatchesQuery = useQuery({
+    queryKey: ["inventory", "expiring-batches", 30],
+    queryFn: () => statsApi.getExpiringBatches(30),
+  });
+
   const hasError = kpisQuery.isError || chartQuery.isError;
   const errorMsg =
     (kpisQuery.error instanceof Error && kpisQuery.error.message) ||
     (chartQuery.error instanceof Error && chartQuery.error.message) ||
-    "Không thể kết nối đến ECommerce_API.";
+    "Không thể tải dữ liệu tổng quan từ máy chủ.";
+  const isAnyFetching =
+    kpisQuery.isFetching ||
+    chartQuery.isFetching ||
+    topSellingQuery.isFetching ||
+    recentOrdersQuery.isFetching ||
+    lowStockQuery.isFetching;
 
   const kpis = kpisQuery.data;
   const revDelta = growthBadge(kpis?.revenueGrowthPercent ?? 0);
@@ -92,15 +149,30 @@ export function DashboardPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Bảng điều khiển vận hành"
-        description={`Dữ liệu trực tiếp từ ECommerce_API (${range.from} → ${range.to}).`}
+        title="Bảng điều khiển"
+        description={`Tổng quan kinh doanh và tác vụ cần xử lý từ ${formatDate(range.from)} đến ${formatDate(range.to)}.`}
         actions={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="md" onClick={refetchAll}>
-              <ArrowClockwise className="h-4 w-4" aria-hidden="true" />
-              Làm mới
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="md"
+              disabled={isAnyFetching}
+              aria-busy={isAnyFetching}
+              onClick={refetchAll}
+            >
+              <ArrowClockwise
+                className={`h-4 w-4 ${isAnyFetching ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              {isAnyFetching ? "Đang tải..." : "Làm mới"}
             </Button>
-            <Button variant="cta" asChild>
+            <Button variant="outline" asChild>
+              <Link to="/overview/reports">
+                <ChartBar className="h-4 w-4" aria-hidden="true" />
+                Báo cáo chuyên sâu
+              </Link>
+            </Button>
+            <Button variant="primary" asChild>
               <Link to="/orders/list">
                 Xem đơn hàng
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -110,12 +182,23 @@ export function DashboardPage() {
         }
       />
 
-      <DateRangeBar value={range} onChange={setRange} />
+      <OperationsActionBar
+        kpis={kpis}
+        lowStockCount={(lowStockQuery.data ?? []).length}
+        isLoading={kpisQuery.isLoading || lowStockQuery.isLoading}
+      />
+
+      <div className="space-y-3 border-t border-border-subtle pt-4">
+        <div className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+          Hiệu quả kinh doanh theo kỳ
+        </div>
+        <DateRangeBar value={range} onChange={setRange} />
+      </div>
 
       {hasError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-sm text-danger"
         >
           <span className="flex items-center gap-2">
             <WarningCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -128,74 +211,99 @@ export function DashboardPage() {
       )}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Doanh thu trong kỳ"
-          value={
-            kpisQuery.isLoading
-              ? "..."
-              : formatCurrency(kpis?.totalRevenueMinor ?? 0)
-          }
-          delta={kpisQuery.isLoading ? undefined : revDelta.label}
-          deltaTone={revDelta.tone}
-          targetLabel="Chờ thanh toán"
-          progressPercent={
-            kpis && kpis.totalOrders > 0
-              ? Math.max(
-                  0,
-                  Math.min(
-                    100,
-                    Math.round(
-                      ((kpis.totalOrders - kpis.pendingPaymentsCount) /
-                        kpis.totalOrders) *
-                        100,
-                    ),
-                  ),
-                )
-              : 0
-          }
-        />
-        <KpiCard
-          label="Đơn hàng trong kỳ"
-          value={
-            kpisQuery.isLoading ? "..." : formatNumber(kpis?.totalOrders ?? 0)
-          }
-          delta={kpisQuery.isLoading ? undefined : ordDelta.label}
-          deltaTone={ordDelta.tone}
-          targetLabel={`Chờ thanh toán: ${kpis?.pendingPaymentsCount ?? 0}`}
-          progressPercent={Math.min(100, (kpis?.totalOrders ?? 0) * 5)}
-        />
-        <KpiCard
-          label="Giá trị đơn TB (AOV)"
-          value={
-            kpisQuery.isLoading
-              ? "..."
-              : formatCurrency(kpis?.averageOrderValueMinor ?? 0)
-          }
-          delta={kpisQuery.isLoading ? undefined : aovDelta.label}
-          deltaTone={aovDelta.tone}
-          targetLabel={`Tổng sản phẩm đang bán: ${kpis?.totalProducts ?? 0}`}
-          progressPercent={Math.min(
-            100,
-            Math.round(((kpis?.averageOrderValueMinor ?? 0) / 3000000) * 100),
-          )}
-        />
-        <KpiCard
-          label="Khách mua trong kỳ"
-          value={
-            kpisQuery.isLoading
-              ? "..."
-              : formatNumber(kpis?.totalCustomers ?? 0)
-          }
-          delta={kpisQuery.isLoading ? undefined : cusDelta.label}
-          deltaTone={cusDelta.tone}
-          targetLabel="Cảnh báo sắp hết kho"
-          progressPercent={Math.max(
-            0,
-            100 - (lowStockQuery.data?.length ?? 0) * 10,
-          )}
-        />
-      </div>
+      {kpisQuery.isLoading ? (
+        <KpiGridSkeleton count={4} />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard
+            label="Doanh thu trong kỳ"
+            value={formatCurrency(kpis?.totalRevenueMinor ?? 0)}
+            tone="primary"
+            icon={<CurrencyDollar className="h-5 w-5" aria-hidden="true" />}
+            subValue={
+              <Badge
+                variant={
+                  revDelta.tone === "positive"
+                    ? "success"
+                    : revDelta.tone === "negative"
+                      ? "danger"
+                      : "neutral"
+                }
+              >
+                {revDelta.label}
+              </Badge>
+            }
+          />
+          <KpiCard
+            label="Đơn hàng trong kỳ"
+            value={formatNumber(kpis?.totalOrders ?? 0)}
+            tone="default"
+            icon={<ShoppingBag className="h-5 w-5" aria-hidden="true" />}
+            subValue={
+              <Badge
+                variant={
+                  ordDelta.tone === "positive"
+                    ? "success"
+                    : ordDelta.tone === "negative"
+                      ? "danger"
+                      : "neutral"
+                }
+              >
+                {ordDelta.label}
+              </Badge>
+            }
+          />
+          <KpiCard
+            label="Giá trị đơn TB (AOV)"
+            value={formatCurrency(kpis?.averageOrderValueMinor ?? 0)}
+            tone="default"
+            icon={<Coins className="h-5 w-5" aria-hidden="true" />}
+            subValue={
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                <Badge
+                  variant={
+                    aovDelta.tone === "positive"
+                      ? "success"
+                      : aovDelta.tone === "negative"
+                        ? "danger"
+                        : "neutral"
+                  }
+                >
+                  {aovDelta.label}
+                </Badge>
+                {kpis && (
+                  <span>· {formatNumber(kpis.totalProducts)} SP đang bán</span>
+                )}
+              </span>
+            }
+          />
+          <KpiCard
+            label="Khách mua trong kỳ"
+            value={formatNumber(kpis?.totalCustomers ?? 0)}
+            tone="default"
+            icon={<Users className="h-5 w-5" aria-hidden="true" />}
+            subValue={
+              <Badge
+                variant={
+                  cusDelta.tone === "positive"
+                    ? "success"
+                    : cusDelta.tone === "negative"
+                      ? "danger"
+                      : "neutral"
+                }
+              >
+                {cusDelta.label}
+              </Badge>
+            }
+          />
+        </div>
+      )}
+
+      {/* Order Fulfillment Pipeline */}
+      <OrderPipelineCard
+        pipeline={kpis?.orderPipeline}
+        isLoading={kpisQuery.isLoading}
+      />
 
       {/* Main Analytics Row */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -204,7 +312,8 @@ export function DashboardPage() {
             <div>
               <CardTitle>Xu hướng doanh thu theo thời gian</CardTitle>
               <CardDescription>
-                Mốc {range.from} → {range.to} · Nhóm theo {range.interval}
+                Mốc {formatDate(range.from)} → {formatDate(range.to)} ·{" "}
+                {INTERVAL_LABELS[range.interval] ?? range.interval}
               </CardDescription>
             </div>
             <Badge variant="primary" dot>
@@ -212,48 +321,62 @@ export function DashboardPage() {
             </Badge>
           </CardHeader>
           <CardContent>
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={chartQuery.data ?? []}
-                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="var(--color-border)"
-                  />
-                  <XAxis
-                    dataKey="date"
-                    stroke="var(--color-fg-subtle)"
-                    fontSize={12}
-                  />
-                  <YAxis
-                    stroke="var(--color-fg-subtle)"
-                    fontSize={12}
-                    tickFormatter={(v: number) => `${Math.round(v / 1000000)}M`}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--color-surface)",
-                      borderColor: "var(--color-border)",
-                      color: "var(--color-fg)",
-                      borderRadius: "8px",
-                    }}
-                    formatter={(value: number) => [
-                      formatCurrency(value),
-                      "Doanh thu",
-                    ]}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="revenueMinor"
-                    stroke="var(--color-primary)"
-                    strokeWidth={2}
-                    fill="var(--color-primary-soft)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+            {chartQuery.isLoading ? (
+              <Skeleton className="h-72 w-full rounded-xl" />
+            ) : (chartQuery.data ?? []).length === 0 ? (
+              <div className="flex h-72 items-center justify-center rounded-xl bg-surface-subtle/60 text-xs text-foreground-subtle">
+                Không có dữ liệu doanh thu trong khoảng thời gian đã chọn.
+              </div>
+            ) : (
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={chartQuery.data ?? []}
+                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="var(--color-border-subtle)"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="date"
+                      stroke="var(--color-fg-subtle)"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <YAxis
+                      stroke="var(--color-fg-subtle)"
+                      fontSize={12}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={formatCompactVndAxis}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "var(--color-surface)",
+                        border: "none",
+                        boxShadow: "var(--shadow-popover)",
+                        color: "var(--color-fg)",
+                        borderRadius: "12px",
+                      }}
+                      formatter={(value: number) => [
+                        formatCurrency(value),
+                        "Doanh thu",
+                      ]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="revenueMinor"
+                      stroke="var(--color-primary)"
+                      strokeWidth={2}
+                      fill="var(--color-primary-soft)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -267,72 +390,99 @@ export function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="h-44 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={topSellingQuery.data ?? []}
-                  layout="vertical"
-                  margin={{ left: 8, right: 12 }}
+            {topSellingQuery.isLoading ? (
+              <Skeleton className="h-56 w-full rounded-xl" />
+            ) : topSellingQuery.isError ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center gap-2 rounded-xl bg-danger-bg px-3 py-8 text-center text-xs text-danger"
+              >
+                <span>Không thể tải danh sách sản phẩm bán chạy.</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void topSellingQuery.refetch()}
                 >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    stroke="var(--color-border)"
-                  />
-                  <XAxis
-                    type="number"
-                    stroke="var(--color-fg-subtle)"
-                    fontSize={11}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="productName"
-                    stroke="var(--color-fg-muted)"
-                    fontSize={11}
-                    width={96}
-                    tickFormatter={(v: string) =>
-                      v.length > 14 ? `${v.slice(0, 14)}…` : v
-                    }
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--color-surface)",
-                      borderColor: "var(--color-border)",
-                      color: "var(--color-fg)",
-                      borderRadius: "8px",
-                    }}
-                    formatter={(value: number) => [formatNumber(value), "Đã bán"]}
-                  />
-                  <Bar
-                    dataKey="totalQuantitySold"
-                    fill="var(--color-cta)"
-                    radius={[0, 6, 6, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="space-y-2 border-t border-border-subtle pt-3 text-xs">
-              {(topSellingQuery.data ?? []).length === 0 ? (
-                <div className="text-foreground-subtle">
-                  Chưa có dữ liệu bán hàng trong kỳ.
+                  Thử lại
+                </Button>
+              </div>
+            ) : (topSellingQuery.data ?? []).length === 0 ? (
+              <div className="rounded-xl bg-surface-subtle/60 py-10 text-center text-xs text-foreground-subtle">
+                Chưa có dữ liệu bán hàng trong kỳ.
+              </div>
+            ) : (
+              <>
+                <div className="h-44 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={topSellingQuery.data ?? []}
+                      layout="vertical"
+                      margin={{ left: 8, right: 12 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="var(--color-border-subtle)"
+                        horizontal={false}
+                      />
+                      <XAxis
+                        type="number"
+                        stroke="var(--color-fg-subtle)"
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="productName"
+                        stroke="var(--color-fg-muted)"
+                        fontSize={11}
+                        width={96}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(v: string) =>
+                          v.length > 14 ? `${v.slice(0, 14)}…` : v
+                        }
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--color-surface)",
+                          border: "none",
+                          boxShadow: "var(--shadow-popover)",
+                          color: "var(--color-fg)",
+                          borderRadius: "12px",
+                        }}
+                        formatter={(value: number) => [
+                          formatNumber(value),
+                          "Đã bán",
+                        ]}
+                      />
+                      <Bar
+                        dataKey="totalQuantitySold"
+                        fill="var(--color-primary)"
+                        radius={[0, 6, 6, 0]}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
-              ) : (
-                (topSellingQuery.data ?? []).map((item) => (
-                  <div
-                    key={item.skuId}
-                    className="flex items-center justify-between gap-2"
-                  >
-                    <span className="truncate text-foreground-muted">
-                      {item.productName}
-                    </span>
-                    <span className="shrink-0 font-mono font-medium text-foreground tabular-nums">
-                      {item.totalQuantitySold} ·{" "}
-                      {formatCurrency(item.totalRevenueMinor)}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
+
+                <div className="space-y-1.5 rounded-xl bg-surface-subtle p-3 text-xs">
+                  {(topSellingQuery.data ?? []).map((item) => (
+                    <div
+                      key={item.skuId}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate text-foreground-muted">
+                        {item.productName}
+                      </span>
+                      <span className="shrink-0 font-mono font-medium text-foreground tabular-nums">
+                        {item.totalQuantitySold} ·{" "}
+                        {formatCurrency(item.totalRevenueMinor)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -351,12 +501,29 @@ export function DashboardPage() {
               <Link to="/orders/list">Quản lý tất cả</Link>
             </Button>
           </CardHeader>
-          <CardContent className="p-4 pt-0">
-            {/* Mobile (<640px): Card list */}
-            <div className="space-y-2.5 sm:hidden">
-              {(recentOrdersQuery.data ?? []).length === 0 ? (
+          <CardContent className="p-0">
+            {recentOrdersQuery.isError ? (
+              <div
+                role="alert"
+                className="m-4 flex items-center justify-between gap-3 rounded-xl bg-danger-bg px-4 py-3 text-xs text-danger"
+              >
+                <span>Không thể tải danh sách đơn hàng gần đây.</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void recentOrdersQuery.refetch()}
+                >
+                  Thử lại
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2.5 p-4 pt-1 sm:hidden">
+              {recentOrdersQuery.isLoading ? (
+                <CardListSkeleton count={4} itemClassName="h-20" />
+              ) : (recentOrdersQuery.data ?? []).length === 0 ? (
                 <div className="py-8 text-center text-sm text-foreground-subtle">
-                  {recentOrdersQuery.isLoading ? "Đang tải..." : "Chưa có đơn hàng."}
+                  Chưa có đơn hàng.
                 </div>
               ) : (
                 (recentOrdersQuery.data ?? []).map((order) => {
@@ -368,7 +535,7 @@ export function DashboardPage() {
                     <Link
                       key={order.orderId}
                       to={`/orders/list/${order.orderId}`}
-                      className="block rounded-md border border-border bg-surface p-3 transition-colors hover:bg-surface-hover/50"
+                      className="block rounded-xl bg-surface-subtle p-3.5 transition-colors hover:bg-surface-hover"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -397,9 +564,8 @@ export function DashboardPage() {
               )}
             </div>
 
-            {/* Tablet & Desktop (>=640px): Table */}
-            <div className="hidden sm:block">
-              <Table className="rounded-none border-0">
+            <div className="hidden px-5 pb-5 pt-2 sm:block">
+              <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-surface-subtle">
                     <TableHead>Mã đơn</TableHead>
@@ -410,15 +576,15 @@ export function DashboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {(recentOrdersQuery.data ?? []).length === 0 ? (
+                  {recentOrdersQuery.isLoading ? (
+                    <TableSkeletonRows cols={5} rows={5} />
+                  ) : (recentOrdersQuery.data ?? []).length === 0 ? (
                     <TableRow className="hover:bg-surface">
                       <TableCell
                         colSpan={5}
                         className="h-24 text-center text-foreground-subtle"
                       >
-                        {recentOrdersQuery.isLoading
-                          ? "Đang tải..."
-                          : "Chưa có đơn hàng."}
+                        Chưa có đơn hàng.
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -458,6 +624,8 @@ export function DashboardPage() {
                 </TableBody>
               </Table>
             </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -471,24 +639,45 @@ export function DashboardPage() {
             </div>
             <Badge
               variant={
-                (lowStockQuery.data?.length ?? 0) > 0 ? "warning" : "success"
+                lowStockQuery.isError
+                  ? "danger"
+                  : (lowStockQuery.data?.length ?? 0) > 0
+                    ? "warning"
+                    : "success"
               }
             >
-              {lowStockQuery.data?.length ?? 0} SKU
+              {lowStockQuery.isError
+                ? "Lỗi tải"
+                : `${lowStockQuery.data?.length ?? 0} SKU`}
             </Badge>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            {(lowStockQuery.data ?? []).length === 0 ? (
-              <div className="py-8 text-center text-xs text-foreground-subtle">
-                {lowStockQuery.isLoading
-                  ? "Đang kiểm tra kho..."
-                  : "Tồn kho đều đạt ngưỡng an toàn."}
+            {lowStockQuery.isLoading ? (
+              <CardListSkeleton count={4} itemClassName="h-14" />
+            ) : lowStockQuery.isError ? (
+              <div
+                role="alert"
+                className="flex flex-col items-center justify-center gap-2 rounded-xl bg-danger-bg px-3 py-8 text-center text-xs text-danger"
+              >
+                <span>Không thể kiểm tra tồn kho từ máy chủ.</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void lowStockQuery.refetch()}
+                >
+                  Thử lại
+                </Button>
+              </div>
+            ) : (lowStockQuery.data ?? []).length === 0 ? (
+              <div className="rounded-xl bg-surface-subtle/60 py-8 text-center text-xs text-foreground-subtle">
+                Tồn kho đều đạt ngưỡng an toàn.
               </div>
             ) : (
               (lowStockQuery.data ?? []).map((sku) => (
-                <div
+                <Link
                   key={sku.skuId}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-surface-subtle px-3 py-2 text-xs"
+                  to={`/catalog/products/${sku.productId}`}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-surface-subtle px-3.5 py-2.5 text-xs transition-colors hover:bg-surface-hover"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium text-foreground">
@@ -506,12 +695,58 @@ export function DashboardPage() {
                       Ngưỡng {sku.reorderPoint}
                     </div>
                   </div>
-                </div>
+                </Link>
               ))
             )}
           </CardContent>
         </Card>
       </div>
+
+      {/* Expiring Batches Alert (FMCG / Convenience Store) */}
+      {(expiringBatchesQuery.data?.length ?? 0) > 0 && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>Cảnh báo hàng cận date</CardTitle>
+              <CardDescription>
+                Các lô hàng sắp hết hạn trong 30 ngày tới (FEFO)
+              </CardDescription>
+            </div>
+            <Badge variant="warning">
+              {expiringBatchesQuery.data?.length ?? 0} Lô hàng
+            </Badge>
+          </CardHeader>
+          <CardContent className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {(expiringBatchesQuery.data ?? []).slice(0, 6).map((b) => (
+              <div
+                key={b.batchId}
+                className="flex items-center justify-between gap-3 rounded-xl bg-surface-subtle px-3.5 py-2.5 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-foreground">
+                    {b.productName}
+                  </div>
+                  <div className="text-[11px] text-foreground-subtle">
+                    Lô {b.batchCode} • {b.skuCode}
+                  </div>
+                </div>
+                <div className="shrink-0 text-right">
+                  <div
+                    className={`font-semibold tabular-nums ${
+                      b.isExpired ? "text-danger" : "text-warning"
+                    }`}
+                  >
+                    {b.isExpired ? "Đã hết hạn" : `Còn ${b.daysRemaining} ngày`}
+                  </div>
+                  <div className="text-[11px] text-foreground-subtle">
+                    SL: {b.quantityOnHand}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

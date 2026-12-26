@@ -1,188 +1,221 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { MagnifyingGlass, UserGear } from "@phosphor-icons/react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { UserGear } from "@phosphor-icons/react";
 import { usersApi, type AdminUserDto } from "@/features/customers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { DataView } from "@/components/ui/data-view";
 
 export interface AssignUserRolesCardProps {
   onSelectUser: (user: AdminUserDto) => void;
+  roles?: string[];
 }
 
 export function AssignUserRolesCard({
   onSelectUser,
+  roles,
 }: AssignUserRolesCardProps) {
-  const [userSearch, setUserSearch] = React.useState("");
+  const [searchInput, setSearchInput] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(15);
+  const [filterValues, setFilterValues] = React.useState<
+    Record<string, string | undefined>
+  >({});
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const roleFilter = filterValues.role;
 
   const usersQuery = useQuery({
-    queryKey: ["security", "users", userSearch],
+    queryKey: [
+      "security",
+      "users",
+      {
+        page,
+        pageSize,
+        search: debouncedSearch,
+        role: roleFilter,
+      },
+    ],
     queryFn: () =>
       usersApi.list({
-        page: 1,
-        size: 15,
-        search: userSearch.trim() || undefined,
+        page,
+        size: pageSize,
+        search: debouncedSearch || undefined,
+        role: roleFilter || undefined,
       }),
   });
 
-  const users = usersQuery.data?.items ?? [];
+  const roleOptions = React.useMemo(() => {
+    const list = roles && roles.length > 0 ? roles : ["Admin", "Staff", "Customer"];
+    return list.map((r) => ({ label: r, value: r }));
+  }, [roles]);
+
+  const columns = React.useMemo<ColumnDef<AdminUserDto, unknown>[]>(
+    () => [
+      {
+        accessorKey: "fullName",
+        header: "Tài khoản",
+        cell: ({ row }) => (
+          <span className="font-medium text-foreground">
+            {row.original.fullName || "Chưa đặt tên"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "email",
+        header: "Email",
+        cell: ({ row }) => (
+          <span className="font-mono text-xs text-foreground-subtle">
+            {row.original.email}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "roles",
+        header: "Vai trò hiện tại",
+        meta: {
+          filter: {
+            type: "select",
+            key: "role",
+            options: roleOptions,
+          },
+        },
+        cell: ({ row }) => (
+          <div className="flex flex-wrap gap-1.5">
+            {row.original.roles.length === 0 ? (
+              <Badge variant="neutral">Chưa có role</Badge>
+            ) : (
+              row.original.roles.map((r) => (
+                <Badge
+                  key={r}
+                  variant={r === "Admin" ? "primary" : "neutral"}
+                >
+                  {r}
+                </Badge>
+              ))
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "actions",
+        header: () => <div className="text-right">Thao tác</div>,
+        cell: ({ row }) => (
+          <div className="text-right">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectUser(row.original);
+              }}
+            >
+              <UserGear className="h-4 w-4" aria-hidden="true" />
+              Phân quyền
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [roleOptions, onSelectUser],
+  );
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <CardTitle>Phân quyền theo tài khoản</CardTitle>
-          <CardDescription>
-            Gán vai trò hoặc cấp quyền claim trực tiếp cho từng người dùng
-          </CardDescription>
-        </div>
-        <div className="relative w-full sm:w-72">
-          <MagnifyingGlass
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-foreground-subtle"
-            aria-hidden="true"
-          />
-          <Input
-            value={userSearch}
-            onChange={(e) => setUserSearch(e.target.value)}
-            placeholder="Tìm email, họ tên..."
-            aria-label="Tìm tài khoản phân quyền"
-            className="pl-8"
-          />
-        </div>
-      </CardHeader>
-      <CardContent className="p-2 pt-0">
-        {/* Mobile (<640px): Card list */}
-        <div className="space-y-2.5 p-3 sm:hidden">
-          {users.length === 0 ? (
-            <div className="py-8 text-center text-sm text-foreground-subtle">
-              {usersQuery.isLoading
-                ? "Đang tải danh sách tài khoản..."
-                : "Không tìm thấy tài khoản."}
-            </div>
-          ) : (
-            users.map((u) => (
-              <div
-                key={u.id}
-                className="rounded-md border border-border bg-surface p-3 space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-foreground">
-                      {u.fullName || "Chưa đặt tên"}
-                    </div>
-                    <div className="truncate font-mono text-xs text-foreground-muted">
-                      {u.email}
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0"
-                    onClick={() => onSelectUser(u)}
-                  >
-                    <UserGear className="h-4 w-4" aria-hidden="true" />
-                    Phân quyền
-                  </Button>
+    <DataView.Root<AdminUserDto>
+      maxHeight
+      data={usersQuery.data?.items ?? []}
+      columns={columns}
+      isLoading={usersQuery.isLoading}
+      searchValue={searchInput}
+      onSearchChange={setSearchInput}
+      manualPagination
+      page={page}
+      pageSize={pageSize}
+      total={usersQuery.data?.total ?? 0}
+      onPageChange={setPage}
+      onPageSizeChange={(nextSize) => {
+        setPageSize(nextSize);
+        setPage(1);
+      }}
+      filterValues={filterValues}
+      onFilterChange={(patch) => {
+        setFilterValues((prev) => ({ ...prev, ...patch }));
+        setPage(1);
+      }}
+      onResetFilters={(keys) => {
+        if (!keys || keys.length === 0) {
+          setFilterValues({});
+        } else {
+          setFilterValues((prev) => {
+            const next = { ...prev };
+            for (const k of keys) delete next[k];
+            return next;
+          });
+        }
+        setPage(1);
+      }}
+      viewStorageKey="crm-system-assign-user-roles"
+    >
+      <DataView.Header
+        title="Phân quyền theo tài khoản"
+        description="Gán vai trò hoặc cấp quyền claim trực tiếp cho từng người dùng"
+      />
+      <DataView.Toolbar searchPlaceholder="Tìm email, họ tên..." />
+      <DataView.FilterChips />
+      <DataView.Content<AdminUserDto>
+        emptyMessage="Không tìm thấy tài khoản."
+        onRowClick={onSelectUser}
+        renderCard={(u) => (
+          <div className="flex h-full flex-col justify-between gap-3 rounded-xl bg-surface-subtle p-3.5 transition-colors hover:bg-surface-hover">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold text-foreground">
+                  {u.fullName || "Chưa đặt tên"}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {u.roles.length === 0 ? (
-                    <Badge variant="neutral">Chưa có role</Badge>
-                  ) : (
-                    u.roles.map((r) => (
-                      <Badge
-                        key={r}
-                        variant={r === "Admin" ? "primary" : "neutral"}
-                      >
-                        {r}
-                      </Badge>
-                    ))
-                  )}
+                <div className="truncate font-mono text-xs text-foreground-subtle">
+                  {u.email}
                 </div>
               </div>
-            ))
-          )}
-        </div>
-
-        {/* Tablet & Desktop (>=640px): Table */}
-        <div className="hidden sm:block">
-          <Table className="rounded-none border-0">
-            <TableHeader>
-              <TableRow className="hover:bg-surface-subtle">
-                <TableHead>Tài khoản</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Vai trò hiện tại</TableHead>
-                <TableHead className="text-right">Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.length === 0 ? (
-                <TableRow className="hover:bg-surface">
-                  <TableCell
-                    colSpan={4}
-                    className="h-24 text-center text-foreground-subtle"
-                  >
-                    {usersQuery.isLoading
-                      ? "Đang tải danh sách tài khoản..."
-                      : "Không tìm thấy tài khoản."}
-                  </TableCell>
-                </TableRow>
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectUser(u);
+                }}
+              >
+                <UserGear className="h-4 w-4" aria-hidden="true" />
+                Phân quyền
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {u.roles.length === 0 ? (
+                <Badge variant="neutral">Chưa có role</Badge>
               ) : (
-                users.map((u) => (
-                  <TableRow key={u.id}>
-                    <TableCell className="font-medium text-foreground">
-                      {u.fullName || "Chưa đặt tên"}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-foreground-muted">
-                      {u.email}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1.5">
-                        {u.roles.length === 0 ? (
-                          <Badge variant="neutral">Chưa có role</Badge>
-                        ) : (
-                          u.roles.map((r) => (
-                            <Badge
-                              key={r}
-                              variant={r === "Admin" ? "primary" : "neutral"}
-                            >
-                              {r}
-                            </Badge>
-                          ))
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onSelectUser(u)}
-                      >
-                        <UserGear className="h-4 w-4" aria-hidden="true" />
-                        Phân quyền
-                      </Button>
-                    </TableCell>
-                  </TableRow>
+                u.roles.map((r) => (
+                  <Badge
+                    key={r}
+                    variant={r === "Admin" ? "primary" : "neutral"}
+                  >
+                    {r}
+                  </Badge>
                 ))
               )}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
+            </div>
+          </div>
+        )}
+      />
+      <DataView.Pagination />
+    </DataView.Root>
   );
 }

@@ -1,316 +1,361 @@
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowClockwise, DownloadSimple } from "@phosphor-icons/react";
-import { rfmApi } from "@/features/customers";
-import { formatCurrency } from "@/lib/format";
-import { Button } from "@/components/ui/button";
+import type { ColumnDef } from "@tanstack/react-table";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  ArrowsClockwise,
+  DownloadSimple,
+  Users,
+} from "@phosphor-icons/react";
+import { rfmApi, type RfmSegmentUserDto } from "@/features/customers";
+import { useAuthStore } from "@/features/auth";
+import { PERMISSIONS } from "@/app/navigation";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DataView } from "@/components/ui/data-view";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { KpiGridSkeleton } from "@/components/ui/skeleton";
+import { formatCurrency, formatDate, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/cn";
 
 export function RfmSegmentsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [selectedSegment, setSelectedSegment] =
-    React.useState<string>("Champions");
+  const hasPermission = useAuthStore((s) => s.hasPermission);
+  const canCalculate = hasPermission(PERMISSIONS.Crm.ManageSegments);
+
+  const [selectedKey, setSelectedKey] = React.useState<string>("");
+  const [keyword, setKeyword] = React.useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(20);
+  const [exporting, setExporting] = React.useState(false);
+
+  React.useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedKeyword(keyword);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [keyword]);
 
   const segmentsQuery = useQuery({
     queryKey: ["crm", "rfm-segments"],
     queryFn: () => rfmApi.getSegments(),
   });
 
-  const segmentUsersQuery = useQuery({
-    queryKey: ["crm", "rfm-users", selectedSegment],
+  React.useEffect(() => {
+    if (!selectedKey && segmentsQuery.data && segmentsQuery.data.length > 0) {
+      setSelectedKey(segmentsQuery.data[0].key);
+    }
+  }, [selectedKey, segmentsQuery.data]);
+
+  const usersQuery = useQuery({
+    queryKey: ["crm", "rfm-segment-users", selectedKey, debouncedKeyword, page, pageSize],
     queryFn: () =>
-      rfmApi.getSegmentUsers(selectedSegment, { page: 1, pageSize: 20 }),
-    enabled: Boolean(selectedSegment),
+      rfmApi.getSegmentUsers(selectedKey, {
+        keyword: debouncedKeyword || undefined,
+        page,
+        pageSize,
+      }),
+    enabled: Boolean(selectedKey),
   });
 
-  const calcMutation = useMutation({
+  const calculateMutation = useMutation({
     mutationFn: () => rfmApi.calculateNow(),
     onSuccess: (msg) => {
-      toast(typeof msg === "string" ? msg : "Đã tính lại phân cụm RFM");
-      void queryClient.invalidateQueries({ queryKey: ["crm", "rfm-segments"] });
-      void queryClient.invalidateQueries({ queryKey: ["crm", "rfm-users"] });
+      toast.success(msg || "Đã tính toán lại phân khúc RFM");
+      queryClient.invalidateQueries({ queryKey: ["crm", "rfm-segments"] });
+      queryClient.invalidateQueries({ queryKey: ["crm", "rfm-segment-users"] });
     },
-    onError: (err) =>
-      toast(err instanceof Error ? err.message : "Tính RFM thất bại", "error"),
+    onError: (err: unknown) => {
+      toast.error(
+        err instanceof Error ? err.message : "Không thể tính toán RFM",
+      );
+    },
   });
 
+  const handleExport = async () => {
+    if (!selectedKey) return;
+    setExporting(true);
+    try {
+      await rfmApi.exportCsv(selectedKey);
+      toast.success("Đã xuất tệp CSV phân khúc RFM");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Không thể xuất CSV");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const segments = segmentsQuery.data ?? [];
-  const isRiskKey = (key: string) =>
-    key === "AtRisk" || key === "Lost" || key === "Hibernating" || key === "CantLose";
-  const riskSegments = segments.filter((s) => isRiskKey(s.key));
-  const growthSegments = segments.filter((s) => !isRiskKey(s.key));
-  const activeSeg = segments.find((s) => s.key === selectedSegment);
+  const activeSegment = segments.find((s) => s.key === selectedKey);
+  const users = usersQuery.data?.items ?? [];
+  const totalUsers = usersQuery.data?.total ?? 0;
+
+  const columns = React.useMemo<ColumnDef<RfmSegmentUserDto, unknown>[]>(
+    () => [
+      {
+        accessorKey: "fullName",
+        header: "Khách hàng",
+        cell: ({ row }) => {
+          const u = row.original;
+          return (
+            <div>
+              <Link
+                to={`/customers/list/${u.userId}`}
+                onClick={(e) => e.stopPropagation()}
+                className="font-medium text-foreground hover:text-primary-ink hover:underline"
+              >
+                {u.fullName || "(Chưa cập nhật)"}
+              </Link>
+              <div className="text-xs text-foreground-subtle">
+                {u.email || u.phone || "—"}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "rScore",
+        header: "Điểm RFM",
+        cell: ({ row }) => (
+          <Badge variant="primary" className="font-mono">
+            {row.original.rScore}-{row.original.fScore}-{row.original.mScore}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "recencyDays",
+        header: () => <div className="text-right">Gần nhất (ngày)</div>,
+        cell: ({ row }) => (
+          <div className="text-right tabular-nums">
+            {row.original.recencyDays} ngày
+          </div>
+        ),
+      },
+      {
+        accessorKey: "orderCount",
+        header: () => <div className="text-right">Số đơn</div>,
+        cell: ({ row }) => (
+          <div className="text-right tabular-nums">
+            {formatNumber(row.original.orderCount)}
+          </div>
+        ),
+      },
+      {
+        accessorKey: "totalSpendMinor",
+        header: () => <div className="text-right">Tổng chi tiêu</div>,
+        cell: ({ row }) => (
+          <div className="text-right font-semibold tabular-nums">
+            {formatCurrency(row.original.totalSpendMinor)}
+          </div>
+        ),
+      },
+      {
+        accessorKey: "lastOrderDate",
+        header: "Đơn cuối",
+        cell: ({ row }) => (
+          <span className="text-xs text-foreground-subtle">
+            {formatDate(row.original.lastOrderDate)}
+          </span>
+        ),
+      },
+    ],
+    [],
+  );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
-        title="Phân cụm khách hàng (RFM 8 nhóm)"
-        description="Phân tích Recency · Frequency · Monetary trực tiếp từ ECommerce_BE."
+        title="Phân khúc khách hàng RFM"
+        description="Phân tích Recency (Mới mua) • Frequency (Tần suất) • Monetary (Chi tiêu)"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => void rfmApi.exportCsv(selectedSegment)}
-            >
-              <DownloadSimple className="h-4 w-4" aria-hidden="true" />
-              Xuất CSV ({selectedSegment})
-            </Button>
-            <Button
-              variant="cta"
-              disabled={calcMutation.isPending}
-              onClick={() => calcMutation.mutate()}
-            >
-              <ArrowClockwise className="h-4 w-4" aria-hidden="true" />
-              {calcMutation.isPending ? "Đang tính..." : "Tính lại RFM ngay"}
-            </Button>
+            {selectedKey && (
+              <Button
+                variant="outline"
+                onClick={handleExport}
+                disabled={exporting}
+              >
+                <DownloadSimple className="h-4 w-4" />
+                {exporting ? "Đang xuất..." : "Xuất CSV"}
+              </Button>
+            )}
+            {canCalculate && (
+              <Button
+                variant="primary"
+                onClick={() => calculateMutation.mutate()}
+                disabled={calculateMutation.isPending}
+              >
+                <ArrowsClockwise
+                  className={cn(
+                    "h-4 w-4",
+                    calculateMutation.isPending && "animate-spin",
+                  )}
+                />
+                {calculateMutation.isPending
+                  ? "Đang tính toán..."
+                  : "Tính toán lại RFM"}
+              </Button>
+            )}
           </div>
         }
       />
 
-      {/* Mobile (<640px): Distribution Bar + Grouped Select */}
-      {segments.length > 0 && (
-        <div className="space-y-2 sm:hidden">
-          <div
-            className="flex h-2.5 w-full overflow-hidden rounded-pill bg-surface-subtle"
-            role="group"
-            aria-label="Tỉ trọng các phân khúc RFM"
-          >
-            {segments
-              .filter((seg) => seg.percentage > 0)
-              .map((seg) => {
-                const active = selectedSegment === seg.key;
-                const isRisk = isRiskKey(seg.key);
-                return (
-                  <button
-                    key={seg.key}
-                    type="button"
-                    onClick={() => setSelectedSegment(seg.key)}
-                    title={`${seg.name}: ${Math.round(seg.percentage)}%`}
-                    aria-label={`${seg.name} (${Math.round(seg.percentage)}%)`}
-                    style={{ width: `${seg.percentage}%` }}
-                    className={`h-full transition-opacity cursor-pointer ${
-                      isRisk ? "bg-danger" : "bg-primary"
-                    } ${active ? "opacity-100" : "opacity-35 hover:opacity-70"}`}
-                  />
-                );
-              })}
-          </div>
-
-          <Select value={selectedSegment} onValueChange={setSelectedSegment}>
-            <SelectTrigger aria-label="Chọn phân khúc RFM" className="w-full">
-              <SelectValue placeholder="Chọn phân khúc RFM" />
-            </SelectTrigger>
-            <SelectContent>
-              {growthSegments.length > 0 && (
-                <SelectGroup>
-                  <SelectLabel>Tăng trưởng & Trung thành</SelectLabel>
-                  {growthSegments.map((seg) => (
-                    <SelectItem key={seg.key} value={seg.key}>
-                      {seg.name} · {seg.customerCount} khách ({Math.round(seg.percentage)}%)
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              )}
-              {riskSegments.length > 0 && (
-                <SelectGroup>
-                  <SelectLabel>Cần giữ chân & Rủi ro</SelectLabel>
-                  {riskSegments.map((seg) => (
-                    <SelectItem key={seg.key} value={seg.key}>
-                      {seg.name} · {seg.customerCount} khách ({Math.round(seg.percentage)}%)
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              )}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
-
-      {/* Tablet & Desktop (>=640px): Compact Segment Selector Grid */}
-      <div className="hidden sm:grid sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-[repeat(auto-fit,minmax(175px,1fr))]">
-        {segments.map((seg) => {
-          const active = selectedSegment === seg.key;
-          const isRisk = isRiskKey(seg.key);
-          return (
-            <button
-              key={seg.key}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setSelectedSegment(seg.key)}
-              className={`flex h-full w-full flex-col justify-between rounded-lg border p-3 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
-                active
-                  ? "border-primary bg-primary-soft/35 ring-1 ring-primary"
-                  : "border-border bg-surface hover:bg-surface-hover/50"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-xs font-medium text-foreground-muted">
-                  {seg.name}
-                </span>
-                <span
-                  className={`shrink-0 whitespace-nowrap rounded-pill px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
-                    isRisk
-                      ? "bg-danger-bg text-danger"
-                      : "bg-success-bg text-success"
-                  }`}
-                >
-                  {Math.round(seg.percentage)}%
-                </span>
-              </div>
-              <div className="mt-1.5 font-mono text-lg font-semibold tracking-tight text-foreground tabular-nums">
-                {seg.customerCount} khách
-              </div>
-              <div className="mt-0.5 truncate text-[11px] text-foreground-subtle tabular-nums">
-                TB {formatCurrency(seg.averageSpendMinor)}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>
-              Khách hàng trong cụm {activeSeg?.name ?? selectedSegment}
-            </CardTitle>
-            <CardDescription>
-              {activeSeg
-                ? `${activeSeg.description} · TB ${activeSeg.averageOrders} đơn · ${Math.round(activeSeg.percentage)}% tổng khách`
-                : "Nhấn vào từng khách để mở hồ sơ Customer 360°"}
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="p-2">
-          {/* Mobile (<640px): Card List (no horizontal scroll) */}
-          <div className="space-y-2 sm:hidden">
-            {(segmentUsersQuery.data?.items ?? []).length === 0 ? (
-              <div className="py-8 text-center text-sm text-foreground-subtle">
-                {segmentUsersQuery.isLoading
-                  ? "Đang tải..."
-                  : "Không có khách trong cụm này."}
-              </div>
-            ) : (
-              (segmentUsersQuery.data?.items ?? []).map((u) => (
+      {segmentsQuery.isLoading ? (
+        <KpiGridSkeleton count={4} />
+      ) : (
+        <>
+          <div className="hidden grid-cols-2 gap-3 lg:grid lg:grid-cols-4">
+            {segments.map((seg) => {
+              const active = seg.key === selectedKey;
+              return (
                 <button
-                  key={u.userId}
+                  key={seg.key}
                   type="button"
-                  onClick={() => navigate(`/customers/list/${u.userId}`)}
-                  className="w-full rounded-md border border-border bg-surface p-3 text-left transition-colors hover:bg-surface-hover/50 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  onClick={() => {
+                    setSelectedKey(seg.key);
+                    setPage(1);
+                  }}
+                  className={cn(
+                    "rounded-xl p-4 text-left transition-all",
+                    active
+                      ? "bg-primary-soft ring-2 ring-primary"
+                      : "bg-surface shadow-card hover:bg-surface-hover",
+                  )}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-foreground">
-                        {u.fullName ?? "Khách hàng"}
-                      </div>
-                      <div className="truncate text-xs text-foreground-subtle">
-                        {u.email ?? u.phone ?? u.userId}
-                      </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: seg.colorHex }}
+                      />
+                      <span className="text-sm font-semibold text-foreground">
+                        {seg.name}
+                      </span>
                     </div>
-                    <span className="shrink-0 rounded-pill bg-primary-soft px-2 py-0.5 font-mono text-xs font-semibold text-primary-ink">
-                      {u.rScore}-{u.fScore}-{u.mScore}
-                    </span>
+                    <Badge variant={active ? "primary" : "neutral"}>
+                      {seg.percentage.toFixed(1)}%
+                    </Badge>
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted tabular-nums">
-                    <span>Chưa mua: {u.recencyDays} ngày</span>
-                    <span>·</span>
-                    <span>{u.orderCount} đơn</span>
-                    <span>·</span>
-                    <span className="font-mono font-medium text-foreground">
-                      {formatCurrency(u.totalSpendMinor)}
-                    </span>
+                  <div className="mt-2.5 text-2xl font-bold tabular-nums text-foreground">
+                    {formatNumber(seg.customerCount)}
+                  </div>
+                  <div className="mt-1 line-clamp-1 text-xs text-foreground-subtle">
+                    TB chi tiêu: {formatCurrency(seg.averageSpendMinor)}
                   </div>
                 </button>
-              ))
-            )}
+              );
+            })}
           </div>
 
-          {/* Tablet & Desktop (>=640px): Table */}
-          <div className="hidden sm:block">
-            <Table className="rounded-none border-0">
-            <TableHeader>
-              <TableRow className="hover:bg-surface-subtle">
-                <TableHead>Khách hàng</TableHead>
-                <TableHead>Điểm R-F-M</TableHead>
-                <TableHead>Chưa mua</TableHead>
-                <TableHead>Số đơn</TableHead>
-                <TableHead>Chi tiêu 12T</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(segmentUsersQuery.data?.items ?? []).length === 0 ? (
-                <TableRow className="hover:bg-surface">
-                  <TableCell
-                    colSpan={5}
-                    className="h-24 text-center text-foreground-subtle"
-                  >
-                    {segmentUsersQuery.isLoading
-                      ? "Đang tải..."
-                      : "Không có khách trong cụm này."}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                (segmentUsersQuery.data?.items ?? []).map((u) => (
-                  <TableRow
-                    key={u.userId}
-                    onClick={() => navigate(`/customers/list/${u.userId}`)}
-                    className="cursor-pointer"
-                  >
-                    <TableCell>
-                      <div className="font-medium">
-                        {u.fullName ?? "Khách hàng"}
-                      </div>
-                      <div className="text-xs text-foreground-subtle">
-                        {u.email ?? u.phone ?? u.userId}
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-mono font-semibold text-primary-ink">
-                      {u.rScore} - {u.fScore} - {u.mScore}
-                    </TableCell>
-                    <TableCell className="font-mono tabular-nums">
-                      {u.recencyDays} ngày
-                    </TableCell>
-                    <TableCell className="font-mono tabular-nums">
-                      {u.orderCount}
-                    </TableCell>
-                    <TableCell className="font-mono font-medium tabular-nums">
-                      {formatCurrency(u.totalSpendMinor)}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <div className="space-y-3 lg:hidden">
+            {segments.length > 0 && (
+              <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-subtle">
+                {segments.map((seg) => (
+                  <div
+                    key={seg.key}
+                    style={{
+                      width: `${Math.max(seg.percentage, 2)}%`,
+                      backgroundColor: seg.colorHex,
+                    }}
+                    title={`${seg.name}: ${seg.customerCount}`}
+                  />
+                ))}
+              </div>
+            )}
+            <Select
+              value={selectedKey}
+              onValueChange={(v) => {
+                setSelectedKey(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Chọn phân khúc RFM..." />
+              </SelectTrigger>
+              <SelectContent>
+                {segments.map((seg) => (
+                  <SelectItem key={seg.key} value={seg.key}>
+                    {seg.name} ({formatNumber(seg.customerCount)} •{" "}
+                    {seg.percentage.toFixed(1)}%)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        </CardContent>
-      </Card>
+        </>
+      )}
+
+      {activeSegment && (
+        <DataView.Root<RfmSegmentUserDto>
+          maxHeight
+          data={users}
+          columns={columns}
+          isLoading={usersQuery.isLoading}
+          searchValue={keyword}
+          onSearchChange={setKeyword}
+          manualPagination
+          page={page}
+          pageSize={pageSize}
+          total={totalUsers}
+          onPageChange={setPage}
+          onPageSizeChange={(nextSize) => {
+            setPageSize(nextSize);
+            setPage(1);
+          }}
+        >
+          <DataView.Header
+            title={
+              <span className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-primary-ink" />
+                <span>
+                  {activeSegment.name} ({formatNumber(totalUsers)})
+                </span>
+              </span>
+            }
+            description={`${activeSegment.description} • Trung bình ${activeSegment.averageOrders.toFixed(1)} đơn/khách`}
+          />
+          <DataView.Toolbar searchPlaceholder="Tìm tên, email, SĐT..." />
+          <DataView.Content<RfmSegmentUserDto>
+            emptyMessage="Không có khách hàng nào trong phân khúc này."
+            onRowClick={(u) => navigate(`/customers/list/${u.userId}`)}
+            renderCard={(u) => (
+              <div className="rounded-xl bg-surface-subtle p-3.5 transition-colors hover:bg-surface-hover">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-foreground">
+                      {u.fullName || "(Chưa cập nhật)"}
+                    </div>
+                    <div className="text-xs text-foreground-subtle">
+                      {u.email || u.phone || "—"}
+                    </div>
+                  </div>
+                  <Badge variant="primary" className="font-mono">
+                    {u.rScore}-{u.fScore}-{u.mScore}
+                  </Badge>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between text-xs text-foreground-muted">
+                  <span>{formatNumber(u.orderCount)} đơn</span>
+                  <span className="font-semibold text-foreground">
+                    {formatCurrency(u.totalSpendMinor)}
+                  </span>
+                </div>
+              </div>
+            )}
+          />
+          <DataView.Pagination />
+        </DataView.Root>
+      )}
     </div>
   );
 }

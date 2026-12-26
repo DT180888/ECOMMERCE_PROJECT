@@ -4,6 +4,22 @@ export {
   type CustomerLoyaltyCardProps,
 } from "./components/CustomerLoyaltyCard";
 export {
-  CustomerNotesTagsCard,
-  type CustomerNotesTagsCardProps,
-} from "./components/CustomerNotesTagsCard";
+  CustomerNotesCard,
+  type CustomerNotesCardProps,
+} from "./components/CustomerNotesCard";
+export {
+  CustomerTagsModal,
+  type CustomerTagsModalProps,
+} from "./components/CustomerTagsModal";
+export {
+  CustomerOrdersTab,
+  type CustomerOrdersTabProps,
+} from "./components/CustomerOrdersTab";
+export {
+  CustomerActivitiesTab,
+  type CustomerActivitiesTabProps,
+} from "./components/CustomerActivitiesTab";
+export {
+  EditLoyaltyTierDialog,
+  type EditLoyaltyTierDialogProps,
+} from "./components/EditLoyaltyTierDialog";

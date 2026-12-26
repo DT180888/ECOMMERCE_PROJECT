@@ -51,3 +51,25 @@ export const securityApi = {
     await http.post(`/api/v1/admin/users/${encodeURIComponent(userId)}/roles`, { role });
   },
 };
+
+export interface StoreSettingsDto {
+  storeName: string;
+  supportEmail: string;
+  supportPhone: string;
+  storeAddress: string;
+  freeShippingThresholdMinor: number;
+  pointValueMinor: number;
+  maxRedeemPercent: number;
+}
+
+export const settingsApi = {
+  get: async (): Promise<StoreSettingsDto> => {
+    const res = await http.get<StoreSettingsDto>("/api/v1/admin/settings");
+    return res.data;
+  },
+
+  update: async (payload: StoreSettingsDto): Promise<StoreSettingsDto> => {
+    const res = await http.put<StoreSettingsDto>("/api/v1/admin/settings", payload);
+    return res.data;
+  },
+};

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Key } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CardListSkeleton } from "@/components/ui/skeleton";
 import {
   Card,
   CardContent,
@@ -19,12 +20,14 @@ export interface PermissionsMatrixCardProps {
   selectedRole: string | null;
   allPermissions: string[];
   allPermissionsLoading: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function PermissionsMatrixCard({
   selectedRole,
   allPermissions,
   allPermissionsLoading,
+  onDirtyChange,
 }: PermissionsMatrixCardProps) {
   const queryClient = useQueryClient();
   const [draftRolePerms, setDraftRolePerms] = React.useState<Set<string>>(
@@ -50,13 +53,13 @@ export function PermissionsMatrixCard({
         Array.from(draftRolePerms),
       ),
     onSuccess: () => {
-      toast(`Đã lưu ma trận quyền cho vai trò ${selectedRole}`);
+      toast.success(`Đã lưu ma trận quyền cho vai trò ${selectedRole}`);
       void queryClient.invalidateQueries({
         queryKey: ["security", "role-permissions", selectedRole],
       });
     },
     onError: (err) =>
-      toast(err instanceof Error ? err.message : "Lưu quyền thất bại", "error"),
+      toast.error(err instanceof Error ? err.message : "Lưu quyền thất bại"),
   });
 
   const isCoreRole = selectedRole
@@ -88,6 +91,10 @@ export function PermissionsMatrixCard({
     return !setsEqual(draftRolePerms, new Set(rolePermissionsQuery.data));
   }, [selectedRole, isCoreRole, rolePermissionsQuery.data, draftRolePerms]);
 
+  React.useEffect(() => {
+    onDirtyChange?.(isRolePermsDirty);
+  }, [isRolePermsDirty, onDirtyChange]);
+
   return (
     <Card className="lg:col-span-8">
       <CardHeader>
@@ -99,32 +106,45 @@ export function PermissionsMatrixCard({
           <CardDescription>
             {isCoreRole
               ? "Vai trò lõi hệ thống (Admin / Customer) được bảo vệ, chỉ xem."
-              : "Bật hoặc tắt các permission claim cho vai trò tùy chỉnh."}
+              : "Bật hoặc tắt các quyền thao tác chi tiết cho vai trò tùy chỉnh."}
           </CardDescription>
         </div>
         {selectedRole && !isCoreRole && (
-          <Button
-            variant="cta"
-            size="sm"
-            disabled={!isRolePermsDirty || saveRolePermsMutation.isPending}
-            onClick={() => saveRolePermsMutation.mutate()}
-          >
-            <Key className="h-4 w-4" aria-hidden="true" />
-            {saveRolePermsMutation.isPending
-              ? "Đang lưu..."
-              : "Lưu ma trận quyền"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isRolePermsDirty && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={saveRolePermsMutation.isPending}
+                onClick={() => {
+                  setDraftRolePerms(new Set(rolePermissionsQuery.data ?? []));
+                  toast.info("Đã khôi phục quyền về trạng thái đã lưu");
+                }}
+              >
+                Khôi phục
+              </Button>
+            )}
+            <Button
+              variant="cta"
+              size="sm"
+              disabled={!isRolePermsDirty || saveRolePermsMutation.isPending}
+              onClick={() => saveRolePermsMutation.mutate()}
+            >
+              <Key className="h-4 w-4" aria-hidden="true" />
+              {saveRolePermsMutation.isPending
+                ? "Đang lưu..."
+                : "Lưu ma trận quyền"}
+            </Button>
+          </div>
         )}
       </CardHeader>
       <CardContent>
-        {!selectedRole ||
-        rolePermissionsQuery.isLoading ||
-        allPermissionsLoading ? (
-          <div className="py-10 text-center text-xs text-foreground-subtle">
-            {selectedRole
-              ? "Đang tải danh sách quyền..."
-              : "Chọn một vai trò bên trái."}
+        {!selectedRole ? (
+          <div className="rounded-xl bg-surface-subtle py-10 text-center text-xs text-foreground-subtle">
+            Chọn một vai trò bên trái.
           </div>
+        ) : rolePermissionsQuery.isLoading || allPermissionsLoading ? (
+          <CardListSkeleton count={5} itemClassName="h-14" />
         ) : (
           <PermissionChecklist
             allPermissions={allPermissions}

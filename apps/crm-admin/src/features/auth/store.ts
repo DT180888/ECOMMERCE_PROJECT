@@ -13,6 +13,14 @@ interface AuthState {
   hasPermission: (permission: string) => boolean;
 }
 
+function hasCrmAccess(me: MeResponseDto): boolean {
+  const roles = me.roles ?? [];
+  const permissions = me.permissions ?? [];
+  return (
+    roles.some((r) => r.toLowerCase() !== "customer") || permissions.length > 0
+  );
+}
+
 function mapMeToUser(me: MeResponseDto): AuthUser {
   const email = me.email ?? "admin@crm-admin.vn";
   const baseName = email.split("@")[0] || "Admin";
@@ -24,6 +32,8 @@ function mapMeToUser(me: MeResponseDto): AuthUser {
     permissions: me.permissions ?? [],
   };
 }
+
+let bootstrapPromise: Promise<void> | null = null;
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -43,6 +53,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
       setStoredAccessToken(token);
       const meRes = await http.get<MeResponseDto>("/api/v1/auth/me");
+      if (!hasCrmAccess(meRes.data)) {
+        try {
+          await http.post("/api/v1/auth/logout");
+        } catch {
+          // ignore
+        }
+        throw new Error("Tài khoản không có quyền truy cập CRM Admin.");
+      }
       set({
         user: mapMeToUser(meRes.data),
         initialized: true,
@@ -57,30 +75,63 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   bootstrap: async () => {
     if (get().initialized) return;
-    const token = getStoredAccessToken();
-    if (!token) {
+    if (bootstrapPromise) return bootstrapPromise;
+
+    bootstrapPromise = (async () => {
       try {
-        const refreshRes = await http.post<LoginResponseDto>("/api/v1/auth/refresh");
-        if (refreshRes.data?.access_token) {
-          setStoredAccessToken(refreshRes.data.access_token);
-          const meRes = await http.get<MeResponseDto>("/api/v1/auth/me");
-          set({ user: mapMeToUser(meRes.data), initialized: true });
+        const token = getStoredAccessToken();
+        if (!token) {
+          try {
+            const refreshRes = await http.post<LoginResponseDto>(
+              "/api/v1/auth/refresh",
+            );
+            if (refreshRes.data?.access_token) {
+              setStoredAccessToken(refreshRes.data.access_token);
+              const meRes = await http.get<MeResponseDto>("/api/v1/auth/me");
+              if (!hasCrmAccess(meRes.data)) {
+                try {
+                  await http.post("/api/v1/auth/logout");
+                } catch {
+                  // ignore
+                }
+                setStoredAccessToken(null);
+                set({ user: null, initialized: true });
+                return;
+              }
+              set({ user: mapMeToUser(meRes.data), initialized: true });
+              return;
+            }
+          } catch {
+            // no valid session
+          }
+          setStoredAccessToken(null);
+          set({ user: null, initialized: true });
           return;
         }
-      } catch {
-        // no valid session
-      }
-      set({ user: null, initialized: true });
-      return;
-    }
 
-    try {
-      const meRes = await http.get<MeResponseDto>("/api/v1/auth/me");
-      set({ user: mapMeToUser(meRes.data), initialized: true });
-    } catch {
-      setStoredAccessToken(null);
-      set({ user: null, initialized: true });
-    }
+        try {
+          const meRes = await http.get<MeResponseDto>("/api/v1/auth/me");
+          if (!hasCrmAccess(meRes.data)) {
+            try {
+              await http.post("/api/v1/auth/logout");
+            } catch {
+              // ignore
+            }
+            setStoredAccessToken(null);
+            set({ user: null, initialized: true });
+            return;
+          }
+          set({ user: mapMeToUser(meRes.data), initialized: true });
+        } catch {
+          setStoredAccessToken(null);
+          set({ user: null, initialized: true });
+        }
+      } finally {
+        bootstrapPromise = null;
+      }
+    })();
+
+    return bootstrapPromise;
   },
 
   logout: async () => {

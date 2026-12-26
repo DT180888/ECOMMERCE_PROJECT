@@ -3,6 +3,11 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
+import { normalizeVi } from "@/lib/text";
+import {
+  getPermissionLabel,
+  getPermissionModuleLabel,
+} from "../permission-labels";
 import { groupPermissionsByModule } from "../utils";
 
 export interface PermissionChecklistProps {
@@ -23,20 +28,26 @@ export function PermissionChecklist({
   scrollable = false,
 }: PermissionChecklistProps) {
   const [search, setSearch] = React.useState("");
-  const normalized = search.trim().toLowerCase();
+  const normalized = normalizeVi(search);
 
   const grouped = React.useMemo(() => {
     const groups = groupPermissionsByModule(allPermissions);
     if (!normalized) return groups;
     return groups
-      .map((g) => ({
-        module: g.module,
-        items: g.items.filter(
-          (p) =>
-            p.toLowerCase().includes(normalized) ||
-            g.module.toLowerCase().includes(normalized),
-        ),
-      }))
+      .map((g) => {
+        const modLabel = normalizeVi(getPermissionModuleLabel(g.module));
+        const modKey = normalizeVi(g.module);
+        return {
+          module: g.module,
+          items: g.items.filter(
+            (p) =>
+              normalizeVi(getPermissionLabel(p)).includes(normalized) ||
+              normalizeVi(p).includes(normalized) ||
+              modLabel.includes(normalized) ||
+              modKey.includes(normalized),
+          ),
+        };
+      })
       .filter((g) => g.items.length > 0);
   }, [allPermissions, normalized]);
 
@@ -50,14 +61,14 @@ export function PermissionChecklist({
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Lọc nhanh theo tên module hoặc permission..."
+          placeholder="Lọc nhanh theo tên nhóm hoặc quyền..."
           aria-label="Lọc danh sách quyền"
           className="pl-8 text-xs"
         />
       </div>
 
       {grouped.length === 0 ? (
-        <div className="py-8 text-center text-xs text-foreground-subtle">
+        <div className="rounded-xl bg-surface-subtle py-8 text-center text-xs text-foreground-subtle">
           Không tìm thấy quyền phù hợp với &ldquo;{search}&rdquo;.
         </div>
       ) : (
@@ -77,14 +88,14 @@ export function PermissionChecklist({
             return (
               <div
                 key={group.module}
-                className="rounded-md border border-border bg-surface-subtle p-3"
+                className="rounded-xl bg-surface-subtle p-3.5"
               >
-                <div className="mb-2 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="truncate text-xs font-semibold uppercase tracking-wide text-foreground">
-                      {group.module}
+                <div className="mb-2.5 flex items-center justify-between gap-2 pb-1">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-xs font-semibold text-foreground">
+                      {getPermissionModuleLabel(group.module)}
                     </span>
-                    <span className="rounded-pill bg-surface px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground-muted tabular-nums">
+                    <span className="rounded-full bg-surface px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums text-foreground-muted">
                       {selectedCount}/{group.items.length}
                     </span>
                   </div>
@@ -92,31 +103,39 @@ export function PermissionChecklist({
                     <button
                       type="button"
                       onClick={() => onToggleGroup(group.items, !allSelected)}
-                      className="shrink-0 text-[11px] font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+                      className="shrink-0 cursor-pointer rounded text-[11px] font-medium text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                     >
                       {allSelected ? "Bỏ hết" : "Chọn hết"}
                     </button>
                   )}
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   {group.items.map((perm) => {
-                    const label = perm.split(".").slice(2).join(".") || perm;
+                    const code = perm.split(".").slice(2).join(".") || perm;
                     return (
                       <label
                         key={perm}
                         className={cn(
-                          "flex items-center gap-2 rounded-sm px-2 py-1 text-xs text-foreground",
+                          "flex items-start gap-2 rounded-lg px-2 py-1.5 text-xs text-foreground transition-colors",
                           disabled
                             ? "cursor-not-allowed opacity-70"
                             : "cursor-pointer hover:bg-surface-hover",
                         )}
                       >
                         <Checkbox
+                          className="mt-0.5"
                           disabled={disabled}
                           checked={selected.has(perm)}
                           onCheckedChange={() => onToggle(perm)}
                         />
-                        <span className="font-mono">{label}</span>
+                        <div className="min-w-0 leading-tight">
+                          <div className="font-medium text-foreground">
+                            {getPermissionLabel(perm)}
+                          </div>
+                          <div className="font-mono text-[10px] text-foreground-subtle">
+                            {code}
+                          </div>
+                        </div>
                       </label>
                     );
                   })}

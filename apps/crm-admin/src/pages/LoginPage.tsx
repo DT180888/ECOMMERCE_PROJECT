@@ -1,10 +1,17 @@
 import * as React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { LockKey } from "@phosphor-icons/react";
+import { Eye, EyeSlash, LockKey } from "@phosphor-icons/react";
 import { useAuthStore } from "@/features/auth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { toast } from "@/lib/toast";
 
@@ -14,6 +21,7 @@ export function LoginPage() {
   const { login, isLoading, user } = useAuthStore();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState("");
 
   const from =
@@ -34,7 +42,7 @@ export function LoginPage() {
     setError("");
     try {
       await login(email.trim(), password);
-      toast("Đăng nhập thành công");
+      toast("Đăng nhập thành công", "success");
       navigate(from, { replace: true });
     } catch (err) {
       const message =
@@ -46,31 +54,28 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-canvas px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-4">
       <div className="absolute right-4 top-4">
         <ThemeToggle />
       </div>
-      <Card className="w-full max-w-md">
-        <CardHeader>
+      <Card className="w-full max-w-md shadow-popover">
+        <CardHeader className="pb-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground font-mono text-xs font-bold">
-              CA
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary font-mono text-xs font-bold text-primary-foreground">
+              CC
             </span>
             <div>
-              <CardTitle>crm-admin</CardTitle>
-              <CardDescription>Đăng nhập hệ thống quản trị ECommerce_API</CardDescription>
+              <CardTitle className="text-base">Commerce CRM</CardTitle>
+              <CardDescription>
+                Đăng nhập cổng quản trị vận hành thương mại điện tử
+              </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="mb-1.5 block text-xs font-medium text-foreground"
-              >
-                Email quản trị
-              </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="login-email">Email quản trị</Label>
               <Input
                 id="login-email"
                 type="email"
@@ -81,34 +86,58 @@ export function LoginPage() {
                 disabled={isLoading}
               />
             </div>
-            <div>
-              <label
-                htmlFor="login-password"
-                className="mb-1.5 block text-xs font-medium text-foreground"
-              >
-                Mật khẩu
-              </label>
-              <Input
-                id="login-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                disabled={isLoading}
-              />
+            <div className="space-y-1.5">
+              <Label htmlFor="login-password">Mật khẩu</Label>
+              <div className="relative">
+                <Input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  disabled={isLoading}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  disabled={isLoading}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-foreground-muted transition-colors hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  {showPassword ? (
+                    <EyeSlash className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {error && (
-              <p role="alert" className="rounded-sm border border-danger-border bg-danger-bg px-3 py-2 text-xs font-medium text-danger">
+              <p
+                role="alert"
+                className="rounded-lg bg-danger-bg px-3.5 py-2.5 text-xs font-medium text-danger"
+              >
                 {error}
               </p>
             )}
 
-            <Button type="submit" variant="cta" size="lg" className="w-full" disabled={isLoading}>
+            <Button
+              type="submit"
+              variant="cta"
+              size="lg"
+              className="w-full"
+              disabled={isLoading}
+            >
               <LockKey className="h-4 w-4" aria-hidden="true" />
               {isLoading ? "Đang đăng nhập..." : "Đăng nhập hệ thống"}
             </Button>
+
+            <p className="pt-1 text-center text-xs text-foreground-subtle">
+              Quên mật khẩu? Liên hệ Quản trị viên hệ thống để cấp lại quyền truy cập.
+            </p>
           </form>
         </CardContent>
       </Card>

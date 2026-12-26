@@ -9,6 +9,12 @@ export interface AdminUserDto {
   isLocked: boolean;
   createdAt: string;
   roles: string[];
+  loyaltyTier?: string;
+  tags?: Array<{
+    tagId: number;
+    name: string;
+    colorHex: string;
+  }>;
 }
 
 export interface PagedUsersResponse {
@@ -32,11 +38,19 @@ export const usersApi = {
     createdTo?: string;
     sortBy?: string;
     sortDir?: string;
+    loyaltyTier?: string;
+    tagId?: number;
   }): Promise<PagedUsersResponse> => {
     const res = await http.get<PagedUsersResponse>("/api/v1/admin/users", {
       params,
     });
     return res.data;
+  },
+
+  setLockStatus: async (userId: string, isLocked: boolean): Promise<void> => {
+    await http.patch(`/api/v1/admin/users/${encodeURIComponent(userId)}/lock`, {
+      isLocked,
+    });
   },
 };
 
@@ -197,6 +211,10 @@ export const customer360Api = {
     return res.data;
   },
 
+  deleteTag: async (tagId: number): Promise<void> => {
+    await http.delete(`/api/v1/admin/customers/tags/${tagId}`);
+  },
+
   assignTags: async (userId: string, tagIds: number[]): Promise<void> => {
     await http.put(
       `/api/v1/admin/customers/${encodeURIComponent(userId)}/tags`,
@@ -274,6 +292,23 @@ export const loyaltyApi = {
     const res = await http.post(
       `/api/v1/admin/loyalty/users/${encodeURIComponent(userId)}/adjust-points`,
       payload,
+    );
+    return res.data;
+  },
+
+  updateTiersConfig: async (
+    tiers: LoyaltyTierConfigDto[],
+  ): Promise<LoyaltyTierConfigDto[]> => {
+    const res = await http.put<LoyaltyTierConfigDto[]>(
+      "/api/v1/admin/loyalty/tiers-config",
+      { tiers },
+    );
+    return res.data;
+  },
+
+  recalculateTiers: async (): Promise<{ totalProfiles: number; updatedProfiles: number }> => {
+    const res = await http.post<{ totalProfiles: number; updatedProfiles: number }>(
+      "/api/v1/admin/loyalty/recalculate-tiers",
     );
     return res.data;
   },

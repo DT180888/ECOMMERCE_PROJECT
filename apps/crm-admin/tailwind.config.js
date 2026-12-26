@@ -1,3 +1,12 @@
+function cssVar(name) {
+  return ({ opacityValue }) => {
+    if (opacityValue === undefined) {
+      return `var(${name})`;
+    }
+    return `color-mix(in srgb, var(${name}) calc(${opacityValue} * 100%), transparent)`;
+  };
+}
+
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
@@ -5,71 +14,67 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Fira Sans"', "system-ui", "-apple-system", "sans-serif"],
-        mono: ['"Fira Code"', "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ['"Inter"', "system-ui", "-apple-system", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Cascadia Mono", "Consolas", "monospace"],
       },
       colors: {
-        canvas: "var(--color-bg)",
-        scrim: "var(--color-scrim)",
+        canvas: cssVar("--color-bg"),
+        scrim: cssVar("--color-scrim"),
         surface: {
-          DEFAULT: "var(--color-surface)",
-          subtle: "var(--color-surface-subtle)",
-          hover: "var(--color-surface-hover)",
-          zebra: "var(--color-surface-zebra)",
+          DEFAULT: cssVar("--color-surface"),
+          subtle: cssVar("--color-surface-subtle"),
+          hover: cssVar("--color-surface-hover"),
+          zebra: cssVar("--color-surface-zebra"),
         },
         foreground: {
-          DEFAULT: "var(--color-fg)",
-          muted: "var(--color-fg-muted)",
-          subtle: "var(--color-fg-subtle)",
+          DEFAULT: cssVar("--color-fg"),
+          muted: cssVar("--color-fg-muted"),
+          subtle: cssVar("--color-fg-subtle"),
         },
         border: {
-          DEFAULT: "var(--color-border)",
-          subtle: "var(--color-border-subtle)",
-          strong: "var(--color-border-strong)",
+          DEFAULT: cssVar("--color-border"),
+          subtle: cssVar("--color-border-subtle"),
+          strong: cssVar("--color-border-strong"),
         },
         primary: {
-          DEFAULT: "var(--color-primary)",
-          hover: "var(--color-primary-hover)",
-          foreground: "var(--color-on-primary)",
-          soft: "var(--color-primary-soft)",
-          ink: "var(--color-primary-ink)",
-        },
-        cta: {
-          DEFAULT: "var(--color-cta)",
-          hover: "var(--color-cta-hover)",
-          foreground: "var(--color-on-cta)",
-          soft: "var(--color-cta-soft)",
-          ink: "var(--color-cta-ink)",
+          DEFAULT: cssVar("--color-primary"),
+          hover: cssVar("--color-primary-hover"),
+          foreground: cssVar("--color-on-primary"),
+          soft: cssVar("--color-primary-soft"),
+          ink: cssVar("--color-primary-ink"),
         },
         success: {
-          DEFAULT: "var(--color-success)",
-          bg: "var(--color-success-bg)",
-          border: "var(--color-success-border)",
+          DEFAULT: cssVar("--color-success"),
+          bg: cssVar("--color-success-bg"),
+          border: cssVar("--color-success-border"),
         },
         warning: {
-          DEFAULT: "var(--color-warning)",
-          bg: "var(--color-warning-bg)",
-          border: "var(--color-warning-border)",
+          DEFAULT: cssVar("--color-warning"),
+          bg: cssVar("--color-warning-bg"),
+          border: cssVar("--color-warning-border"),
         },
         danger: {
-          DEFAULT: "var(--color-danger)",
-          bg: "var(--color-danger-bg)",
-          border: "var(--color-danger-border)",
+          DEFAULT: cssVar("--color-danger"),
+          bg: cssVar("--color-danger-bg"),
+          border: cssVar("--color-danger-border"),
         },
         info: {
-          DEFAULT: "var(--color-info)",
-          bg: "var(--color-info-bg)",
-          border: "var(--color-info-border)",
+          DEFAULT: cssVar("--color-info"),
+          bg: cssVar("--color-info-bg"),
+          border: cssVar("--color-info-border"),
         },
-        ring: "var(--color-ring)",
+        ring: cssVar("--color-ring"),
       },
       borderRadius: {
-        sm: "6px",
-        md: "8px",
-        lg: "12px",
+        sm: "4px",
+        md: "6px",
+        lg: "8px",
+        xl: "8px",
+        "2xl": "8px",
         pill: "9999px",
       },
       boxShadow: {
+        card: "var(--shadow-card)",
         popover: "var(--shadow-popover)",
       },
     },
