@@ -33,10 +33,7 @@ function parseValue(val?: string): {
   if (!match) {
     return { dateStr: "", hours: "00", minutes: "00", dateObj: null };
   }
-  const y = Number(match[1]);
-  const m = Number(match[2]) - 1;
-  const d = Number(match[3]);
-  const dateObj = new Date(y, m, d);
+  const dateObj = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   const [hh, mm] = (timePart ?? "00:00").split(":");
   return {
     dateStr: datePart,
@@ -102,7 +99,6 @@ export function DatePicker({
   const year = viewMonth.getFullYear();
   const month = viewMonth.getMonth();
   const firstDayOfMonth = new Date(year, month, 1);
-  // Monday = 0 ... Sunday = 6
   const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayIso = toIsoDate(new Date());
@@ -151,7 +147,7 @@ export function DatePicker({
           disabled={disabled}
           aria-label={ariaLabel}
           className={cn(
-            "flex h-9 sm:h-8 w-full items-center justify-between gap-2 rounded-sm border border-border-strong bg-surface px-2.5 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+            "flex h-9 w-full items-center justify-between gap-2 rounded-lg bg-surface-subtle px-3 text-xs transition-colors cursor-pointer hover:bg-surface-hover focus-visible:outline-none focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50",
             displayText ? "text-foreground" : "text-foreground-subtle",
             className,
           )}
@@ -174,7 +170,7 @@ export function DatePicker({
                 e.stopPropagation();
                 onChange("");
               }}
-              className="rounded p-0.5 text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
+              className="rounded-md p-0.5 text-foreground-subtle hover:bg-surface hover:text-foreground"
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </span>
@@ -185,15 +181,14 @@ export function DatePicker({
         align="start"
         portaled={portaled}
         onClick={(e) => e.stopPropagation()}
-        className="z-[70] w-64 rounded-lg p-3"
+        className="z-[75] w-64 p-3"
       >
-        {/* Month navigation */}
         <div className="mb-2.5 flex items-center justify-between">
           <button
             type="button"
             aria-label="Tháng trước"
             onClick={() => setViewMonth(new Date(year, month - 1, 1))}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted hover:bg-surface-hover hover:text-foreground cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle text-foreground-muted hover:bg-surface-hover hover:text-foreground cursor-pointer"
           >
             <CaretLeft className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -204,13 +199,12 @@ export function DatePicker({
             type="button"
             aria-label="Tháng sau"
             onClick={() => setViewMonth(new Date(year, month + 1, 1))}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-border bg-surface text-foreground-muted hover:bg-surface-hover hover:text-foreground cursor-pointer"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle text-foreground-muted hover:bg-surface-hover hover:text-foreground cursor-pointer"
           >
             <CaretRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Weekday headers */}
         <div className="mb-1 grid grid-cols-7 text-center text-[11px] font-medium text-foreground-subtle">
           {WEEKDAYS.map((w) => (
             <div key={w} className="py-1">
@@ -219,7 +213,6 @@ export function DatePicker({
           ))}
         </div>
 
-        {/* Days grid */}
         <div className="grid grid-cols-7 gap-0.5 text-center">
           {cells.map((cell) => {
             const isSelected = cell.iso === parsed.dateStr;
@@ -233,16 +226,11 @@ export function DatePicker({
                 disabled={cellDisabled}
                 onClick={() => commitDate(cell.iso)}
                 className={cn(
-                  "flex h-8 w-full items-center justify-center rounded-md font-mono text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-35",
+                  "flex h-8 w-full items-center justify-center rounded-lg font-mono text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-35",
                   !cell.inMonth && !isSelected && "text-foreground-subtle/60",
-                  cell.inMonth &&
-                    !isSelected &&
-                    "text-foreground hover:bg-surface-hover",
-                  isToday &&
-                    !isSelected &&
-                    "border border-primary/50 font-semibold text-primary",
-                  isSelected &&
-                    "bg-primary font-semibold text-primary-foreground",
+                  cell.inMonth && !isSelected && "text-foreground hover:bg-surface-subtle",
+                  isToday && !isSelected && "bg-primary-soft font-semibold text-primary-ink",
+                  isSelected && "bg-primary font-semibold text-primary-foreground",
                 )}
               >
                 {cell.day}
@@ -251,9 +239,8 @@ export function DatePicker({
           })}
         </div>
 
-        {/* Optional Time Picker */}
         {showTime && (
-          <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border-subtle pt-2.5 text-xs">
+          <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg bg-surface-subtle/60 px-2.5 py-2 text-xs">
             <span className="inline-flex items-center gap-1 text-foreground-muted">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               Giờ:
@@ -275,14 +262,12 @@ export function DatePicker({
                   }
                 }}
                 onBlur={() => {
-                  const hh = pad2(
-                    Math.min(23, Math.max(0, Number(hourDraft) || 0)),
-                  );
+                  const hh = pad2(Math.min(23, Math.max(0, Number(hourDraft) || 0)));
                   setHourDraft(hh);
                   const baseIso = parsed.dateStr || todayIso;
                   onChange(`${baseIso}T${hh}:${parsed.minutes}`);
                 }}
-                className="h-7 w-11 rounded-sm border border-border-strong bg-surface px-1.5 text-center font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                className="h-7 w-11 rounded-md bg-surface px-1.5 text-center font-mono text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
               />
               <span className="font-mono text-foreground-subtle">:</span>
               <input
@@ -301,21 +286,18 @@ export function DatePicker({
                   }
                 }}
                 onBlur={() => {
-                  const mm = pad2(
-                    Math.min(59, Math.max(0, Number(minuteDraft) || 0)),
-                  );
+                  const mm = pad2(Math.min(59, Math.max(0, Number(minuteDraft) || 0)));
                   setMinuteDraft(mm);
                   const baseIso = parsed.dateStr || todayIso;
                   onChange(`${baseIso}T${parsed.hours}:${mm}`);
                 }}
-                className="h-7 w-11 rounded-sm border border-border-strong bg-surface px-1.5 text-center font-mono text-xs text-foreground focus:border-primary focus:outline-none"
+                className="h-7 w-11 rounded-md bg-surface px-1.5 text-center font-mono text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
               />
             </div>
           </div>
         )}
 
-        {/* Footer actions */}
-        <div className="mt-2.5 flex items-center justify-between border-t border-border-subtle pt-2 text-[11px]">
+        <div className="mt-2.5 flex items-center justify-between pt-1 text-[11px]">
           <button
             type="button"
             disabled={isDateDisabled(todayIso)}
@@ -341,7 +323,7 @@ export function DatePicker({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded bg-primary px-2 py-0.5 font-medium text-primary-foreground cursor-pointer"
+                className="rounded-md bg-primary px-2.5 py-0.5 font-medium text-primary-foreground cursor-pointer"
               >
                 Xong
               </button>

@@ -8,9 +8,6 @@ export interface ActiveFilterChipsProps {
   className?: string;
 }
 
-/**
- * Renders active filter chips with remove triggers and clear-all action
- */
 export function ActiveFilterChips({
   chips,
   onResetFilters,
@@ -21,21 +18,21 @@ export function ActiveFilterChips({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 py-2 text-xs",
+        "flex flex-wrap items-center gap-2 px-4 pb-2.5 text-xs",
         className,
       )}
     >
-      <span className="font-semibold text-foreground-muted">Đang lọc:</span>
+      <span className="font-medium text-foreground-muted">Đang lọc:</span>
       {chips.map((chip) => (
         <span
           key={chip.id}
-          className="inline-flex items-center gap-1 rounded-pill border border-border bg-surface-subtle px-2.5 py-0.5 font-medium text-foreground"
+          className="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2.5 py-1 font-medium text-foreground"
         >
           <span>{chip.label}</span>
           <button
             type="button"
             onClick={chip.onRemove}
-            className="rounded p-0.5 text-foreground-subtle hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="rounded-full p-0.5 text-foreground-subtle hover:bg-surface-hover hover:text-foreground cursor-pointer"
             aria-label={`Xóa điều kiện ${chip.label}`}
           >
             <X className="h-3 w-3" aria-hidden="true" />
@@ -46,7 +43,7 @@ export function ActiveFilterChips({
         <button
           type="button"
           onClick={onResetFilters}
-          className="ml-auto text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+          className="ml-auto text-xs font-medium text-primary hover:underline cursor-pointer"
         >
           Xóa tất cả
         </button>

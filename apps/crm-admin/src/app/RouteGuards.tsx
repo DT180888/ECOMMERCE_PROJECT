@@ -56,7 +56,7 @@ export function RequirePermission({
         <Card className="w-full max-w-md">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-md bg-danger-bg text-danger border border-danger-border">
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-danger-bg text-danger">
                 <ShieldWarning className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
@@ -69,7 +69,7 @@ export function RequirePermission({
           </CardHeader>
           <CardContent className="space-y-4 text-xs text-foreground-muted">
             {permission && (
-              <div className="rounded-sm border border-border bg-surface-subtle px-3 py-2 font-mono">
+              <div className="rounded-xl bg-surface-subtle px-3 py-2 font-mono">
                 Yêu cầu: {permission}
               </div>
             )}

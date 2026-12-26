@@ -3,16 +3,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
   {
     variants: {
       variant: {
-        neutral: "bg-surface-subtle text-foreground-muted border-border",
-        primary: "bg-primary-soft text-primary-ink border-border-strong",
-        success: "bg-success-bg text-success border-success-border",
-        warning: "bg-warning-bg text-warning border-warning-border",
-        danger: "bg-danger-bg text-danger border-danger-border",
-        info: "bg-info-bg text-info border-info-border",
+        neutral: "bg-surface-subtle text-foreground-muted",
+        primary: "bg-primary-soft text-primary-ink",
+        success: "bg-success-bg text-success",
+        warning: "bg-warning-bg text-warning",
+        danger: "bg-danger-bg text-danger",
+        info: "bg-info-bg text-info",
       },
     },
     defaultVariants: {
@@ -21,7 +21,10 @@ const badgeVariants = cva(
   },
 );
 
-const dotColors: Record<NonNullable<VariantProps<typeof badgeVariants>["variant"]>, string> = {
+const dotColors: Record<
+  NonNullable<VariantProps<typeof badgeVariants>["variant"]>,
+  string
+> = {
   neutral: "bg-foreground-subtle",
   primary: "bg-primary",
   success: "bg-success",
@@ -43,13 +46,16 @@ export function Badge({
   children,
   ...props
 }: BadgeProps) {
-  const resolvedVariant = variant ?? "neutral";
+  const resolved = variant ?? "neutral";
   return (
-    <span className={cn(badgeVariants({ variant: resolvedVariant }), className)} {...props}>
+    <span
+      className={cn(badgeVariants({ variant: resolved }), className)}
+      {...props}
+    >
       {dot && (
         <span
           aria-hidden="true"
-          className={cn("h-1.5 w-1.5 rounded-pill shrink-0", dotColors[resolvedVariant])}
+          className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotColors[resolved])}
         />
       )}
       {children}
@@ -57,10 +63,6 @@ export function Badge({
   );
 }
 
-/**
- * Wraps chips naturally across lines and reveals overflow count when capped,
- * avoiding clipped single-row containers.
- */
 export function ChipList({
   items,
   maxVisible = 3,
@@ -88,7 +90,7 @@ export function ChipList({
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="inline-flex items-center rounded-pill border border-border-strong bg-surface px-2 py-0.5 text-xs font-medium text-primary-ink hover:bg-primary-soft cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="inline-flex items-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-primary-ink hover:bg-primary-soft cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           aria-label={`Hiển thị thêm ${hiddenCount} mục`}
         >
           +{hiddenCount}

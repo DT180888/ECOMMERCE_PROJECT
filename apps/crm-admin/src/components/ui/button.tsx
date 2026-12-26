@@ -4,25 +4,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors cursor-pointer select-none disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
   {
     variants: {
       variant: {
         primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-        cta: "bg-cta text-cta-foreground hover:bg-cta-hover",
+        cta: "bg-primary text-primary-foreground hover:bg-primary-hover",
         outline:
-          "bg-surface text-foreground border border-border-strong hover:bg-surface-hover",
+          "border border-border-strong bg-surface text-foreground hover:bg-surface-hover",
+        tonal:
+          "bg-surface-subtle text-foreground hover:bg-surface-hover",
         ghost:
           "bg-transparent text-foreground-muted hover:bg-surface-subtle hover:text-foreground",
         danger:
-          "bg-danger-bg text-danger border border-danger-border hover:border-danger",
+          "bg-danger-bg text-danger hover:opacity-90",
       },
       size: {
-        sm: "h-8 px-2.5 text-xs sm:h-7",
-        md: "h-9 px-3.5 text-sm sm:h-8",
-        lg: "h-11 px-4 text-sm sm:h-9",
-        icon: "h-9 w-9 p-0 sm:h-8 sm:w-8",
-        "icon-sm": "h-8 w-8 p-0 sm:h-7 sm:w-7",
+        sm: "h-8 px-2.5 text-xs",
+        md: "h-9 px-3.5 text-sm",
+        lg: "h-10 px-4 text-sm",
+        icon: "h-9 w-9 p-0",
+        "icon-sm": "h-8 w-8 p-0",
       },
     },
     defaultVariants: {

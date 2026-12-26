@@ -48,6 +48,10 @@ export const PERMISSIONS = {
     View: "Permissions.Reports.View",
     Export: "Permissions.Reports.Export",
   },
+  Settings: {
+    View: "Permissions.Settings.View",
+    Edit: "Permissions.Settings.Edit",
+  },
   Crm: {
     ViewProfile360: "Permissions.Crm.ViewProfile360",
     ManageNotes: "Permissions.Crm.ManageNotes",
@@ -211,6 +215,7 @@ export const NAV_MODULES: NavModule[] = [
       {
         label: "Cấu hình chung",
         to: "/system/settings",
+        permission: PERMISSIONS.Settings.View,
       },
     ],
   },

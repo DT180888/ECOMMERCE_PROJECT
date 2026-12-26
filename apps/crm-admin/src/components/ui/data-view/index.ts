@@ -1,4 +1,34 @@
-export { DataView, DataTable } from "./data-view";
+import {
+  DataViewRoot,
+  DataViewHeader,
+  DataViewToolbarSlot,
+  DataViewFilterChips,
+  DataViewContent,
+  DataViewPaginationSlot,
+} from "./data-view";
+
+export const DataView = {
+  Root: DataViewRoot,
+  Header: DataViewHeader,
+  Toolbar: DataViewToolbarSlot,
+  FilterChips: DataViewFilterChips,
+  Content: DataViewContent,
+  Pagination: DataViewPaginationSlot,
+};
+
+export {
+  DataViewRoot,
+  DataViewHeader,
+  DataViewToolbarSlot,
+  DataViewFilterChips,
+  DataViewContent,
+  DataViewPaginationSlot,
+};
+export type {
+  DataViewHeaderProps,
+  DataViewToolbarSlotProps,
+  DataViewContentProps,
+} from "./data-view";
 export { HeaderColumnFilterPopover } from "./filter-popover";
 export type { HeaderColumnFilterPopoverProps } from "./filter-popover";
 export { ActiveFilterChips } from "./filter-chips";
@@ -16,6 +46,5 @@ export type {
   ColumnFilterMultiSelectConfig,
   ColumnFilterConfig,
   ActiveFilterChip,
-  DataViewProps,
-  DataTableProps,
+  DataViewRootProps,
 } from "./types";

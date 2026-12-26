@@ -94,6 +94,11 @@ const PromotionsPage = React.lazy(() =>
     default: m.PromotionsPage,
   })),
 );
+const PromotionDetailPage = React.lazy(() =>
+  import("@/pages/marketing/PromotionDetailPage").then((m) => ({
+    default: m.PromotionDetailPage,
+  })),
+);
 const HeroSlidesPage = React.lazy(() =>
   import("@/pages/marketing/HeroSlidesPage").then((m) => ({
     default: m.HeroSlidesPage,
@@ -130,8 +135,9 @@ function withSuspense(node: React.ReactNode) {
   return (
     <React.Suspense
       fallback={
-        <div className="py-12 text-center text-sm text-foreground-subtle">
-          Đang tải trang...
+        <div className="space-y-4">
+          <div className="h-8 w-56 animate-pulse rounded-lg bg-surface-subtle" />
+          <div className="h-96 w-full animate-pulse rounded-xl bg-surface" />
         </div>
       }
     >
@@ -293,6 +299,14 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: "marketing/promotions/:promotionId",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Promotions.View}>
+            {withSuspense(<PromotionDetailPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
         path: "marketing/banners",
         element: (
           <RequirePermission permission={PERMISSIONS.Products.View}>
@@ -343,7 +357,11 @@ export const router = createBrowserRouter([
       },
       {
         path: "system/settings",
-        element: withSuspense(<SettingsPage />),
+        element: (
+          <RequirePermission permission={PERMISSIONS.Settings.View}>
+            {withSuspense(<SettingsPage />)}
+          </RequirePermission>
+        ),
       },
     ],
   },

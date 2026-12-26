@@ -24,8 +24,8 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
         }
       }}
       className={cn(
-        "peer inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-border-strong bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-        checked && "border-primary bg-primary text-primary-foreground",
+        "inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] bg-surface-subtle transition-colors cursor-pointer hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50",
+        checked && "bg-primary text-primary-foreground hover:bg-primary-hover",
         className,
       )}
       {...props}

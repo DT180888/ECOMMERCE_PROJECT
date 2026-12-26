@@ -5,617 +5,700 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
+  type Column,
   type RowSelectionState,
   type SortingState,
+  type Table as TanStackTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import {
-  Funnel,
-  List,
-  MagnifyingGlass,
-  SlidersHorizontal,
-  SquaresFour,
-} from "@phosphor-icons/react";
-import { Button } from "../button";
-import { Checkbox } from "../checkbox";
-import { Input } from "../input";
-import { Popover, PopoverContent, PopoverTrigger } from "../popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../select";
+import { WarningCircle } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
-import type { ActiveFilterChip, DataViewMode, DataViewProps } from "./types";
-import { HeaderColumnFilterPopover } from "./filter-popover";
+import { Button } from "../button";
+import { CardView } from "./card-view";
 import { ActiveFilterChips } from "./filter-chips";
 import { DataTablePagination } from "./pagination";
 import { TableView } from "./table-view";
-import { CardView } from "./card-view";
+import {
+  DataViewToolbar,
+  type FilterableColumnItem,
+  type SortableColumnItem,
+} from "./toolbar";
+import type {
+  ActiveFilterChip,
+  CardRenderContext,
+  DataViewMode,
+  DataViewRootProps,
+} from "./types";
 
-/**
- * Reusable semantic DataView supporting TableView & CardView modes,
- * server/client pagination, sorting, search, column visibility, row selection,
- * in-header / toolbar column filters, and active filter chips.
- */
-export function DataView<TData>({
+function buildActiveFilterChips<TData>(
+  columns: Column<TData, unknown>[],
+  filterValues?: Record<string, string | undefined>,
+  onFilterChange?: (patch: Record<string, string | undefined>) => void,
+): ActiveFilterChip[] {
+  if (!filterValues || !onFilterChange) return [];
+  const chips: ActiveFilterChip[] = [];
+
+  for (const col of columns) {
+    const filter = col.columnDef.meta?.filter;
+    if (!filter) continue;
+    const title =
+      typeof col.columnDef.header === "string" ? col.columnDef.header : col.id;
+
+    if (filter.type === "text") {
+      const val = filterValues[filter.key]?.trim();
+      if (val) {
+        chips.push({
+          id: filter.key,
+          label: `${title}: ${val}`,
+          onRemove: () => onFilterChange({ [filter.key]: undefined }),
+        });
+      }
+    } else if (filter.type === "number-range") {
+      const min = filterValues[filter.minKey]?.trim();
+      const max = filterValues[filter.maxKey]?.trim();
+      if (min || max) {
+        chips.push({
+          id: `${filter.minKey}-${filter.maxKey}`,
+          label: `${title}: ${min || "0"} → ${max || "∞"}`,
+          onRemove: () =>
+            onFilterChange({
+              [filter.minKey]: undefined,
+              [filter.maxKey]: undefined,
+            }),
+        });
+      }
+    } else if (filter.type === "date-range") {
+      const from = filterValues[filter.fromKey]?.trim();
+      const to = filterValues[filter.toKey]?.trim();
+      if (from || to) {
+        chips.push({
+          id: `${filter.fromKey}-${filter.toKey}`,
+          label: `${title}: ${from || "..."} → ${to || "..."}`,
+          onRemove: () =>
+            onFilterChange({
+              [filter.fromKey]: undefined,
+              [filter.toKey]: undefined,
+            }),
+        });
+      }
+    } else if (filter.type === "select") {
+      const val = filterValues[filter.key]?.trim();
+      if (val) {
+        const opt = filter.options.find((o) => o.value === val);
+        chips.push({
+          id: filter.key,
+          label: `${title}: ${opt?.label ?? val}`,
+          onRemove: () => onFilterChange({ [filter.key]: undefined }),
+        });
+      }
+    } else if (filter.type === "multi-select") {
+      const val = filterValues[filter.key]?.trim();
+      if (val) {
+        const parts = val.split(",").filter(Boolean);
+        const labels = parts.map(
+          (p) => filter.options.find((o) => o.value === p)?.label ?? p,
+        );
+        chips.push({
+          id: filter.key,
+          label: `${title}: ${labels.join(", ")}`,
+          onRemove: () => onFilterChange({ [filter.key]: undefined }),
+        });
+      }
+    }
+  }
+
+  return chips;
+}
+
+function resolveMaxHeightClass(maxHeight?: boolean | string): string | undefined {
+  if (maxHeight === true) return "sm:max-h-[460px]";
+  if (typeof maxHeight === "string" && maxHeight.trim()) return maxHeight;
+  return undefined;
+}
+
+/* ── Context ─────────────────────────────────────────────── */
+interface DataViewContextValue<TData> {
+  table: TanStackTable<TData>;
+  isLoading: boolean;
+  isFetching: boolean;
+  isError: boolean;
+  errorMessage?: string;
+  onRetry?: () => void;
+  effectiveSearch: string;
+  handleSearchChange: (val: string) => void;
+  effectiveView: DataViewMode;
+  canSwitchView: boolean;
+  handleViewChange: (mode: DataViewMode) => void;
+  setHasCardRenderer: (has: boolean) => void;
+  filterableColumns: FilterableColumnItem[];
+  sortableColumns: SortableColumnItem[];
+  currentSortValue: string;
+  setSorting: React.Dispatch<React.SetStateAction<SortingState>>;
+  filterValues?: Record<string, string | undefined>;
+  onFilterChange?: (patch: Record<string, string | undefined>) => void;
+  onResetFilters?: (keys?: string[]) => void;
+  effectiveChips: ActiveFilterChip[];
+  fillHeight: boolean;
+  maxHeight: boolean | string;
+  totalRows: number;
+  currentPageIndex: number;
+  currentPageSize: number;
+  pageCount: number;
+  canPrev: boolean;
+  canNext: boolean;
+  handlePrev: () => void;
+  handleNext: () => void;
+  handlePageSizeChange: (nextSize: number) => void;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const DataViewContext = React.createContext<DataViewContextValue<any> | null>(
+  null,
+);
+
+function useDataViewContext<TData = unknown>(): DataViewContextValue<TData> {
+  const ctx = React.useContext(DataViewContext);
+  if (!ctx) {
+    throw new Error("DataView sub-components must be used inside <DataView.Root>.");
+  }
+  return ctx as DataViewContextValue<TData>;
+}
+
+/* ── Root ────────────────────────────────────────────────── */
+export function DataViewRoot<TData>({
   data,
   columns,
-  searchPlaceholder = "Tìm kiếm...",
-  emptyMessage = "Không có dữ liệu phù hợp.",
-  toolbarFilters,
-  toolbarActions,
-  onRowClick,
-  initialPageSize = 10,
+  isLoading = false,
+  isFetching = false,
+  isError = false,
+  errorMessage,
+  onRetry,
+  searchValue,
+  onSearchChange,
   manualPagination = false,
   page = 1,
-  pageSize: controlledPageSize = 20,
-  total,
+  pageSize = 20,
+  total = 0,
+  initialPageSize = 10,
   onPageChange,
   onPageSizeChange,
   manualSorting = false,
   sorting: controlledSorting,
-  onSortingChange: controlledOnSortingChange,
-  searchValue,
-  onSearchChange,
-  hideSearch = false,
-  isLoading = false,
+  onSortingChange: onControlledSortingChange,
   enableRowSelection = false,
   rowSelection: controlledRowSelection,
-  onRowSelectionChange: controlledOnRowSelectionChange,
+  onRowSelectionChange: onControlledRowSelectionChange,
   getRowId,
   filterValues,
   onFilterChange,
   onResetFilters,
   activeFilterChips,
-  viewMode: controlledViewMode,
   defaultView = "table",
-  onViewModeChange,
-  renderCard,
-  renderCardSkeleton,
-  cardGridClassName,
-}: DataViewProps<TData>) {
-  const [internalSorting, setInternalSorting] = React.useState<SortingState>([]);
+  viewStorageKey,
+  fillHeight = false,
+  maxHeight = false,
+  className,
+  children,
+}: DataViewRootProps<TData>) {
   const [internalGlobalFilter, setInternalGlobalFilter] = React.useState("");
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
+  const [internalSorting, setInternalSorting] = React.useState<SortingState>([]);
   const [internalRowSelection, setInternalRowSelection] =
     React.useState<RowSelectionState>({});
-  const [internalViewMode, setInternalViewMode] =
-    React.useState<DataViewMode>(defaultView);
-
-  const canSwitchView = renderCard !== undefined;
-  const effectiveView: DataViewMode = canSwitchView
-    ? (controlledViewMode ?? internalViewMode)
-    : "table";
-
-  const handleViewChange = (nextMode: DataViewMode) => {
-    if (onViewModeChange) {
-      onViewModeChange(nextMode);
-    } else {
-      setInternalViewMode(nextMode);
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>({});
+  const [hasCardRenderer, setHasCardRenderer] = React.useState(false);
+  const [viewMode, setViewMode] = React.useState<DataViewMode>(() => {
+    if (viewStorageKey && typeof window !== "undefined") {
+      try {
+        const saved = window.localStorage.getItem(viewStorageKey);
+        if (saved === "table" || saved === "card") return saved;
+      } catch {
+        // ignore
+      }
     }
-  };
-
-  const sorting = controlledSorting ?? internalSorting;
-  const setSorting = controlledOnSortingChange ?? setInternalSorting;
-  const rowSelection = controlledRowSelection ?? internalRowSelection;
-  const setRowSelection =
-    controlledOnRowSelectionChange ?? setInternalRowSelection;
+    return defaultView;
+  });
 
   const isControlledSearch = onSearchChange !== undefined;
   const effectiveSearch = isControlledSearch
     ? (searchValue ?? "")
     : internalGlobalFilter;
 
-  const serverPageCount = manualPagination
-    ? Math.max(1, Math.ceil((total ?? 0) / Math.max(1, controlledPageSize)))
-    : undefined;
+  const handleSearchChange = React.useCallback(
+    (val: string) => {
+      if (isControlledSearch) {
+        onSearchChange(val);
+      } else {
+        setInternalGlobalFilter(val);
+      }
+    },
+    [isControlledSearch, onSearchChange],
+  );
+
+  const sorting = controlledSorting ?? internalSorting;
+  const setSorting = onControlledSortingChange ?? setInternalSorting;
+
+  const rowSelection = controlledRowSelection ?? internalRowSelection;
+  const setRowSelection =
+    onControlledRowSelectionChange ?? setInternalRowSelection;
+
+  const canSwitchView = hasCardRenderer;
+  const effectiveView: DataViewMode = canSwitchView ? viewMode : "table";
+
+  const handleViewChange = React.useCallback(
+    (mode: DataViewMode) => {
+      setViewMode(mode);
+      if (viewStorageKey && typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(viewStorageKey, mode);
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [viewStorageKey],
+  );
 
   const table = useReactTable({
     data,
     columns,
-    getRowId,
-    enableRowSelection,
-    manualPagination,
-    manualSorting,
-    manualFiltering: isControlledSearch,
-    pageCount: serverPageCount,
     state: {
       sorting,
       globalFilter: isControlledSearch ? undefined : internalGlobalFilter,
-      columnVisibility,
       rowSelection,
-      ...(manualPagination
-        ? {
-            pagination: {
-              pageIndex: Math.max(0, page - 1),
-              pageSize: controlledPageSize,
-            },
-          }
-        : {}),
+      columnVisibility,
     },
-    onSortingChange: setSorting,
-    onGlobalFilterChange: isControlledSearch
-      ? undefined
-      : setInternalGlobalFilter,
-    onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
-    getCoreRowModel: getCoreRowModel(),
-    ...(manualSorting ? {} : { getSortedRowModel: getSortedRowModel() }),
-    ...(isControlledSearch
-      ? {}
-      : { getFilteredRowModel: getFilteredRowModel() }),
-    ...(manualPagination
-      ? {}
-      : { getPaginationRowModel: getPaginationRowModel() }),
     initialState: {
       pagination: {
-        pageSize: initialPageSize,
+        pageSize: manualPagination ? pageSize : initialPageSize,
       },
     },
+    enableRowSelection,
+    getRowId,
+    manualPagination,
+    manualSorting,
+    pageCount: manualPagination
+      ? Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
+      : undefined,
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setInternalGlobalFilter,
+    onRowSelectionChange: setRowSelection,
+    onColumnVisibilityChange: setColumnVisibility,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: isControlledSearch ? undefined : getFilteredRowModel(),
+    getSortedRowModel: manualSorting ? undefined : getSortedRowModel(),
+    getPaginationRowModel: manualPagination
+      ? undefined
+      : getPaginationRowModel(),
   });
 
-  const totalRows = manualPagination
-    ? (total ?? data.length)
-    : table.getFilteredRowModel().rows.length;
   const currentPageIndex = manualPagination
     ? Math.max(0, page - 1)
     : table.getState().pagination.pageIndex;
   const currentPageSize = manualPagination
-    ? controlledPageSize
+    ? pageSize
     : table.getState().pagination.pageSize;
-  const pageCount = manualPagination
-    ? Math.max(1, serverPageCount ?? 1)
-    : Math.max(1, table.getPageCount());
+  const totalRows = manualPagination
+    ? total
+    : table.getFilteredRowModel().rows.length;
+  const pageCount = Math.max(
+    1,
+    Math.ceil(totalRows / Math.max(1, currentPageSize)),
+  );
 
-  const canPrev = manualPagination ? page > 1 : table.getCanPreviousPage();
-  const canNext = manualPagination
-    ? page < pageCount
-    : table.getCanNextPage();
+  const canPrev = currentPageIndex > 0;
+  const canNext = currentPageIndex + 1 < pageCount;
 
-  const handlePrev = () => {
+  const handlePrev = React.useCallback(() => {
+    if (!canPrev) return;
     if (manualPagination) {
-      onPageChange?.(Math.max(1, page - 1));
+      onPageChange?.(page - 1);
     } else {
       table.previousPage();
     }
-  };
+  }, [canPrev, manualPagination, onPageChange, page, table]);
 
-  const handleNext = () => {
+  const handleNext = React.useCallback(() => {
+    if (!canNext) return;
     if (manualPagination) {
-      onPageChange?.(Math.min(pageCount, page + 1));
+      onPageChange?.(page + 1);
     } else {
       table.nextPage();
     }
-  };
+  }, [canNext, manualPagination, onPageChange, page, table]);
 
-  const handlePageSizeChange = (nextSize: number) => {
-    if (manualPagination) {
-      onPageSizeChange?.(nextSize);
-    } else {
-      table.setPageSize(nextSize);
-    }
-  };
+  const handlePageSizeChange = React.useCallback(
+    (nextSize: number) => {
+      if (manualPagination) {
+        onPageSizeChange?.(nextSize);
+      } else {
+        table.setPageSize(nextSize);
+      }
+    },
+    [manualPagination, onPageSizeChange, table],
+  );
 
-  // Columns with meta.filter or sorting for CardView Toolbar fallback
-  const filterableColumns = React.useMemo(() => {
-    return table
-      .getAllLeafColumns()
-      .filter((col) => col.columnDef.meta?.filter !== undefined)
-      .map((col) => {
-        const filterConfig = col.columnDef.meta!.filter!;
-        const title =
-          filterConfig.label ??
-          (typeof col.columnDef.header === "string"
-            ? col.columnDef.header
-            : col.id);
-        return { id: col.id, title, filter: filterConfig };
-      });
-  }, [table]);
+  const filterableColumns = React.useMemo(
+    () =>
+      table
+        .getAllLeafColumns()
+        .filter((col) => Boolean(col.columnDef.meta?.filter))
+        .map((col) => ({
+          id: col.id,
+          title:
+            typeof col.columnDef.header === "string"
+              ? col.columnDef.header
+              : col.id,
+          filter: col.columnDef.meta!.filter!,
+        })),
+    [table],
+  );
 
-  const sortableColumns = React.useMemo(() => {
-    return table
-      .getAllLeafColumns()
-      .filter((col) => col.getCanSort())
-      .map((col) => ({
-        id: col.id,
-        title:
-          typeof col.columnDef.header === "string"
-            ? col.columnDef.header
-            : col.id,
-      }));
-  }, [table]);
+  const sortableColumns = React.useMemo(
+    () =>
+      table
+        .getAllLeafColumns()
+        .filter(
+          (col) =>
+            col.getCanSort() &&
+            typeof col.columnDef.header === "string" &&
+            col.columnDef.header.trim() !== "",
+        )
+        .map((col) => ({
+          id: col.id,
+          title: col.columnDef.header as string,
+        })),
+    [table],
+  );
 
   const currentSortValue =
     sorting.length > 0
       ? `${sorting[0].id}:${sorting[0].desc ? "desc" : "asc"}`
       : "";
 
-  const effectiveChips: ActiveFilterChip[] = React.useMemo(() => {
-    if (activeFilterChips) return activeFilterChips;
-    if (!filterValues) return [];
+  const effectiveChips = React.useMemo(
+    () =>
+      activeFilterChips ??
+      buildActiveFilterChips(table.getAllColumns(), filterValues, onFilterChange),
+    [activeFilterChips, filterValues, onFilterChange, table],
+  );
 
-    const chips: ActiveFilterChip[] = [];
-
-    table.getAllColumns().forEach((col) => {
-      const filterConfig = col.columnDef.meta?.filter;
-      if (!filterConfig) return;
-
-      const title =
-        filterConfig.label ??
-        (typeof col.columnDef.header === "string"
-          ? col.columnDef.header
-          : col.id);
-
-      switch (filterConfig.type) {
-        case "text": {
-          const val = filterValues[filterConfig.paramKey];
-          if (val) {
-            chips.push({
-              id: filterConfig.paramKey,
-              label: `${title}: "${val}"`,
-              onRemove: () =>
-                onFilterChange?.({ [filterConfig.paramKey]: undefined }),
-            });
-          }
-          break;
-        }
-        case "number-range": {
-          const min = filterValues[filterConfig.minParamKey];
-          const max = filterValues[filterConfig.maxParamKey];
-          if (min || max) {
-            const unit = filterConfig.unit ? ` ${filterConfig.unit}` : "";
-            const rangeStr =
-              min && max
-                ? `${min} – ${max}${unit}`
-                : min
-                  ? `≥ ${min}${unit}`
-                  : `≤ ${max}${unit}`;
-            chips.push({
-              id: `${filterConfig.minParamKey}-${filterConfig.maxParamKey}`,
-              label: `${title}: ${rangeStr}`,
-              onRemove: () =>
-                onFilterChange?.({
-                  [filterConfig.minParamKey]: undefined,
-                  [filterConfig.maxParamKey]: undefined,
-                }),
-            });
-          }
-          break;
-        }
-        case "date-range": {
-          const from = filterValues[filterConfig.fromParamKey];
-          const to = filterValues[filterConfig.toParamKey];
-          if (from || to) {
-            const rangeStr =
-              from && to
-                ? `${from} – ${to}`
-                : from
-                  ? `Từ ${from}`
-                  : `Đến ${to}`;
-            chips.push({
-              id: `${filterConfig.fromParamKey}-${filterConfig.toParamKey}`,
-              label: `${title}: ${rangeStr}`,
-              onRemove: () =>
-                onFilterChange?.({
-                  [filterConfig.fromParamKey]: undefined,
-                  [filterConfig.toParamKey]: undefined,
-                }),
-            });
-          }
-          break;
-        }
-        case "select": {
-          const val = filterValues[filterConfig.paramKey];
-          if (val) {
-            const opt = filterConfig.options.find((o) => o.value === val);
-            chips.push({
-              id: filterConfig.paramKey,
-              label: `${title}: ${opt?.label ?? val}`,
-              onRemove: () =>
-                onFilterChange?.({ [filterConfig.paramKey]: undefined }),
-            });
-          }
-          break;
-        }
-        case "multi-select": {
-          const val = filterValues[filterConfig.paramKey];
-          if (val) {
-            const delimiter = filterConfig.delimiter ?? ",";
-            const selectedVals = val
-              .split(delimiter)
-              .map((s) => s.trim())
-              .filter(Boolean);
-            if (selectedVals.length > 0) {
-              const labels = selectedVals.map((v) => {
-                const opt = filterConfig.options.find((o) => o.value === v);
-                return opt?.label ?? v;
-              });
-              chips.push({
-                id: filterConfig.paramKey,
-                label: `${title}: ${labels.join(", ")}`,
-                onRemove: () =>
-                  onFilterChange?.({ [filterConfig.paramKey]: undefined }),
-              });
-            }
-          }
-          break;
-        }
-      }
-    });
-
-    return chips;
-  }, [activeFilterChips, filterValues, onFilterChange, table]);
+  const ctxValue: DataViewContextValue<TData> = {
+    table,
+    isLoading,
+    isFetching,
+    isError,
+    errorMessage,
+    onRetry,
+    effectiveSearch,
+    handleSearchChange,
+    effectiveView,
+    canSwitchView,
+    handleViewChange,
+    setHasCardRenderer,
+    filterableColumns,
+    sortableColumns,
+    currentSortValue,
+    setSorting,
+    filterValues,
+    onFilterChange,
+    onResetFilters,
+    effectiveChips,
+    fillHeight,
+    maxHeight,
+    totalRows,
+    currentPageIndex,
+    currentPageSize,
+    pageCount,
+    canPrev,
+    canNext,
+    handlePrev,
+    handleNext,
+    handlePageSizeChange,
+  };
 
   return (
-    <div className="rounded-lg bg-surface">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-lg bg-surface p-3 sm:sticky sm:top-0 sm:z-10 sm:bg-surface/95 sm:backdrop-blur-sm">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
-          {!hideSearch && (
-            <div className="relative w-full sm:w-72">
-              <MagnifyingGlass
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-subtle"
-                aria-hidden="true"
-              />
-              <Input
-                value={effectiveSearch}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (isControlledSearch) {
-                    onSearchChange(val);
-                  } else {
-                    setInternalGlobalFilter(val);
-                  }
-                }}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                className="pl-9"
-              />
-            </div>
-          )}
-          {toolbarFilters}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* CardView / Mobile fallback: Toolbar Filters Popover & Sort Select */}
-          {filterableColumns.length > 0 && (
-            <div className={effectiveView === "card" ? undefined : "sm:hidden"}>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="md">
-                    <Funnel className="h-4 w-4" aria-hidden="true" />
-                    Bộ lọc
-                    {effectiveChips.length > 0 && (
-                      <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-pill bg-primary-soft px-1 text-[10px] font-semibold text-primary tabular-nums">
-                        {effectiveChips.length}
-                      </span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-64 rounded-lg">
-                  <div className="mb-2 flex items-center justify-between border-b border-border pb-1.5">
-                    <span className="text-xs font-semibold text-foreground">
-                      Bộ lọc dữ liệu
-                    </span>
-                    {onResetFilters && effectiveChips.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => onResetFilters()}
-                        className="text-[11px] font-medium text-primary hover:underline"
-                      >
-                        Xóa tất cả
-                      </button>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    {filterableColumns.map((col) => (
-                      <div
-                        key={col.id}
-                        className="flex items-center justify-between rounded-sm px-2 py-1 text-xs text-foreground hover:bg-surface-hover"
-                      >
-                        <span className="truncate">{col.title}</span>
-                        <HeaderColumnFilterPopover
-                          filter={col.filter}
-                          title={col.title}
-                          filterValues={filterValues}
-                          onFilterChange={onFilterChange}
-                          onResetFilter={
-                            onResetFilters
-                              ? (keys) => onResetFilters(keys)
-                              : undefined
-                          }
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-          )}
-
-          {sortableColumns.length > 0 && (
-            <div className={effectiveView === "card" ? undefined : "sm:hidden"}>
-              <Select
-                value={currentSortValue || "__default__"}
-                onValueChange={(val) => {
-                  if (val === "__default__") {
-                    setSorting([]);
-                  } else {
-                    const [id, dir] = val.split(":");
-                    setSorting([{ id, desc: dir === "desc" }]);
-                  }
-                }}
-              >
-                <SelectTrigger
-                  aria-label="Sắp xếp"
-                  className="h-9 w-auto min-w-[160px] text-xs"
-                >
-                  <SelectValue placeholder="Sắp xếp: Mặc định" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__default__">Sắp xếp: Mặc định</SelectItem>
-                  {sortableColumns.map((col) => (
-                    <React.Fragment key={col.id}>
-                      <SelectItem value={`${col.id}:asc`}>
-                        {col.title} (Tăng dần)
-                      </SelectItem>
-                      <SelectItem value={`${col.id}:desc`}>
-                        {col.title} (Giảm dần)
-                      </SelectItem>
-                    </React.Fragment>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {/* TableView only (hidden on mobile where CardView is always used): Column Visibility toggle */}
-          {effectiveView === "table" && (
-            <div className="hidden sm:block">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="md">
-                    <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                    Cột hiển thị
-                  </Button>
-                </PopoverTrigger>
-              <PopoverContent align="end" className="w-56 rounded-lg p-2.5">
-                <div className="mb-2 px-1.5 text-xs font-semibold text-foreground-muted">
-                  Ẩn / hiện cột
-                </div>
-                <div className="space-y-1 max-h-64 overflow-y-auto">
-                  {table
-                    .getAllLeafColumns()
-                    .filter((col) => col.getCanHide())
-                    .map((col) => (
-                      <label
-                        key={col.id}
-                        className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground hover:bg-surface-hover cursor-pointer"
-                      >
-                        <Checkbox
-                          checked={col.getIsVisible()}
-                          onCheckedChange={(checked) => col.toggleVisibility(checked)}
-                        />
-                        <span className="truncate">
-                          {typeof col.columnDef.header === "string"
-                            ? col.columnDef.header
-                            : col.id}
-                        </span>
-                      </label>
-                    ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-            </div>
-          )}
-
-          {/* Segmented View Switcher (only when renderCard is provided, desktop/tablet) */}
-          {canSwitchView && (
-            <div
-              role="group"
-              aria-label="Chế độ hiển thị"
-              className="hidden sm:inline-flex items-center h-9 rounded-md border border-border bg-surface-subtle p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => handleViewChange("table")}
-                aria-pressed={effectiveView === "table"}
-                className={cn(
-                  "inline-flex items-center h-full gap-1.5 rounded-sm px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                  effectiveView === "table"
-                    ? "bg-surface text-foreground font-medium shadow-sm"
-                    : "text-foreground-muted hover:text-foreground",
-                )}
-              >
-                <List className="h-3.5 w-3.5" aria-hidden="true" />
-                Bảng
-              </button>
-              <button
-                type="button"
-                onClick={() => handleViewChange("card")}
-                aria-pressed={effectiveView === "card"}
-                className={cn(
-                  "inline-flex items-center h-full gap-1.5 rounded-sm px-2.5 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                  effectiveView === "card"
-                    ? "bg-surface text-foreground font-medium shadow-sm"
-                    : "text-foreground-muted hover:text-foreground",
-                )}
-              >
-                <SquaresFour className="h-3.5 w-3.5" aria-hidden="true" />
-                Thẻ
-              </button>
-            </div>
-          )}
-
-          {toolbarActions}
-        </div>
+    <DataViewContext.Provider value={ctxValue}>
+      <div
+        className={cn(
+          "rounded-xl bg-surface shadow-card p-3 sm:p-4 flex flex-col gap-3 sm:gap-4",
+          fillHeight && "sm:flex sm:flex-1 sm:min-h-0 sm:flex-col",
+          className,
+        )}
+      >
+        {children}
       </div>
+    </DataViewContext.Provider>
+  );
+}
 
-      {/* Active Filter Chips bar */}
-      <ActiveFilterChips
-        chips={effectiveChips}
-        onResetFilters={onResetFilters ? () => onResetFilters() : undefined}
-        className="rounded-none px-3.5 sm:px-4"
-      />
+/* ── Header ──────────────────────────────────────────────── */
+export interface DataViewHeaderProps {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}
 
-      {/* Active View Body: Always CardView on mobile (<640px); Table/Card on >=640px */}
-      <div className="bg-surface-subtle/50 p-3 sm:hidden">
+export function DataViewHeader({
+  title,
+  description,
+  actions,
+  className,
+}: DataViewHeaderProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-start justify-between gap-3",
+        className,
+      )}
+    >
+      <div className="min-w-0">
+        <div className="text-base font-semibold tracking-tight text-foreground">
+          {title}
+        </div>
+        {description && (
+          <p className="mt-0.5 text-xs text-foreground-subtle">{description}</p>
+        )}
+      </div>
+      {actions && (
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
+      )}
+    </div>
+  );
+}
+
+/* ── Toolbar Slot ────────────────────────────────────────── */
+export interface DataViewToolbarSlotProps {
+  hideSearch?: boolean;
+  searchPlaceholder?: string;
+  filters?: React.ReactNode;
+  actions?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+export function DataViewToolbarSlot({
+  hideSearch = false,
+  searchPlaceholder = "Tìm kiếm...",
+  filters,
+  actions,
+  children,
+}: DataViewToolbarSlotProps) {
+  const ctx = useDataViewContext();
+  return (
+    <DataViewToolbar
+      table={ctx.table}
+      hideSearch={hideSearch}
+      searchPlaceholder={searchPlaceholder}
+      searchValue={ctx.effectiveSearch}
+      onSearchChange={ctx.handleSearchChange}
+      toolbarFilters={filters}
+      toolbarActions={children ?? actions}
+      effectiveView={ctx.effectiveView}
+      canSwitchView={ctx.canSwitchView}
+      onViewChange={ctx.handleViewChange}
+      filterableColumns={ctx.filterableColumns}
+      sortableColumns={ctx.sortableColumns}
+      currentSortValue={ctx.currentSortValue}
+      onSortingChange={(next) => ctx.setSorting(next)}
+      filterValues={ctx.filterValues}
+      onFilterChange={ctx.onFilterChange}
+      onResetFilters={ctx.onResetFilters}
+      activeChips={ctx.effectiveChips}
+    />
+  );
+}
+
+/* ── Filter Chips Slot ───────────────────────────────────── */
+export function DataViewFilterChips() {
+  const ctx = useDataViewContext();
+  return (
+    <ActiveFilterChips
+      chips={ctx.effectiveChips}
+      onResetFilters={
+        ctx.onResetFilters ? () => ctx.onResetFilters?.() : undefined
+      }
+    />
+  );
+}
+
+/* ── Content Slot (Mobile CardView + Desktop Table/Card) ─── */
+export interface DataViewContentProps<TData> {
+  fillHeight?: boolean;
+  maxHeight?: boolean | string;
+  emptyMessage?: string;
+  emptyAction?: React.ReactNode;
+  onRowClick?: (row: TData) => void;
+  renderCard?: (row: TData, ctx: CardRenderContext<TData>) => React.ReactNode;
+  renderCardSkeleton?: (index: number) => React.ReactNode;
+  cardGridClassName?: string;
+}
+
+export function DataViewContent<TData>({
+  fillHeight,
+  maxHeight,
+  emptyMessage = "Không có dữ liệu phù hợp.",
+  emptyAction,
+  onRowClick,
+  renderCard,
+  renderCardSkeleton,
+  cardGridClassName,
+}: DataViewContentProps<TData>) {
+  const ctx = useDataViewContext<TData>();
+
+  const hasCard = Boolean(renderCard);
+  React.useEffect(() => {
+    ctx.setHasCardRenderer(hasCard);
+  }, [hasCard, ctx]);
+
+  const effectiveFillHeight = fillHeight ?? ctx.fillHeight;
+  const effectiveMaxHeight = maxHeight ?? ctx.maxHeight;
+  const maxHeightClass = resolveMaxHeightClass(effectiveMaxHeight);
+  const hasActiveFilters =
+    ctx.effectiveChips.length > 0 || ctx.effectiveSearch.trim() !== "";
+  const handleClearAllFilters = React.useCallback(() => {
+    ctx.onResetFilters?.();
+    if (ctx.effectiveSearch.trim() !== "") {
+      ctx.handleSearchChange("");
+    }
+  }, [ctx]);
+
+  if (ctx.isError && !ctx.isLoading) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-col items-center justify-center gap-3 rounded-xl bg-danger-bg px-4 py-10 text-center text-sm text-danger"
+      >
+        <WarningCircle className="h-6 w-6" aria-hidden="true" />
+        <div className="space-y-1">
+          <div className="font-semibold">Không thể tải dữ liệu</div>
+          <p className="text-xs opacity-90">
+            {ctx.errorMessage ||
+              "Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại."}
+          </p>
+        </div>
+        {ctx.onRetry && (
+          <Button variant="outline" size="sm" onClick={ctx.onRetry}>
+            Thử lại
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {ctx.isFetching && !ctx.isLoading && (
+        <div
+          aria-live="polite"
+          className="flex items-center gap-2 rounded-lg bg-surface-subtle px-3 py-1.5 text-xs text-foreground-muted"
+        >
+          <span
+            className="h-2 w-2 animate-pulse rounded-full bg-primary"
+            aria-hidden="true"
+          />
+          <span>Đang làm mới dữ liệu...</span>
+        </div>
+      )}
+
+      <div
+        className={cn(
+          "px-3 pb-2 transition-opacity sm:hidden",
+          ctx.isFetching && !ctx.isLoading && "opacity-65",
+        )}
+      >
         <CardView
-          table={table}
+          table={ctx.table}
           renderCard={renderCard}
           renderCardSkeleton={renderCardSkeleton}
           cardGridClassName={cardGridClassName}
-          isLoading={isLoading}
+          isLoading={ctx.isLoading}
           emptyMessage={emptyMessage}
+          emptyAction={emptyAction}
+          hasActiveFilters={hasActiveFilters}
+          onClearAllFilters={
+            ctx.onResetFilters || ctx.effectiveSearch.trim() !== ""
+              ? handleClearAllFilters
+              : undefined
+          }
           onRowClick={onRowClick}
         />
       </div>
 
-      <div className="hidden px-3 sm:block">
-        {effectiveView === "card" && renderCard ? (
-          <div className="">
+      <div
+        className={cn(
+          "hidden transition-opacity sm:block",
+          effectiveFillHeight && "sm:flex sm:flex-1 sm:min-h-0 sm:flex-col",
+          ctx.isFetching && !ctx.isLoading && "opacity-65",
+        )}
+      >
+        {ctx.effectiveView === "card" && renderCard ? (
+          <div
+            className={cn(
+              effectiveFillHeight &&
+                "sm:flex-1 sm:min-h-0 sm:overflow-y-auto sm:pr-1",
+              !effectiveFillHeight &&
+                maxHeightClass &&
+                cn("sm:overflow-y-auto sm:pr-1", maxHeightClass),
+            )}
+          >
             <CardView
-              table={table}
+              table={ctx.table}
               renderCard={renderCard}
               renderCardSkeleton={renderCardSkeleton}
               cardGridClassName={cardGridClassName}
-              isLoading={isLoading}
+              isLoading={ctx.isLoading}
               emptyMessage={emptyMessage}
+              emptyAction={emptyAction}
+              hasActiveFilters={hasActiveFilters}
+              onClearAllFilters={
+                ctx.onResetFilters || ctx.effectiveSearch.trim() !== ""
+                  ? handleClearAllFilters
+                  : undefined
+              }
               onRowClick={onRowClick}
             />
           </div>
         ) : (
           <TableView
-            table={table}
-            isLoading={isLoading}
+            table={ctx.table}
+            isLoading={ctx.isLoading}
             emptyMessage={emptyMessage}
+            emptyAction={emptyAction}
+            hasActiveFilters={hasActiveFilters}
+            onClearAllFilters={
+              ctx.onResetFilters || ctx.effectiveSearch.trim() !== ""
+                ? handleClearAllFilters
+                : undefined
+            }
             onRowClick={onRowClick}
-            filterValues={filterValues}
-            onFilterChange={onFilterChange}
-            onResetFilters={onResetFilters}
+            fillHeight={effectiveFillHeight}
+            maxHeight={effectiveMaxHeight}
+            filterValues={ctx.filterValues}
+            onFilterChange={ctx.onFilterChange}
+            onResetFilters={ctx.onResetFilters}
           />
         )}
       </div>
-
-      {/* Pagination Footer */}
-      <DataTablePagination
-        embedded
-        totalRows={totalRows}
-        currentPageIndex={currentPageIndex}
-        currentPageSize={currentPageSize}
-        pageCount={pageCount}
-        canPrev={canPrev}
-        canNext={canNext}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onPageSizeChange={handlePageSizeChange}
-      />
-    </div>
+    </>
   );
 }
 
-export { DataView as DataTable };
+/* ── Pagination Slot ─────────────────────────────────────── */
+export function DataViewPaginationSlot() {
+  const ctx = useDataViewContext();
+  return (
+    <DataTablePagination
+      totalRows={ctx.totalRows}
+      currentPageIndex={ctx.currentPageIndex}
+      currentPageSize={ctx.currentPageSize}
+      pageCount={ctx.pageCount}
+      canPrev={ctx.canPrev}
+      canNext={ctx.canNext}
+      onPrev={ctx.handlePrev}
+      onNext={ctx.handleNext}
+      onPageSizeChange={ctx.handlePageSizeChange}
+    />
+  );
+}
+

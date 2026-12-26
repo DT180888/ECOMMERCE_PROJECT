@@ -19,12 +19,9 @@ export interface DataTablePaginationProps {
   onPrev: () => void;
   onNext: () => void;
   onPageSizeChange: (size: number) => void;
-  embedded?: boolean;
+  className?: string;
 }
 
-/**
- * Standard pagination footer shared between TableView and CardView
- */
 export function DataTablePagination({
   totalRows,
   currentPageIndex,
@@ -35,19 +32,13 @@ export function DataTablePagination({
   onPrev,
   onNext,
   onPageSizeChange,
-  embedded = false,
+  className,
 }: DataTablePaginationProps) {
-  const stickyDesktop = currentPageSize > 10;
-
   return (
     <div
       className={cn(
-        "sticky bottom-2 z-10 flex items-center justify-between gap-2 rounded-lg bg-surface/95 px-3 py-2 text-xs text-foreground-muted shadow-popover backdrop-blur-sm sm:px-4 sm:py-2.5",
-        embedded &&
-          "mx-2.5 mb-2.5 sm:mx-0 sm:mb-0 sm:rounded-none sm:rounded-b-lg sm:border-x-0",
-        embedded && stickyDesktop && "sm:bottom-0 sm:shadow-sm",
-        !stickyDesktop &&
-          "sm:static sm:z-auto sm:bg-surface sm:shadow-none sm:backdrop-blur-none",
+        "flex shrink-0 items-center justify-between gap-3 text-xs text-foreground-muted",
+        className,
       )}
     >
       <div className="min-w-0 truncate tabular-nums">
@@ -59,9 +50,10 @@ export function DataTablePagination({
         <span className="font-semibold text-foreground">
           {currentPageIndex + 1}
         </span>{" "}
-        / {pageCount}
+        / {Math.max(1, pageCount)}
       </div>
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+
+      <div className="flex shrink-0 items-center gap-2">
         <div className="flex items-center gap-1.5">
           <span className="hidden sm:inline">Hiển thị</span>
           <Select
@@ -70,7 +62,7 @@ export function DataTablePagination({
           >
             <SelectTrigger
               aria-label="Số dòng mỗi trang"
-              className="h-8 w-[64px] px-2 text-xs sm:w-[72px]"
+              className="h-8 w-[68px] px-2.5 text-xs"
             >
               <SelectValue />
             </SelectTrigger>
@@ -83,6 +75,7 @@ export function DataTablePagination({
             </SelectContent>
           </Select>
         </div>
+
         <Button
           variant="outline"
           size="sm"

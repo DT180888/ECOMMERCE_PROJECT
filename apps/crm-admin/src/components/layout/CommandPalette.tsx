@@ -1,183 +1,272 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, MagnifyingGlass } from "@phosphor-icons/react";
-import { NAV_MODULES } from "@/app/navigation";
+import { PERMISSIONS, useShellNavigation } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
+import { cn } from "@/lib/cn";
+import { normalizeVi } from "@/lib/text";
+import { useThemeStore } from "@/lib/theme";
 import { Dialog, DialogRawContent } from "@/components/ui/dialog";
-import { catalogApi } from "@/features/catalog";
-import { usersApi } from "@/features/customers";
-import { ordersApi } from "@/features/orders";
 
-export function CommandPalette({
-  open,
-  onOpenChange,
-}: {
+export interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-}) {
+}
+
+interface CommandItem {
+  id: string;
+  group: string;
+  label: string;
+  onSelect: () => void;
+}
+
+export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const navigate = useNavigate();
+  const { visibleModules } = useShellNavigation();
   const hasPermission = useAuthStore((s) => s.hasPermission);
+  const { toggleTheme, toggleSidebarCollapsed, resolved } = useThemeStore();
   const [query, setQuery] = React.useState("");
-  const [debounced, setDebounced] = React.useState("");
+  const [activeIndex, setActiveIndex] = React.useState(0);
 
   React.useEffect(() => {
-    if (!open) {
+    if (open) {
       setQuery("");
-      setDebounced("");
-      return;
+      setActiveIndex(0);
     }
-    const timer = window.setTimeout(() => setDebounced(query.trim()), 250);
-    return () => window.clearTimeout(timer);
-  }, [open, query]);
+  }, [open]);
 
-  const normalized = debounced.toLowerCase();
-  const searchEnabled = open && normalized.length >= 2;
+  React.useEffect(() => {
+    if (!open) return;
+    document
+      .getElementById(`cmd-opt-${activeIndex}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, open]);
 
-  const ordersQuery = useQuery({
-    queryKey: ["cmd-search", "orders", normalized],
-    queryFn: () => ordersApi.list({ keyword: debounced, page: 1, size: 4 }),
-    enabled: searchEnabled,
-  });
+  const items = React.useMemo<CommandItem[]>(() => {
+    const raw = query.trim();
+    const kw = normalizeVi(raw);
 
-  const productsQuery = useQuery({
-    queryKey: ["cmd-search", "products", normalized],
-    queryFn: () => catalogApi.listProducts({ keyword: debounced, page: 1, size: 4 }),
-    enabled: searchEnabled,
-  });
-
-  const usersQuery = useQuery({
-    queryKey: ["cmd-search", "users", normalized],
-    queryFn: () => usersApi.list({ search: debounced, page: 1, size: 4 }),
-    enabled: searchEnabled,
-  });
-
-  const routes = React.useMemo(() => {
-    const all = NAV_MODULES.flatMap((mod) =>
-      mod.tabs
-        .filter((tab) => !tab.permission || hasPermission(tab.permission))
-        .map((tab) => ({
-          title: `${mod.label} — ${tab.label}`,
-          to: tab.to,
-        })),
+    const quickActions: CommandItem[] = [];
+    if (hasPermission(PERMISSIONS.Products.Create)) {
+      quickActions.push({
+        id: "act:new-product",
+        group: "Thao tác nhanh",
+        label: "Thêm sản phẩm mới",
+        onSelect: () => navigate("/catalog/products/new"),
+      });
+    }
+    if (
+      hasPermission(PERMISSIONS.Crm.ManageTickets) ||
+      hasPermission(PERMISSIONS.Crm.ViewTickets)
+    ) {
+      quickActions.push({
+        id: "act:new-ticket",
+        group: "Thao tác nhanh",
+        label: "Tạo Ticket hỗ trợ mới",
+        onSelect: () => navigate("/orders/tickets?create=1"),
+      });
+    }
+    if (hasPermission(PERMISSIONS.Promotions.Create)) {
+      quickActions.push({
+        id: "act:new-promo",
+        group: "Thao tác nhanh",
+        label: "Tạo chương trình khuyến mãi",
+        onSelect: () => navigate("/marketing/promotions?create=1"),
+      });
+    }
+    quickActions.push(
+      {
+        id: "act:toggle-theme",
+        group: "Thao tác nhanh",
+        label:
+          resolved === "dark"
+            ? "Chuyển giao diện Sáng"
+            : "Chuyển giao diện Tối",
+        onSelect: () => toggleTheme(),
+      },
+      {
+        id: "act:toggle-sidebar",
+        group: "Thao tác nhanh",
+        label: "Thu gọn / Mở rộng thanh điều hướng",
+        onSelect: () => toggleSidebarCollapsed(),
+      },
     );
-    const localQ = query.trim().toLowerCase();
-    if (!localQ) return all.slice(0, 6);
-    return all.filter((item) => item.title.toLowerCase().includes(localQ));
-  }, [query, hasPermission]);
 
-  const matchedOrders = ordersQuery.data?.items ?? [];
-  const matchedProducts = productsQuery.data?.items ?? [];
-  const matchedCustomers = usersQuery.data?.items ?? [];
+    const routeItems: CommandItem[] = [];
+    for (const mod of visibleModules) {
+      for (const tab of mod.tabs) {
+        routeItems.push({
+          id: `nav:${mod.id}:${tab.to}`,
+          group: mod.label,
+          label: tab.label,
+          onSelect: () => navigate(tab.to),
+        });
+      }
+    }
 
-  const go = (to: string) => {
+    if (!kw) {
+      return [...quickActions, ...routeItems];
+    }
+
+    const matched = [...quickActions, ...routeItems].filter(
+      (item) =>
+        normalizeVi(item.label).includes(kw) ||
+        normalizeVi(item.group).includes(kw) ||
+        item.id.toLowerCase().includes(kw),
+    );
+
+    if (raw.length >= 2) {
+      const encoded = encodeURIComponent(raw);
+      const deepSearch: CommandItem[] = [];
+      if (hasPermission(PERMISSIONS.Orders.View)) {
+        deepSearch.push({
+          id: `search:orders:${raw}`,
+          group: "Tra cứu trực tiếp",
+          label: `Tìm đơn hàng "${raw}"`,
+          onSelect: () => navigate(`/orders/list?keyword=${encoded}`),
+        });
+      }
+      if (hasPermission(PERMISSIONS.Crm.ViewTickets)) {
+        deepSearch.push({
+          id: `search:tickets:${raw}`,
+          group: "Tra cứu trực tiếp",
+          label: `Tìm ticket hỗ trợ "${raw}"`,
+          onSelect: () => navigate(`/orders/tickets?keyword=${encoded}`),
+        });
+      }
+      if (hasPermission(PERMISSIONS.Users.View)) {
+        deepSearch.push({
+          id: `search:customers:${raw}`,
+          group: "Tra cứu trực tiếp",
+          label: `Tìm khách hàng "${raw}"`,
+          onSelect: () => navigate(`/customers/list?search=${encoded}`),
+        });
+      }
+      if (hasPermission(PERMISSIONS.Products.View)) {
+        deepSearch.push({
+          id: `search:skus:${raw}`,
+          group: "Tra cứu trực tiếp",
+          label: `Tìm tồn kho SKU "${raw}"`,
+          onSelect: () => navigate(`/catalog/skus?search=${encoded}`),
+        });
+      }
+      return [...matched, ...deepSearch];
+    }
+
+    return matched;
+  }, [
+    query,
+    visibleModules,
+    hasPermission,
+    navigate,
+    resolved,
+    toggleTheme,
+    toggleSidebarCollapsed,
+  ]);
+
+  const executeItem = (item: CommandItem) => {
     onOpenChange(false);
-    navigate(to);
+    item.onSelect();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogRawContent
-        aria-label="Tìm kiếm nhanh"
-        className="left-1/2 top-[15%] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-lg border border-border"
+        aria-label="Tìm kiếm và thao tác nhanh"
+        className="left-1/2 top-[16%] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden p-0"
       >
-          <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5">
-            <MagnifyingGlass className="h-4 w-4 text-foreground-subtle" aria-hidden="true" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Gõ tên trang, mã đơn, sản phẩm hoặc email khách (tối thiểu 2 ký tự)..."
-              className="w-full bg-transparent text-sm text-foreground placeholder:text-foreground-subtle focus:outline-none"
-            />
-            <kbd className="rounded border border-border bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-foreground-subtle">
-              ESC
-            </kbd>
-          </div>
+        <div className="flex items-center gap-2.5 bg-surface-subtle/70 px-4 py-3">
+          <MagnifyingGlass
+            className="h-4 w-4 shrink-0 text-foreground-muted"
+            aria-hidden="true"
+          />
+          <input
+            autoFocus
+            role="combobox"
+            aria-expanded={open}
+            aria-controls="crm-command-listbox"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              items[activeIndex] ? `cmd-opt-${activeIndex}` : undefined
+            }
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActiveIndex((prev) =>
+                  items.length === 0 ? 0 : (prev + 1) % items.length,
+                );
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActiveIndex((prev) =>
+                  items.length === 0
+                    ? 0
+                    : (prev - 1 + items.length) % items.length,
+                );
+              } else if (e.key === "Enter" && items[activeIndex]) {
+                e.preventDefault();
+                executeItem(items[activeIndex]);
+              }
+            }}
+            placeholder="Tìm trang, thao tác nhanh hoặc mã đơn / ticket / email..."
+            className="w-full bg-transparent text-sm text-foreground placeholder:text-foreground-subtle focus:outline-none"
+          />
+          <span className="sr-only" aria-live="polite">
+            {items.length} kết quả
+          </span>
+          <kbd className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] text-foreground-subtle">
+            ESC
+          </kbd>
+        </div>
 
-          <div className="max-h-80 overflow-y-auto p-2 space-y-3">
-            {routes.length > 0 && (
-              <div>
-                <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
-                  Điều hướng
-                </div>
-                {routes.map((r) => (
-                  <button
-                    key={r.to}
-                    type="button"
-                    onClick={() => go(r.to)}
-                    className="flex w-full items-center justify-between rounded-sm px-2.5 py-2 text-left text-sm text-foreground hover:bg-primary-soft hover:text-primary-ink cursor-pointer"
-                  >
-                    <span>{r.title}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {matchedOrders.length > 0 && (
-              <div>
-                <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
-                  Đơn hàng
-                </div>
-                {matchedOrders.map((o) => (
-                  <button
-                    key={o.orderId}
-                    type="button"
-                    onClick={() => go(`/orders/list/${o.orderId}`)}
-                    className="flex w-full items-center justify-between rounded-sm px-2.5 py-2 text-left text-sm hover:bg-primary-soft cursor-pointer"
-                  >
-                    <span className="font-mono text-xs font-medium text-primary-ink">
-                      {o.orderNumber}
+        <div
+          id="crm-command-listbox"
+          role="listbox"
+          aria-label="Kết quả tìm kiếm nhanh"
+          className="max-h-80 overflow-y-auto p-2"
+        >
+          {items.length === 0 ? (
+            <div className="py-8 text-center text-xs text-foreground-subtle">
+              Không tìm thấy mục phù hợp.
+            </div>
+          ) : (
+            items.map((item, idx) => {
+              const active = idx === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  id={`cmd-opt-${idx}`}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => executeItem(item)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors cursor-pointer",
+                    active
+                      ? "bg-primary-soft text-primary-ink"
+                      : "text-foreground hover:bg-surface-subtle",
+                  )}
+                >
+                  <div className="min-w-0">
+                    <span className="text-xs text-foreground-muted">
+                      {item.group} /{" "}
                     </span>
-                    <span className="text-foreground-muted">
-                      {o.customerName || o.email || "Khách lẻ"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {matchedProducts.length > 0 && (
-              <div>
-                <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
-                  Sản phẩm
-                </div>
-                {matchedProducts.map((p) => (
-                  <button
-                    key={p.productId}
-                    type="button"
-                    onClick={() => go(`/catalog/products/${p.productId}`)}
-                    className="flex w-full items-center justify-between rounded-sm px-2.5 py-2 text-left text-sm hover:bg-primary-soft cursor-pointer"
-                  >
-                    <span className="truncate">{p.name}</span>
-                    <span className="font-mono text-xs text-foreground-subtle">
-                      #{p.productId}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {matchedCustomers.length > 0 && (
-              <div>
-                <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-foreground-subtle">
-                  Khách hàng
-                </div>
-                {matchedCustomers.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => go(`/customers/list/${encodeURIComponent(c.id)}`)}
-                    className="flex w-full items-center justify-between rounded-sm px-2.5 py-2 text-left text-sm hover:bg-primary-soft cursor-pointer"
-                  >
-                    <span>{c.fullName || c.email}</span>
-                    <span className="text-xs text-foreground-subtle">{c.email}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+                    <span className="font-medium">{item.label}</span>
+                  </div>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 shrink-0 text-foreground-subtle"
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })
+          )}
+        </div>
       </DialogRawContent>
     </Dialog>
   );

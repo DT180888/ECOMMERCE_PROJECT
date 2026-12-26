@@ -14,7 +14,7 @@ export const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-scrim backdrop-blur-[1px]", className)}
+    className={cn("fixed inset-0 z-50 bg-scrim backdrop-blur-[2px]", className)}
     {...props}
   />
 ));
@@ -29,7 +29,7 @@ export const DialogRawContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed z-50 bg-surface shadow-popover focus-visible:outline-none",
+        "fixed z-50 rounded-xl bg-surface shadow-popover focus-visible:outline-none",
         className,
       )}
       {...props}
@@ -56,9 +56,7 @@ export const SheetContent = React.forwardRef<
       ref={ref}
       className={cn(
         "fixed inset-y-0 z-50 flex flex-col bg-surface shadow-popover focus-visible:outline-none",
-        side === "left"
-          ? "left-0 border-r border-border"
-          : "right-0 border-l border-border",
+        side === "left" ? "left-0" : "right-0",
         className,
       )}
       {...props}
@@ -90,7 +88,7 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim backdrop-blur-[1px]" />
+      <DialogOverlay />
       <DialogPrimitive.Content
         onPointerDownOutside={(e) => {
           if (isInsideRadixPopper(e.target)) {
@@ -105,12 +103,12 @@ export function DialogContent({
           onInteractOutside?.(e);
         }}
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface p-5 shadow-popover focus-visible:outline-none",
+          "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl bg-surface p-5 shadow-popover focus-visible:outline-none",
           className,
         )}
         {...props}
       >
-        <div className="flex items-start justify-between gap-4 pb-3 border-b border-border-subtle">
+        <div className="flex items-start justify-between gap-4">
           <div>
             <DialogPrimitive.Title className="text-base font-semibold text-foreground">
               {title}
@@ -123,7 +121,7 @@ export function DialogContent({
           </div>
           <DialogPrimitive.Close
             aria-label="Đóng hộp thoại"
-            className="rounded-md p-1.5 text-foreground-muted hover:bg-surface-subtle hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="rounded-lg p-1.5 text-foreground-muted hover:bg-surface-subtle hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </DialogPrimitive.Close>
@@ -152,21 +150,17 @@ export function Drawer({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim" />
+        <DialogOverlay />
         <DialogPrimitive.Content
           onPointerDownOutside={(e) => {
-            if (isInsideRadixPopper(e.target)) {
-              e.preventDefault();
-            }
+            if (isInsideRadixPopper(e.target)) e.preventDefault();
           }}
           onInteractOutside={(e) => {
-            if (isInsideRadixPopper(e.target)) {
-              e.preventDefault();
-            }
+            if (isInsideRadixPopper(e.target)) e.preventDefault();
           }}
-          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col border-l border-border bg-surface shadow-popover focus-visible:outline-none"
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col bg-surface shadow-popover focus-visible:outline-none"
         >
-          <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+          <div className="flex items-start justify-between gap-4 bg-surface-subtle/50 px-5 py-4">
             <div className="min-w-0">
               <DialogPrimitive.Title className="truncate text-base font-semibold text-foreground">
                 {title}
@@ -179,14 +173,14 @@ export function Drawer({
             </div>
             <DialogPrimitive.Close
               aria-label="Đóng bảng chi tiết"
-              className="rounded-md p-1.5 text-foreground-muted hover:bg-surface-subtle hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="rounded-lg p-1.5 text-foreground-muted hover:bg-surface hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </DialogPrimitive.Close>
           </div>
           <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
           {footer && (
-            <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-subtle px-5 py-3">
+            <div className="flex items-center justify-end gap-2 bg-surface-subtle px-5 py-3">
               {footer}
             </div>
           )}

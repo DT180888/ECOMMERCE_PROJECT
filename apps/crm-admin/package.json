@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:api": "openapi-typescript http://localhost:5152/swagger/v1/swagger.json -o src/lib/api-schema.generated.ts",
+    "gen:api:file": "openapi-typescript ./swagger.json -o src/lib/api-schema.generated.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
@@ -49,6 +51,7 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.22",
     "globals": "^16.4.0",
+    "openapi-typescript": "^7.13.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.18",
     "typescript": "~5.9.3",

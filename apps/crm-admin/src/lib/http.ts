@@ -4,38 +4,42 @@ const baseURL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "") ||
   "http://localhost:5152";
 
-const ACCESS_TOKEN_KEY = "crm_admin_access_token";
+const LEGACY_ACCESS_TOKEN_KEY = "crm_admin_access_token";
 
-export function getStoredAccessToken(): string | null {
-  try {
-    return window.localStorage.getItem(ACCESS_TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
+let inMemoryAccessToken: string | null = null;
 
-export function setStoredAccessToken(token: string | null) {
+if (typeof window !== "undefined") {
   try {
-    if (token) {
-      window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    } else {
-      window.localStorage.removeItem(ACCESS_TOKEN_KEY);
-    }
+    window.localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
   } catch {
     // ignore storage errors
   }
 }
 
+export function getStoredAccessToken(): string | null {
+  return inMemoryAccessToken;
+}
+
+export function setStoredAccessToken(token: string | null) {
+  inMemoryAccessToken = token;
+}
+
 export const http = axios.create({
   baseURL,
   withCredentials: true,
-  headers: { "Content-Type": "application/json" },
+  headers: {
+    "Content-Type": "application/json",
+    "X-Client-App": "crm",
+  },
 });
 
 const refreshClient = axios.create({
   baseURL,
   withCredentials: true,
-  headers: { "Content-Type": "application/json" },
+  headers: {
+    "Content-Type": "application/json",
+    "X-Client-App": "crm",
+  },
 });
 
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
