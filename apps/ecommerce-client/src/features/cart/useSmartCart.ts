@@ -4,7 +4,6 @@ import { queryKeys } from "@/lib/queryKeys";
 import { toast } from "@/lib/toast";
 import { useAuthStore } from "@/features/auth/store";
 import { cartApi, clampCartQuantity } from "./api";
-import { useCartDrawerStore } from "./drawerStore";
 import { useGuestCartStore } from "./guestCartStore";
 import type {
   AddToSmartCartInput,
@@ -32,7 +31,6 @@ export function useSmartCart() {
   const initialized = useAuthStore((s) => s.initialized);
   const isAuthenticated = Boolean(user);
 
-  const openDrawer = useCartDrawerStore((s) => s.openDrawer);
   const guestItems = useGuestCartStore((s) => s.items);
   const addGuestItem = useGuestCartStore((s) => s.addItem);
   const updateGuestItem = useGuestCartStore((s) => s.updateItem);
@@ -232,10 +230,7 @@ export function useSmartCart() {
     },
   });
 
-  const addItem = async (
-    input: AddToSmartCartInput,
-    options?: { openDrawer?: boolean }
-  ) => {
+  const addItem = async (input: AddToSmartCartInput) => {
     if (input.availableStock <= 0) {
       toast.error("Phiên bản này hiện đã hết hàng.");
       return;
@@ -264,11 +259,7 @@ export function useSmartCart() {
       });
     }
 
-    if (options?.openDrawer !== false) {
-      openDrawer();
-    } else {
-      toast.success(`Đã thêm "${input.productName}" vào giỏ hàng.`);
-    }
+    toast.success(`Đã thêm "${input.productName}" vào giỏ hàng.`);
   };
 
   const updateItem = (

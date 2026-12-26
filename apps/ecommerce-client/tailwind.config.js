@@ -6,7 +6,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['"Inter"', "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        display: ['"Cormorant Garamond"', "Georgia", "serif"],
+        display: ['"Inter"', "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
       },
       colors: {
@@ -30,7 +30,16 @@ export default {
         primary: {
           DEFAULT: "var(--color-primary)",
           hover: "var(--color-primary-hover)",
+          soft: "var(--color-primary-soft)",
           foreground: "var(--color-on-primary)",
+        },
+        action: {
+          DEFAULT: "var(--color-action)",
+          hover: "var(--color-action-hover)",
+        },
+        promo: {
+          DEFAULT: "var(--color-promo)",
+          bg: "var(--color-promo-bg)",
         },
         success: {
           DEFAULT: "var(--color-success)",
@@ -50,10 +59,9 @@ export default {
         ring: "var(--color-ring)",
       },
       borderRadius: {
-        sm: "6px",
-        md: "8px",
-        lg: "10px",
-        xl: "14px",
+        sm: "4px",
+        md: "6px",
+        lg: "8px",
         pill: "9999px",
       },
       boxShadow: {
@@ -61,7 +69,7 @@ export default {
         card: "var(--shadow-card)",
       },
       maxWidth: {
-        store: "1360px",
+        store: "1440px",
       },
     },
   },

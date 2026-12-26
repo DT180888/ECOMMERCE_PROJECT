@@ -47,11 +47,11 @@ export default function RegisterPage() {
   if (submittedEmail) {
     return (
       <div className="space-y-5 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-pill bg-surface-subtle text-foreground">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
           <EnvelopeSimple className="h-6 w-6" />
         </div>
         <div className="space-y-1.5">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Kiểm tra hộp thư của bạn
           </h1>
           <p className="text-sm leading-relaxed text-foreground-muted">
@@ -83,19 +83,18 @@ export default function RegisterPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Tạo tài khoản mới
         </h1>
         <p className="text-sm text-foreground-muted">
-          Nhập địa chỉ email của bạn để nhận liên kết kích hoạt và thiết lập mật
-          khẩu.
+          Nhập địa chỉ email của bạn để nhận liên kết kích hoạt tài khoản Mart24.
         </p>
       </div>
 
       {serverError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
+          className="flex items-start gap-2.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
         >
           <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
           <span>{serverError}</span>
@@ -132,7 +131,7 @@ export default function RegisterPage() {
         Đã có tài khoản?{" "}
         <Link
           to={loginHref}
-          className="font-medium text-foreground underline underline-offset-4"
+          className="rounded-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Đăng nhập
         </Link>

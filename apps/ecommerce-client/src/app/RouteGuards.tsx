@@ -11,9 +11,9 @@ import { useAuthStore } from "@/features/auth/store";
 
 export function PageFallback() {
   return (
-    <div className="store-container py-10 space-y-4">
-      <Skeleton className="h-8 w-56" />
-      <Skeleton className="h-64 w-full rounded-xl" />
+    <div className="store-container mobile-gutter space-y-4 py-6">
+      <Skeleton className="h-7 w-56 rounded-md" />
+      <Skeleton className="h-64 w-full rounded-lg" />
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function GuestOnlyRoute() {
   const user = useAuthStore((s) => s.user);
 
   if (!initialized) {
-    return <Skeleton className="h-64 w-full rounded-xl" />;
+    return <Skeleton className="h-64 w-full rounded-md" />;
   }
 
   if (user) {

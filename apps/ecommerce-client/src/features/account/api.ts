@@ -64,6 +64,7 @@ export const accountApi = {
   getOrders: async (params?: {
     page?: number;
     size?: number;
+    statuses?: string;
   }): Promise<PagedOrdersResponse> => {
     const res = await http.get<PagedOrdersResponse>("/api/v1/me/orders", {
       params,
@@ -137,5 +138,26 @@ export const accountApi = {
     payload: { message: string; attachments?: string[] }
   ): Promise<void> => {
     await http.post(`/api/v1/me/tickets/${ticketId}/messages`, payload);
+  },
+
+  cancelOrder: async (orderId: number, reason?: string): Promise<void> => {
+    await http.post(`/api/v1/orders/${orderId}/cancel`, {
+      reason: reason?.trim() || null,
+    });
+  },
+
+  reorderOrder: async (
+    orderId: number
+  ): Promise<{
+    addedItemCount: number;
+    totalQuantityAdded: number;
+    skippedItems: Array<{ skuId: number; productName: string; reason: string }>;
+  }> => {
+    const res = await http.post<{
+      addedItemCount: number;
+      totalQuantityAdded: number;
+      skippedItems: Array<{ skuId: number; productName: string; reason: string }>;
+    }>(`/api/v1/orders/${orderId}/reorder`);
+    return res.data;
   },
 };

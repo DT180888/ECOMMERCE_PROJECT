@@ -1,101 +1,94 @@
 import { Link } from "react-router-dom";
+import { ShoppingBagOpen } from "@phosphor-icons/react";
 
-const SHOP_LINKS = [
-  { label: "Tất cả sản phẩm", to: "/catalog" },
-  { label: "Thiết kế mới về", to: "/catalog?sort=newest" },
-  { label: "Ưu đãi & Voucher", to: "/promotions" },
-  { label: "Giỏ hàng", to: "/cart" },
-] as const;
-
-const ACCOUNT_LINKS = [
-  { label: "Tổng quan tài khoản", to: "/account" },
-  { label: "Theo dõi đơn hàng", to: "/account/orders" },
-  { label: "Ví Voucher", to: "/account/vouchers" },
-  { label: "Hạng & Điểm thưởng", to: "/account/loyalty" },
-] as const;
-
-const SUPPORT_LINKS = [
-  { label: "Hỗ trợ & Đổi trả (RMA)", to: "/account/tickets" },
-  { label: "Danh sách yêu thích", to: "/account/wishlist" },
-  { label: "Sổ địa chỉ giao hàng", to: "/account/profile" },
+const FOOTER_COLUMNS = [
+  {
+    title: "Mua sắm",
+    links: [
+      { label: "Tất cả sản phẩm", to: "/catalog" },
+      { label: "Hàng mới về", to: "/catalog?sortBy=created_desc" },
+      { label: "Khuyến mãi & Ưu đãi", to: "/promotions" },
+      { label: "Giỏ hàng của tôi", to: "/cart" },
+    ],
+  },
+  {
+    title: "Tài khoản",
+    links: [
+      { label: "Tài khoản của tôi", to: "/account" },
+      { label: "Theo dõi đơn hàng", to: "/account/orders" },
+      { label: "Ví Voucher", to: "/account/vouchers" },
+      { label: "Hạng & Điểm thưởng", to: "/account/loyalty" },
+    ],
+  },
+  {
+    title: "Hỗ trợ khách hàng",
+    links: [
+      { label: "Yêu cầu hỗ trợ & Đổi trả", to: "/account/tickets" },
+      { label: "Sản phẩm yêu thích", to: "/account/wishlist" },
+      { label: "Sổ địa chỉ giao hàng", to: "/account/profile" },
+    ],
+  },
+  {
+    title: "Tiện ích & Thanh toán",
+    links: [
+      { label: "Miễn phí vận chuyển ≥ 500k", to: "/catalog" },
+      { label: "Thanh toán VietQR tự động", to: "/cart" },
+      { label: "Tích & Tiêu điểm Loyalty", to: "/account/loyalty" },
+    ],
+  },
 ] as const;
 
 export function StoreFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-border bg-surface">
-      <div className="store-container py-12 lg:py-16">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
-          <div className="md:col-span-4 space-y-3">
-            <Link
-              to="/"
-              className="text-base font-semibold tracking-tight text-foreground"
-            >
-              Minimalism
+    <footer className="border-t border-border bg-surface text-foreground">
+      <div className="store-chrome-container py-10 lg:py-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="space-y-3 lg:col-span-4">
+            <Link to="/" className="inline-flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <ShoppingBagOpen className="h-4 w-4" weight="bold" aria-hidden="true" />
+              </span>
+              <span className="text-lg font-bold tracking-tight text-foreground">
+                Mart<span className="text-promo">24</span>
+              </span>
             </Link>
-            <p className="max-w-xs text-sm leading-relaxed text-foreground-muted">
-              Trang phục thiết yếu với phom dáng chuẩn mực, chất liệu bền bỉ và
-              trải nghiệm mua sắm minh bạch.
+            <p className="max-w-xs text-xs leading-relaxed text-foreground-muted">
+              Cửa hàng tiện lợi &amp; bán lẻ đa ngành hàng trực tuyến — đồ uống,
+              thực phẩm, chăm sóc cá nhân và nhu yếu phẩm mỗi ngày.
+            </p>
+            <p className="text-xs text-foreground-subtle">
+              Miễn phí vận chuyển đơn từ 500.000₫ · Thanh toán VietQR &amp; COD
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-8">
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">Mua sắm</h2>
-              <ul className="mt-3.5 space-y-2.5">
-                {SHOP_LINKS.map((item) => (
-                  <li key={item.to}>
-                    <Link
-                      to={item.to}
-                      className="text-sm text-foreground-muted transition-colors hover:text-foreground"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">
-                Khách hàng
-              </h2>
-              <ul className="mt-3.5 space-y-2.5">
-                {ACCOUNT_LINKS.map((item) => (
-                  <li key={item.to}>
-                    <Link
-                      to={item.to}
-                      className="text-sm text-foreground-muted transition-colors hover:text-foreground"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h2 className="text-sm font-semibold text-foreground">Dịch vụ</h2>
-              <ul className="mt-3.5 space-y-2.5">
-                {SUPPORT_LINKS.map((item) => (
-                  <li key={item.to}>
-                    <Link
-                      to={item.to}
-                      className="text-sm text-foreground-muted transition-colors hover:text-foreground"
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:col-span-8 lg:gap-8">
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.title}>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                  {col.title}
+                </h2>
+                <ul className="mt-3 space-y-2">
+                  {col.links.map((item) => (
+                    <li key={`${col.title}-${item.label}`}>
+                      <Link
+                        to={item.to}
+                        className="text-xs text-foreground-muted transition-colors hover:text-primary"
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-border-subtle pt-6 text-xs text-foreground-subtle sm:flex-row sm:items-center">
-          <p>© {year} Minimalism Vietnam. Bảo lưu mọi quyền.</p>
-          <p>Miễn phí vận chuyển cho đơn hàng từ 500.000₫</p>
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-border-subtle pt-5 text-xs text-foreground-subtle sm:flex-row">
+          <p>© {year} Mart24 Retail Storefront. Bảo lưu mọi quyền.</p>
+          <p>Hỗ trợ đổi trả trực tuyến · Tích điểm thành viên</p>
         </div>
       </div>
     </footer>

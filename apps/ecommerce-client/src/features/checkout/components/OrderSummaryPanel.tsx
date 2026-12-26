@@ -70,18 +70,21 @@ export function OrderSummaryPanel({
 
   const subtotalMinor = preview?.subtotalMinor ?? selectedSubtotal;
   const discountMinor = preview?.discountMinor ?? 0;
+  const loyaltyDiscountMinor = preview?.loyaltyDiscountMinor ?? 0;
   const shippingMinor = preview?.shippingMinor ?? null;
-  const totalMinor = preview?.totalMinor ?? Math.max(0, subtotalMinor - discountMinor);
+  const totalMinor =
+    preview?.totalMinor ??
+    Math.max(0, subtotalMinor - discountMinor - loyaltyDiscountMinor);
 
   const canPlaceOrder =
     hasAddress && displayItems.length > 0 && !isSubmitting && !isPreviewLoading;
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+    <section className="mobile-bleed-surface p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShoppingBag className="h-4 w-4 text-foreground" weight="duotone" />
-          <h3 className="text-sm font-semibold text-foreground">
+          <ShoppingBag className="h-4 w-4 text-primary" weight="duotone" />
+          <h3 className="price-text text-sm font-bold tracking-tight text-foreground">
             Tóm tắt đơn hàng ({displayItems.length})
           </h3>
         </div>
@@ -93,19 +96,21 @@ export function OrderSummaryPanel({
         ) : null}
       </div>
 
-      <div className="divide-y divide-border-subtle">
+      <div className="divide-y divide-border">
         {displayItems.map((item) => (
           <div key={item.skuId} className="flex items-start gap-3 py-3 first:pt-0">
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-surface-subtle">
-              <img
-                src={buildImgSrc(item.imageUrl)}
-                alt={item.productName}
-                className="h-full w-full object-cover"
-                onError={(e) => {
-                  e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
-                }}
-              />
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-medium text-primary-foreground price-text">
+            <div className="relative h-14 w-14 shrink-0">
+              <div className="h-full w-full overflow-hidden rounded-md border border-border bg-surface">
+                <img
+                  src={buildImgSrc(item.imageUrl)}
+                  alt={item.productName}
+                  className="h-full w-full object-cover"
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
+                  }}
+                />
+              </div>
+              <span className="price-text absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
                 {item.quantity}
               </span>
             </div>
@@ -121,7 +126,7 @@ export function OrderSummaryPanel({
               ) : null}
             </div>
 
-            <span className="shrink-0 text-sm font-medium text-foreground price-text">
+            <span className="price-text shrink-0 text-sm font-semibold text-foreground">
               {formatVND(item.lineTotalMinor)}
             </span>
           </div>
@@ -129,8 +134,8 @@ export function OrderSummaryPanel({
       </div>
 
       {preview?.shippingTier || preview?.estimatedDelivery ? (
-        <div className="mt-3 flex items-center gap-2 rounded-lg border border-border-subtle bg-surface-subtle/60 px-3 py-2 text-xs text-foreground-muted">
-          <Truck className="h-4 w-4 shrink-0 text-foreground" />
+        <div className="mt-3 flex items-center gap-2 rounded-md border border-border bg-surface-subtle px-3 py-2 text-xs text-foreground-muted">
+          <Truck className="h-4 w-4 shrink-0 text-primary" />
           <span>
             {preview.shippingTier ?? "Giao hàng tiêu chuẩn"}
             {preview.estimatedDelivery
@@ -165,9 +170,24 @@ export function OrderSummaryPanel({
 
         {discountMinor > 0 ? (
           <div className="flex items-center justify-between text-success">
-            <span>Giảm giá</span>
+            <span>
+              {preview?.appliedAutoPromotionName
+                ? `Ưu đãi tự động (${preview.appliedAutoPromotionName})`
+                : "Giảm giá mã ưu đãi"}
+            </span>
             <span className="font-medium price-text">
               -{formatVND(discountMinor)}
+            </span>
+          </div>
+        ) : null}
+
+        {loyaltyDiscountMinor > 0 ? (
+          <div className="flex items-center justify-between text-success">
+            <span className="price-text">
+              Giảm từ điểm thưởng ({preview?.pointsRedeemed ?? 0} điểm)
+            </span>
+            <span className="price-text font-medium">
+              -{formatVND(loyaltyDiscountMinor)}
             </span>
           </div>
         ) : null}
@@ -177,9 +197,9 @@ export function OrderSummaryPanel({
             Tổng cộng
           </span>
           {isPreviewLoading && hasAddress ? (
-            <Skeleton className="h-6 w-28" />
+            <Skeleton className="h-6 w-28 rounded-sm" />
           ) : (
-            <span className="text-lg font-semibold text-foreground price-text">
+            <span className="price-text text-lg font-bold text-primary">
               {formatVND(totalMinor)}
             </span>
           )}

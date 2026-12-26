@@ -1,5 +1,12 @@
 import type { CatalogQueryParams } from "./types";
 
+export const CATALOG_SORT_OPTIONS = [
+  { value: "created_desc", label: "Mới nhất" },
+  { value: "price_asc", label: "Giá: Thấp đến cao" },
+  { value: "price_desc", label: "Giá: Cao đến thấp" },
+  { value: "name_asc", label: "Tên: A đến Z" },
+] as const;
+
 export function parseAttrsParam(raw: string | null | undefined): Record<string, string[]> {
   if (!raw) return {};
   const map: Record<string, string[]> = {};

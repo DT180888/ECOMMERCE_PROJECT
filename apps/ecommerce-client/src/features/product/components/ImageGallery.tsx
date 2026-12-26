@@ -45,7 +45,7 @@ export function ImageGallery({
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-surface-subtle">
+      <div className="relative -mx-4 -mt-4 aspect-square overflow-hidden rounded-none border-x-0 border-t-0 border-b border-border bg-surface sm:mx-0 sm:mt-0 sm:w-full sm:rounded-md sm:border">
         <img
           src={buildImgSrc(current?.url)}
           alt={productName}
@@ -68,10 +68,10 @@ export function ImageGallery({
                 aria-current={isSelected ? "true" : undefined}
                 onClick={() => setActiveIndex(idx)}
                 className={cn(
-                  "relative aspect-[3/4] overflow-hidden rounded-lg border bg-surface-subtle transition-all cursor-pointer",
+                  "relative aspect-square overflow-hidden rounded-md border bg-surface transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "border-foreground ring-1 ring-foreground"
-                    : "border-border opacity-75 hover:opacity-100"
+                    ? "border-primary ring-1 ring-primary"
+                    : "border-border opacity-80 hover:border-border-strong hover:opacity-100"
                 )}
               >
                 <img

@@ -68,6 +68,8 @@ interface AuthState {
   clearSession: () => void;
 }
 
+let bootstrapPromise: Promise<void> | null = null;
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   initialized: false,
@@ -121,39 +123,49 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   bootstrap: async () => {
     if (get().initialized) return;
-    const token = getStoredAccessToken();
+    if (bootstrapPromise) return bootstrapPromise;
 
-    if (!token && !hasSessionHint()) {
-      set({ user: null, initialized: true });
-      return;
-    }
-
-    if (!token && hasSessionHint()) {
+    bootstrapPromise = (async () => {
       try {
-        const refreshRes = await authApi.refresh();
-        if (refreshRes?.access_token) {
-          await get().establishSession(refreshRes.access_token);
+        const token = getStoredAccessToken();
+
+        if (!token && !hasSessionHint()) {
+          set({ user: null, initialized: true });
           return;
         }
-      } catch {
-        // refresh cookie expired
-      }
-      setSessionHint(false);
-      setStoredAccessToken(null);
-      set({ user: null, initialized: true });
-      return;
-    }
 
-    try {
-      const me = await authApi.getMe();
-      setSessionHint(true);
-      set({ user: mapMeToAuthUser(me), initialized: true });
-      await syncGuestCartToRemote();
-    } catch {
-      setSessionHint(false);
-      setStoredAccessToken(null);
-      set({ user: null, initialized: true });
-    }
+        if (!token && hasSessionHint()) {
+          try {
+            const refreshRes = await authApi.refresh();
+            if (refreshRes?.access_token) {
+              await get().establishSession(refreshRes.access_token);
+              return;
+            }
+          } catch {
+            // refresh cookie expired
+          }
+          setSessionHint(false);
+          setStoredAccessToken(null);
+          set({ user: null, initialized: true });
+          return;
+        }
+
+        try {
+          const me = await authApi.getMe();
+          setSessionHint(true);
+          set({ user: mapMeToAuthUser(me), initialized: true });
+          await syncGuestCartToRemote();
+        } catch {
+          setSessionHint(false);
+          setStoredAccessToken(null);
+          set({ user: null, initialized: true });
+        }
+      } finally {
+        bootstrapPromise = null;
+      }
+    })();
+
+    return bootstrapPromise;
   },
 
   logout: async () => {

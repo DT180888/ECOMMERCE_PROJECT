@@ -1,39 +1,54 @@
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowCounterClockwise,
   ArrowRight,
+  CaretRight,
+  ChatCenteredText,
+  CheckCircle,
+  Clock,
+  Heart,
   Medal,
   Package,
+  SignOut,
   Ticket,
+  Truck,
 } from "@phosphor-icons/react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuthStore } from "@/features/auth/store";
 import {
   accountApi,
-  StatusBadge,
+  ConfirmActionDialog,
+  getLoyaltyTierLabel,
 } from "@/features/account";
-import {
-  formatDate,
-  formatNumber,
-  formatVND,
-  getOrderStatusMeta,
-} from "@/lib/format";
-import { buildImgSrc } from "@/lib/media";
+import { useAuthStore } from "@/features/auth/store";
+import { useWishlistStore } from "@/features/wishlist/store";
+import { formatNumber } from "@/lib/format";
 import { queryKeys } from "@/lib/queryKeys";
+import { toast } from "@/lib/toast";
+
+const ORDER_QUICK_SHORTCUTS = [
+  { label: "Chờ xác nhận", to: "/account/orders?tab=pending", icon: Clock },
+  { label: "Đang xử lý", to: "/account/orders?tab=processing", icon: Package },
+  { label: "Đang giao", to: "/account/orders?tab=shipping", icon: Truck },
+  { label: "Hoàn tất", to: "/account/orders?tab=completed", icon: CheckCircle },
+  { label: "Đã hủy", to: "/account/orders?tab=cancelled", icon: ArrowCounterClockwise },
+] as const;
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const wishlistCount = useWishlistStore((s) => s.items.length);
+
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const loyaltyQuery = useQuery({
     queryKey: queryKeys.account.loyalty,
     queryFn: accountApi.getLoyalty,
-  });
-
-  const ordersQuery = useQuery({
-    queryKey: queryKeys.orders.list({ page: 1, size: 5 }),
-    queryFn: () => accountApi.getOrders({ page: 1, size: 5 }),
   });
 
   const vouchersQuery = useQuery({
@@ -41,167 +56,231 @@ export default function DashboardPage() {
     queryFn: accountApi.getVouchers,
   });
 
+  const userInitials = useMemo(() => {
+    const name = user?.displayName?.trim();
+    if (!name) return "U";
+    const parts = name.split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  }, [user?.displayName]);
+
+  const availableVouchersCount = useMemo(() => {
+    const items = vouchersQuery.data ?? [];
+    const now = Date.now();
+    return items.filter((v) => {
+      if (v.isRedeemed) return false;
+      const endsAt = v.promotion?.endsAt;
+      if (!endsAt) return true;
+      const parsed = Date.parse(endsAt);
+      return Number.isNaN(parsed) || parsed >= now;
+    }).length;
+  }, [vouchersQuery.data]);
+
   const loyaltyProfile = loyaltyQuery.data?.profile;
-  const recentOrders = ordersQuery.data?.items ?? [];
-  const totalOrders = ordersQuery.data?.total ?? 0;
-  const vouchersCount = vouchersQuery.data?.length ?? 0;
+
+  const handleConfirmLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      setLogoutConfirmOpen(false);
+      toast.info("Đã đăng xuất khỏi tài khoản.");
+      navigate("/");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  const hubCards = [
+    {
+      title: "Ví Voucher",
+      description: "Quản lý và sao chép nhanh các mã ưu đãi đã sưu tầm.",
+      to: "/account/vouchers",
+      icon: Ticket,
+      meta: vouchersQuery.isLoading
+        ? null
+        : !vouchersQuery.isError
+          ? `${formatNumber(availableVouchersCount)} mã khả dụng`
+          : "Xem ví ưu đãi",
+    },
+    {
+      title: "Hạng & Điểm thưởng",
+      description: "Kiểm tra quyền lợi thành viên, tiến độ nâng hạng và lịch sử điểm.",
+      to: "/account/loyalty",
+      icon: Medal,
+      meta: loyaltyQuery.isLoading
+        ? null
+        : !loyaltyQuery.isError
+          ? `${formatNumber(loyaltyProfile?.pointsBalance ?? 0)} điểm · Hạng ${getLoyaltyTierLabel(loyaltyProfile?.currentTier)}`
+          : "Xem quyền lợi hạng",
+    },
+    {
+      title: "Hỗ trợ & Đổi trả (RMA)",
+      description: "Gửi yêu cầu hỗ trợ, đổi trả hoàn tiền và trò chuyện với CSKH.",
+      to: "/account/tickets",
+      icon: ChatCenteredText,
+      meta: "Trung tâm CSKH",
+    },
+    {
+      title: "Sản phẩm yêu thích",
+      description: "Danh sách sản phẩm bạn đã lưu để theo dõi giá và mua nhanh.",
+      to: "/account/wishlist",
+      icon: Heart,
+      meta: `${formatNumber(wishlistCount)} sản phẩm đang lưu`,
+    },
+  ] as const;
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-border pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Xin chào, {user?.displayName || "bạn"}
-        </h1>
-        <p className="mt-1 text-sm text-foreground-muted">
-          Theo dõi nhanh đơn hàng gần đây, hạng thành viên và ví voucher của bạn.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Link
-          to="/account/loyalty"
-          className="group rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong"
-        >
-          <div className="flex items-center justify-between text-foreground-muted">
-            <span className="text-sm font-medium">Hạng & Điểm thưởng</span>
-            <Medal className="h-5 w-5" aria-hidden="true" />
-          </div>
-          {loyaltyQuery.isLoading ? (
-            <Skeleton className="mt-3 h-7 w-32" />
-          ) : (
-            <div className="mt-3">
-              <p className="text-2xl font-semibold tracking-tight text-foreground price-text">
-                {formatNumber(loyaltyProfile?.pointsBalance ?? 0)} điểm
-              </p>
-              <p className="mt-1 text-xs text-foreground-muted">
-                Hạng {loyaltyProfile?.currentTier ?? "Standard"} · Hệ số ×
-                {loyaltyProfile?.tierMultiplier ?? 1}
+    <>
+      <h1 className="sr-only">Tài khoản của tôi</h1>
+      <div className="flex flex-col gap-3 sm:gap-5">
+        {/* 1. Profile & Membership Header (directly on page background) */}
+        <section className="flex flex-wrap items-center justify-between gap-4 px-4 pt-4 pb-1 sm:px-0 sm:py-1">
+          <div className="flex min-w-0 items-center gap-4">
+            <div
+              aria-hidden="true"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-surface text-lg font-bold text-primary ring-1 ring-border shadow-card"
+            >
+              {userInitials}
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate text-lg font-bold tracking-tight text-foreground sm:text-xl">
+                  {user?.displayName || "Khách hàng"}
+                </p>
+                {loyaltyQuery.isLoading ? (
+                  <Skeleton className="h-5 w-20 rounded-pill" />
+                ) : !loyaltyQuery.isError ? (
+                  <Badge variant="primary">
+                    Hạng {getLoyaltyTierLabel(loyaltyProfile?.currentTier)}
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="truncate text-xs text-foreground-muted sm:text-sm">
+                {user?.email}
+                {!loyaltyQuery.isLoading && !loyaltyQuery.isError && (
+                  <span className="price-text">
+                    {" · "}
+                    <strong className="font-semibold text-foreground">
+                      {formatNumber(loyaltyProfile?.pointsBalance ?? 0)} điểm
+                    </strong>
+                  </span>
+                )}
               </p>
             </div>
-          )}
-        </Link>
-
-        <Link
-          to="/account/orders"
-          className="group rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong"
-        >
-          <div className="flex items-center justify-between text-foreground-muted">
-            <span className="text-sm font-medium">Tổng đơn hàng</span>
-            <Package className="h-5 w-5" aria-hidden="true" />
           </div>
-          {ordersQuery.isLoading ? (
-            <Skeleton className="mt-3 h-7 w-20" />
-          ) : (
-            <div className="mt-3">
-              <p className="text-2xl font-semibold tracking-tight text-foreground price-text">
-                {formatNumber(totalOrders)}
-              </p>
-              <p className="mt-1 text-xs text-foreground-muted">
-                Xem lịch sử & theo dõi giao vận
-              </p>
-            </div>
-          )}
-        </Link>
 
-        <Link
-          to="/account/vouchers"
-          className="group rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong"
-        >
-          <div className="flex items-center justify-between text-foreground-muted">
-            <span className="text-sm font-medium">Ví Voucher khả dụng</span>
-            <Ticket className="h-5 w-5" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" asChild className="bg-surface shadow-card">
+              <Link to="/account/profile">Hồ sơ & Địa chỉ</Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={isLoggingOut}
+              onClick={() => setLogoutConfirmOpen(true)}
+              className="text-foreground-muted hover:bg-danger-bg hover:text-danger"
+            >
+              <SignOut className="h-4 w-4" aria-hidden="true" />
+              Đăng xuất
+            </Button>
           </div>
-          {vouchersQuery.isLoading ? (
-            <Skeleton className="mt-3 h-7 w-20" />
-          ) : (
-            <div className="mt-3">
-              <p className="text-2xl font-semibold tracking-tight text-foreground price-text">
-                {formatNumber(vouchersCount)}
-              </p>
-              <p className="mt-1 text-xs text-foreground-muted">
-                Mã ưu đãi dành riêng cho bạn
-              </p>
-            </div>
-          )}
-        </Link>
-      </div>
+        </section>
 
-      <section className="rounded-xl border border-border bg-surface p-6">
-        <div className="flex items-center justify-between gap-3 border-b border-border-subtle pb-4">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
-            Đơn hàng gần đây
-          </h2>
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/account/orders">
-              Xem tất cả
+        {/* 2. Shopee-style Order Lifecycle Quick Strip */}
+        <section className="rounded-none border-x-0 border-y border-border bg-surface p-4 shadow-card sm:rounded-lg sm:border sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold tracking-tight text-foreground sm:text-base">
+              Đơn mua của tôi
+            </h2>
+            <Link
+              to="/account/orders"
+              className="inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span>Xem lịch sử mua hàng</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
-          </Button>
-        </div>
+          </div>
 
-        <div className="mt-4">
-          {ordersQuery.isLoading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-20 w-full rounded-xl" />
-              <Skeleton className="h-20 w-full rounded-xl" />
-            </div>
-          ) : recentOrders.length === 0 ? (
-            <EmptyState
-              icon={<Package className="h-5 w-5" />}
-              title="Bạn chưa có đơn hàng nào"
-              description="Khám phá bộ sưu tập mới nhất và đặt đơn hàng đầu tiên ngay hôm nay."
-              action={
-                <Button asChild size="sm">
-                  <Link to="/catalog">Mua sắm ngay</Link>
-                </Button>
-              }
-            />
-          ) : (
-            <div className="divide-y divide-border-subtle">
-              {recentOrders.map((order) => (
+          <div className="mt-3 grid grid-cols-5 gap-1 sm:gap-2.5">
+            {ORDER_QUICK_SHORTCUTS.map((item) => {
+              const Icon = item.icon;
+              return (
                 <Link
-                  key={order.orderId}
-                  to={`/account/orders/${order.orderId}`}
-                  className="flex flex-wrap items-center justify-between gap-4 py-3.5 transition-colors hover:bg-surface-subtle/50 -mx-2 px-2 rounded-lg"
+                  key={item.to}
+                  to={item.to}
+                  className="group flex flex-col items-center justify-start gap-1.5 rounded-lg px-1 py-2 text-center transition-colors hover:bg-primary-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-2 sm:px-3 sm:py-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={buildImgSrc(order.firstItemImageUrl)}
-                      alt={order.firstItemProductName || order.orderNumber}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-border bg-surface-subtle object-cover"
-                    />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft/70 text-primary transition-transform group-hover:scale-105 sm:h-10 sm:w-10">
+                    <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden="true" />
+                  </div>
+                  <span className="text-[11px] font-medium leading-tight text-foreground sm:text-xs">
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 3. Account Utility Menu List (Single flat surface, zero stacked boxes) */}
+        <section
+          aria-label="Danh mục tiện ích tài khoản"
+          className="overflow-hidden rounded-none border-x-0 border-y border-border bg-surface shadow-card sm:rounded-lg sm:border"
+        >
+          <div className="divide-y divide-border-subtle">
+            {hubCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <Link
+                  key={card.to}
+                  to={card.to}
+                  className="group flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 sm:py-4"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft/70 text-primary">
+                      <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </div>
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-medium text-foreground">
-                          #{order.orderNumber}
-                        </span>
-                        <StatusBadge meta={getOrderStatusMeta(order.status)} />
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-foreground-muted">
-                        {order.firstItemProductName || "Đơn hàng"}
-                        {order.itemCount > 1
-                          ? ` và ${order.itemCount - 1} sản phẩm khác`
-                          : ""}
-                        {" · "}
-                        {formatDate(order.createdAt)}
+                      <h2 className="text-sm font-semibold tracking-tight text-foreground group-hover:text-primary sm:text-[15px]">
+                        {card.title}
+                      </h2>
+                      <p className="truncate text-xs text-foreground-muted">
+                        {card.description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-foreground price-text">
-                      {formatVND(order.totalMinor)}
-                    </p>
-                    <span className="text-xs text-foreground-muted">
-                      Chi tiết →
-                    </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {card.meta === null ? (
+                      <Skeleton className="h-4 w-20 rounded" />
+                    ) : (
+                      <span className="price-text hidden text-xs font-semibold text-primary sm:inline">
+                        {card.meta}
+                      </span>
+                    )}
+                    <CaretRight
+                      className="h-4 w-4 shrink-0 text-foreground-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                      aria-hidden="true"
+                    />
                   </div>
                 </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-    </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <ConfirmActionDialog
+        open={logoutConfirmOpen}
+        onOpenChange={setLogoutConfirmOpen}
+        title="Đăng xuất khỏi tài khoản?"
+        description="Bạn sẽ cần đăng nhập lại để xem đơn hàng, ví voucher và điểm thưởng thành viên."
+        confirmLabel="Đăng xuất"
+        variant="danger"
+        isPending={isLoggingOut}
+        onConfirm={() => void handleConfirmLogout()}
+      />
+    </>
   );
 }

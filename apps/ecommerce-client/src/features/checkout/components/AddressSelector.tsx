@@ -151,11 +151,11 @@ export function AddressSelector({
   };
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+    <section className="mobile-bleed-surface p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <MapPin className="h-5 w-5 text-foreground" weight="duotone" />
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
+          <MapPin className="h-5 w-5 text-primary" weight="duotone" />
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
             Địa chỉ giao hàng
           </h2>
         </div>
@@ -173,11 +173,11 @@ export function AddressSelector({
 
       {isLoading ? (
         <div className="space-y-3">
-          <Skeleton className="h-24 w-full rounded-lg" />
-          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-md" />
+          <Skeleton className="h-24 w-full rounded-md" />
         </div>
       ) : isError ? (
-        <div className="rounded-lg border border-danger-border bg-danger-bg p-4 text-sm text-danger">
+        <div className="rounded-md border border-danger-border bg-danger-bg p-4 text-sm text-danger">
           <p>Không thể tải danh sách địa chỉ. Vui lòng thử lại.</p>
           <Button
             type="button"
@@ -190,7 +190,7 @@ export function AddressSelector({
           </Button>
         </div>
       ) : addresses.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-strong bg-surface-subtle/50 p-6 text-center">
+        <div className="rounded-md border border-dashed border-border-strong bg-surface-subtle p-6 text-center">
           <MapPin className="mx-auto h-8 w-8 text-foreground-subtle" />
           <p className="mt-2 text-sm font-medium text-foreground">
             Bạn chưa có địa chỉ giao hàng nào
@@ -220,10 +220,10 @@ export function AddressSelector({
                 aria-checked={isSelected}
                 onClick={() => onSelectAddress(addr.addressId)}
                 className={cn(
-                  "flex w-full items-start justify-between gap-3 rounded-lg border p-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex w-full items-start justify-between gap-3 rounded-md border p-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "border-primary bg-surface-subtle/60"
-                    : "border-border bg-surface hover:border-border-strong hover:bg-surface-hover/50"
+                    ? "border-primary bg-primary-soft"
+                    : "border-border bg-surface hover:border-border-strong hover:bg-surface-subtle"
                 )}
               >
                 <div className="min-w-0 flex-1 space-y-1">
@@ -232,7 +232,7 @@ export function AddressSelector({
                       {addr.recipientName}
                     </span>
                     {addr.phone ? (
-                      <span className="inline-flex items-center gap-1 text-xs text-foreground-muted">
+                      <span className="price-text inline-flex items-center gap-1 text-xs text-foreground-muted">
                         <Phone className="h-3.5 w-3.5" />
                         {addr.phone}
                       </span>

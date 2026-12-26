@@ -31,7 +31,7 @@ class AppErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center text-foreground">
-          <div className="max-w-md space-y-4 rounded-xl border border-border bg-surface p-8 shadow-card">
+          <div className="max-w-md space-y-4 rounded-lg border border-border bg-surface p-8 shadow-card">
             <h1 className="text-lg font-semibold tracking-tight">
               Không thể hiển thị trang này
             </h1>

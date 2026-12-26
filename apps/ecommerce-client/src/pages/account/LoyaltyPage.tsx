@@ -4,10 +4,30 @@ import { Check, Medal } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accountApi } from "@/features/account";
+import {
+  accountApi,
+  getLoyaltyTierLabel,
+  QueryErrorState,
+} from "@/features/account";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatNumber, formatVND } from "@/lib/format";
 import { queryKeys } from "@/lib/queryKeys";
+
+function getTierCardTheme(tierName: string): string {
+  switch (tierName.trim().toLowerCase()) {
+    case "diamond":
+    case "kim cương":
+      return "border-primary/25 bg-gradient-to-br from-primary-soft/85 via-primary-soft/35 to-surface";
+    case "gold":
+    case "vàng":
+      return "border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-amber-50/35 to-surface";
+    case "silver":
+    case "bạc":
+      return "border-slate-200 bg-gradient-to-br from-slate-100/85 via-slate-50/40 to-surface";
+    default:
+      return "border-border bg-gradient-to-br from-surface-subtle to-surface";
+  }
+}
 
 export default function LoyaltyPage() {
   const loyaltyQuery = useQuery({
@@ -35,44 +55,53 @@ export default function LoyaltyPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-border pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Hạng thành viên & Điểm thưởng
-        </h1>
-        <p className="mt-1 text-sm text-foreground-muted">
-          Tích lũy điểm trên mỗi đơn hàng và mở khóa đặc quyền theo hạng.
-        </p>
-      </div>
+    <>
+      <h1 className="sr-only">Hạng thành viên & Điểm thưởng</h1>
+      <div className="flex flex-col gap-4 sm:gap-6">
 
       {loyaltyQuery.isLoading ? (
-        <Skeleton className="h-44 w-full rounded-xl" />
+        <Skeleton className="h-44 w-full rounded-none sm:rounded-lg" />
+      ) : loyaltyQuery.isError ? (
+        <div className="px-4 sm:px-0">
+          <QueryErrorState
+            title="Không thể tải thông tin hạng thành viên"
+            onRetry={() => void loyaltyQuery.refetch()}
+            isRetrying={loyaltyQuery.isFetching}
+          />
+        </div>
       ) : profile ? (
-        <section className="rounded-xl border border-border bg-surface p-6">
+        <section
+          className={cn(
+            "rounded-none border-x-0 border-y p-4 sm:rounded-xl sm:border sm:p-6",
+            getTierCardTheme(profile.currentTier)
+          )}
+        >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Medal className="h-5 w-5 text-foreground" aria-hidden="true" />
+                <Medal className="h-5 w-5 text-primary" aria-hidden="true" />
                 <span className="text-sm font-medium text-foreground-muted">
                   Hạng hiện tại
                 </span>
-                <Badge variant="primary">{profile.currentTier}</Badge>
+                <Badge variant="primary">
+                  {getLoyaltyTierLabel(profile.currentTier)}
+                </Badge>
               </div>
-              <p className="text-3xl font-semibold tracking-tight text-foreground price-text">
+              <p className="price-text text-3xl font-bold tracking-tight text-foreground">
                 {formatNumber(profile.pointsBalance)} điểm
               </p>
-              <p className="text-xs text-foreground-muted">
+              <p className="price-text text-xs text-foreground-muted">
                 Tổng điểm đã tích lũy:{" "}
-                <span className="font-medium text-foreground price-text">
+                <span className="font-medium text-foreground">
                   {formatNumber(profile.lifetimePointsEarned)}
                 </span>{" "}
                 · Hệ số tích điểm: ×{profile.tierMultiplier}
               </p>
             </div>
 
-            <div className="rounded-lg border border-border-subtle bg-surface-subtle px-4 py-3 text-right">
+            <div className="rounded-lg border border-border-subtle bg-surface/85 px-4 py-3 text-right">
               <p className="text-xs text-foreground-muted">Chi tiêu năm nay</p>
-              <p className="mt-0.5 text-base font-semibold text-foreground price-text">
+              <p className="price-text mt-0.5 text-base font-bold text-foreground">
                 {formatVND(profile.annualSpendMinor)}
               </p>
             </div>
@@ -85,15 +114,22 @@ export default function LoyaltyPage() {
                   <span className="text-foreground-muted">
                     Tiến trình lên hạng{" "}
                     <span className="font-semibold text-foreground">
-                      {profile.nextTier}
+                      {getLoyaltyTierLabel(profile.nextTier)}
                     </span>
                   </span>
-                  <span className="font-medium text-foreground price-text">
+                  <span className="price-text font-medium text-foreground">
                     Cần thêm {formatVND(profile.spendNeededForNextTierMinor)} (
                     {progressPercent}%)
                   </span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+                <div
+                  role="progressbar"
+                  aria-valuenow={progressPercent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Tiến trình lên hạng ${getLoyaltyTierLabel(profile.nextTier)}`}
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-surface/90 ring-1 ring-border-subtle"
+                >
                   <div
                     className="h-full rounded-full bg-primary transition-all"
                     style={{ width: `${progressPercent}%` }}
@@ -102,24 +138,33 @@ export default function LoyaltyPage() {
               </>
             ) : (
               <p className="text-xs font-medium text-success">
-                Bạn đang ở hạng thành viên cao nhất ({profile.currentTier}).
+                Bạn đang ở hạng thành viên cao nhất (
+                {getLoyaltyTierLabel(profile.currentTier)}).
               </p>
             )}
           </div>
         </section>
       ) : null}
 
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
+      <section className="space-y-4 px-4 sm:px-0">
+        <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
           Hệ thống 4 hạng thành viên
         </h2>
         {tiersQuery.isLoading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Skeleton className="h-44 rounded-xl" />
-            <Skeleton className="h-44 rounded-xl" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Skeleton className="h-44 rounded-lg" />
+            <Skeleton className="h-44 rounded-lg" />
+            <Skeleton className="h-44 rounded-lg" />
+            <Skeleton className="h-44 rounded-lg" />
           </div>
+        ) : tiersQuery.isError ? (
+          <QueryErrorState
+            title="Không thể tải cấu hình hạng thành viên"
+            onRetry={() => void tiersQuery.refetch()}
+            isRetrying={tiersQuery.isFetching}
+          />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {tiers.map((tier, idx) => {
               const isCurrent = idx === currentTierIndex;
               const isUnlocked =
@@ -129,28 +174,29 @@ export default function LoyaltyPage() {
                 <div
                   key={tier.tierName}
                   className={cn(
-                    "rounded-xl border bg-surface p-5 transition-colors",
+                    "rounded-lg border p-4 transition-colors",
                     isCurrent
-                      ? "border-primary ring-1 ring-primary"
-                      : "border-border"
+                      ? "border-primary/40 bg-surface ring-2 ring-primary shadow-card"
+                      : "border-border bg-surface shadow-card"
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className="h-2.5 w-2.5 rounded-full"
+                        aria-hidden="true"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ backgroundColor: tier.colorHex }}
                       />
-                      <h3 className="text-base font-semibold text-foreground">
-                        {tier.tierName}
+                      <h3 className="text-base font-bold text-foreground">
+                        {getLoyaltyTierLabel(tier.tierName)}
                       </h3>
                     </div>
                     {isCurrent ? (
-                      <Badge variant="primary">Hạng hiện tại</Badge>
+                      <Badge variant="primary">Đang đạt</Badge>
                     ) : isUnlocked ? (
                       <Badge variant="success">Đã đạt</Badge>
                     ) : (
-                      <Badge variant="neutral">
+                      <Badge variant="neutral" className="price-text">
                         Từ {formatVND(tier.minAnnualSpendMinor)}
                       </Badge>
                     )}
@@ -167,7 +213,7 @@ export default function LoyaltyPage() {
                         className="flex items-start gap-2 text-xs text-foreground"
                       >
                         <Check
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-foreground-muted"
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
                           weight="bold"
                           aria-hidden="true"
                         />
@@ -182,34 +228,82 @@ export default function LoyaltyPage() {
         )}
       </section>
 
-      <section className="rounded-xl border border-border bg-surface p-6">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
+      <section className="space-y-4 rounded-none border-x-0 border-y border-border bg-surface p-4 shadow-card sm:rounded-lg sm:border sm:p-6">
+        <h2 className="border-b border-border pb-3 text-base font-bold tracking-tight text-foreground sm:text-lg">
           Lịch sử điểm thưởng gần đây
         </h2>
 
-        <div className="mt-4">
-          {loyaltyQuery.isLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full rounded-lg" />
-              <Skeleton className="h-12 w-full rounded-lg" />
+        {loyaltyQuery.isLoading ? (
+          <div className="space-y-2">
+            <Skeleton className="h-12 w-full rounded-md" />
+            <Skeleton className="h-12 w-full rounded-md" />
+          </div>
+        ) : loyaltyQuery.isError ? (
+          <QueryErrorState
+            title="Không thể tải lịch sử điểm thưởng"
+            onRetry={() => void loyaltyQuery.refetch()}
+            isRetrying={loyaltyQuery.isFetching}
+          />
+        ) : ledger.length === 0 ? (
+          <EmptyState
+            icon={<Medal className="h-5 w-5" />}
+            title="Chưa có biến động điểm"
+            description="Điểm thưởng sẽ tự động cộng sau khi đơn hàng của bạn hoàn tất."
+          />
+        ) : (
+          <>
+            {/* Mobile stacked rows (<640px) */}
+            <div className="divide-y divide-border-subtle sm:hidden">
+              {ledger.map((item) => {
+                const isPositive = item.pointsDelta >= 0;
+                return (
+                  <div key={item.id} className="space-y-1 py-3 text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-medium text-foreground">
+                        {item.description}
+                      </p>
+                      <span
+                        className={cn(
+                          "price-text shrink-0 font-bold",
+                          isPositive ? "text-success" : "text-danger"
+                        )}
+                      >
+                        {isPositive ? "+" : ""}
+                        {formatNumber(item.pointsDelta)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs text-foreground-muted">
+                      <span className="price-text">
+                        {formatDateTime(item.createdAt)}
+                      </span>
+                      <span className="price-text">
+                        Số dư: {formatNumber(item.balanceAfter)}
+                      </span>
+                    </div>
+                    {item.orderId && (
+                      <Link
+                        to={`/account/orders/${item.orderId}`}
+                        className="price-text inline-block text-xs font-medium text-primary underline underline-offset-2"
+                      >
+                        Xem đơn #{item.orderId}
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          ) : ledger.length === 0 ? (
-            <EmptyState
-              icon={<Medal className="h-5 w-5" />}
-              title="Chưa có biến động điểm"
-              description="Điểm thưởng sẽ tự động cộng sau khi đơn hàng của bạn hoàn tất."
-            />
-          ) : (
-            <div className="overflow-x-auto">
+
+            {/* Desktop flat table (>=640px) */}
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-border text-xs text-foreground-muted">
                     <th className="py-2.5 pr-4 font-medium">Thời gian</th>
                     <th className="py-2.5 pr-4 font-medium">Nội dung</th>
-                    <th className="py-2.5 pr-4 font-medium text-right">
+                    <th className="py-2.5 pr-4 text-right font-medium">
                       Thay đổi
                     </th>
-                    <th className="py-2.5 font-medium text-right">Số dư sau</th>
+                    <th className="py-2.5 text-right font-medium">Số dư sau</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-subtle">
@@ -217,7 +311,7 @@ export default function LoyaltyPage() {
                     const isPositive = item.pointsDelta >= 0;
                     return (
                       <tr key={item.id}>
-                        <td className="py-3 pr-4 text-xs text-foreground-muted whitespace-nowrap">
+                        <td className="price-text whitespace-nowrap py-3 pr-4 text-xs text-foreground-muted">
                           {formatDateTime(item.createdAt)}
                         </td>
                         <td className="py-3 pr-4 text-foreground">
@@ -225,7 +319,7 @@ export default function LoyaltyPage() {
                           {item.orderId && (
                             <Link
                               to={`/account/orders/${item.orderId}`}
-                              className="text-xs text-foreground-muted underline underline-offset-2 hover:text-foreground"
+                              className="price-text rounded-sm text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               Xem đơn #{item.orderId}
                             </Link>
@@ -233,14 +327,14 @@ export default function LoyaltyPage() {
                         </td>
                         <td
                           className={cn(
-                            "py-3 pr-4 text-right font-semibold price-text whitespace-nowrap",
+                            "price-text whitespace-nowrap py-3 pr-4 text-right font-bold",
                             isPositive ? "text-success" : "text-danger"
                           )}
                         >
                           {isPositive ? "+" : ""}
                           {formatNumber(item.pointsDelta)}
                         </td>
-                        <td className="py-3 text-right text-foreground-muted price-text whitespace-nowrap">
+                        <td className="price-text whitespace-nowrap py-3 text-right text-foreground-muted">
                           {formatNumber(item.balanceAfter)}
                         </td>
                       </tr>
@@ -249,9 +343,10 @@ export default function LoyaltyPage() {
                 </tbody>
               </table>
             </div>
-          )}
-        </div>
+          </>
+        )}
       </section>
-    </div>
+      </div>
+    </>
   );
 }

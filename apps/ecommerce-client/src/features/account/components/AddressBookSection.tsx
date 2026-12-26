@@ -16,6 +16,8 @@ import { toast } from "@/lib/toast";
 import { accountApi } from "../api";
 import type { UserAddressDto } from "../types";
 import { AddressFormDialog } from "./AddressFormDialog";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
+import { QueryErrorState } from "./QueryErrorState";
 
 export function AddressBookSection() {
   const queryClient = useQueryClient();
@@ -23,6 +25,10 @@ export function AddressBookSection() {
   const [editingAddress, setEditingAddress] = useState<UserAddressDto | null>(
     null
   );
+  const [confirmDeleteAddress, setConfirmDeleteAddress] =
+    useState<UserAddressDto | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [settingDefaultId, setSettingDefaultId] = useState<number | null>(null);
 
   const addressesQuery = useQuery({
     queryKey: queryKeys.account.addresses({ page: 1, size: 50 }),
@@ -30,9 +36,13 @@ export function AddressBookSection() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => accountApi.deleteAddress(id),
+    mutationFn: async (id: number) => {
+      setDeletingId(id);
+      await accountApi.deleteAddress(id);
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["me", "addresses"] });
+      setConfirmDeleteAddress(null);
+      void queryClient.invalidateQueries({ queryKey: ["me", "addresses"] });
       toast.success("Đã xóa địa chỉ.");
     },
     onError: (err) => {
@@ -40,18 +50,27 @@ export function AddressBookSection() {
         err instanceof Error ? err.message : "Không thể xóa địa chỉ."
       );
     },
+    onSettled: () => {
+      setDeletingId(null);
+    },
   });
 
   const setDefaultMutation = useMutation({
-    mutationFn: (id: number) => accountApi.setDefaultAddress(id),
+    mutationFn: async (id: number) => {
+      setSettingDefaultId(id);
+      await accountApi.setDefaultAddress(id);
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["me", "addresses"] });
+      void queryClient.invalidateQueries({ queryKey: ["me", "addresses"] });
       toast.success("Đã cập nhật địa chỉ mặc định.");
     },
     onError: (err) => {
       toast.error(
         err instanceof Error ? err.message : "Không thể đặt làm mặc định."
       );
+    },
+    onSettled: () => {
+      setSettingDefaultId(null);
     },
   });
 
@@ -68,10 +87,10 @@ export function AddressBookSection() {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+    <section className="px-4 sm:px-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
+          <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
             Sổ địa chỉ giao hàng
           </h2>
           <p className="mt-0.5 text-sm text-foreground-muted">
@@ -88,21 +107,29 @@ export function AddressBookSection() {
       <div className="mt-5">
         {addressesQuery.isLoading ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Skeleton className="h-32 rounded-xl" />
-            <Skeleton className="h-32 rounded-xl" />
+            <Skeleton className="h-32 rounded-md" />
+            <Skeleton className="h-32 rounded-md" />
           </div>
-        ) : addresses.length === 0 ? (
-          <EmptyState
-            icon={<MapPin className="h-5 w-5" />}
-            title="Chưa có địa chỉ nào"
-            description="Thêm địa chỉ giao hàng đầu tiên để tiết kiệm thời gian khi thanh toán."
-            action={
-              <Button variant="outline" size="sm" onClick={handleCreate}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Thêm địa chỉ mới
-              </Button>
-            }
+        ) : addressesQuery.isError ? (
+          <QueryErrorState
+            title="Không thể tải sổ địa chỉ"
+            onRetry={() => void addressesQuery.refetch()}
+            isRetrying={addressesQuery.isFetching}
           />
+        ) : addresses.length === 0 ? (
+          <div className="rounded-lg border border-border bg-surface shadow-card">
+            <EmptyState
+              icon={<MapPin className="h-5 w-5" />}
+              title="Chưa có địa chỉ nào"
+              description="Thêm địa chỉ giao hàng đầu tiên để tiết kiệm thời gian khi thanh toán."
+              action={
+                <Button variant="outline" size="sm" onClick={handleCreate}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Thêm địa chỉ mới
+                </Button>
+              }
+            />
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {addresses.map((addr) => {
@@ -116,10 +143,13 @@ export function AddressBookSection() {
                 .filter(Boolean)
                 .join(", ");
 
+              const isDeletingThis = deletingId === addr.addressId;
+              const isSettingDefaultThis = settingDefaultId === addr.addressId;
+
               return (
                 <div
                   key={addr.addressId}
-                  className="flex flex-col justify-between rounded-xl border border-border bg-surface p-4 transition-colors hover:border-border-strong"
+                  className="flex flex-col justify-between rounded-lg border border-border bg-surface p-4 shadow-card transition-colors hover:border-border-strong"
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +164,7 @@ export function AddressBookSection() {
                       )}
                     </div>
                     {addr.phone && (
-                      <p className="text-xs text-foreground-muted price-text">
+                      <p className="price-text text-xs text-foreground-muted">
                         {addr.phone}
                       </p>
                     )}
@@ -150,7 +180,7 @@ export function AddressBookSection() {
                         onClick={() => setDefaultMutation.mutate(addr.addressId)}
                       >
                         <Star className="h-3.5 w-3.5" aria-hidden="true" />
-                        Đặt mặc định
+                        {isSettingDefaultThis ? "Đang lưu..." : "Đặt mặc định"}
                       </Button>
                     ) : (
                       <span className="text-xs text-foreground-subtle">
@@ -172,10 +202,10 @@ export function AddressBookSection() {
                         size="sm"
                         className="text-danger hover:bg-danger-bg hover:text-danger"
                         disabled={deleteMutation.isPending}
-                        onClick={() => deleteMutation.mutate(addr.addressId)}
+                        onClick={() => setConfirmDeleteAddress(addr)}
                       >
                         <Trash className="h-3.5 w-3.5" aria-hidden="true" />
-                        Xóa
+                        {isDeletingThis ? "Đang xóa..." : "Xóa"}
                       </Button>
                     </div>
                   </div>
@@ -190,6 +220,27 @@ export function AddressBookSection() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         editingAddress={editingAddress}
+      />
+
+      <ConfirmActionDialog
+        open={confirmDeleteAddress !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDeleteAddress(null);
+        }}
+        title="Xóa địa chỉ giao hàng?"
+        description={
+          confirmDeleteAddress
+            ? `Bạn có chắc muốn xóa địa chỉ của "${confirmDeleteAddress.recipientName}" khỏi sổ địa chỉ?`
+            : undefined
+        }
+        confirmLabel="Xóa địa chỉ"
+        variant="danger"
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (confirmDeleteAddress) {
+            deleteMutation.mutate(confirmDeleteAddress.addressId);
+          }
+        }}
       />
     </section>
   );

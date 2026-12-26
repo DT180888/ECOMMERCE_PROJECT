@@ -36,18 +36,27 @@ export const checkoutApi = {
   },
 
   getCheckoutPreview: async (params: {
-    shipToAddressId: number;
+    shipToAddressId?: number | null;
     billToAddressId?: number | null;
     couponCode?: string | null;
+    pointsToRedeem?: number;
+    shippingMethod?: string;
   }): Promise<CheckoutPreviewResponse> => {
-    const query: Record<string, string | number> = {
-      shipToAddressId: params.shipToAddressId,
-    };
+    const query: Record<string, string | number> = {};
+    if (params.shipToAddressId && params.shipToAddressId > 0) {
+      query.shipToAddressId = params.shipToAddressId;
+    }
     if (params.billToAddressId) {
       query.billToAddressId = params.billToAddressId;
     }
     if (params.couponCode && params.couponCode.trim()) {
       query.couponCode = params.couponCode.trim();
+    }
+    if (params.pointsToRedeem && params.pointsToRedeem > 0) {
+      query.pointsToRedeem = params.pointsToRedeem;
+    }
+    if (params.shippingMethod) {
+      query.shippingMethod = params.shippingMethod;
     }
     const res = await http.get<CheckoutPreviewResponse>(
       "/api/v1/checkout/preview",

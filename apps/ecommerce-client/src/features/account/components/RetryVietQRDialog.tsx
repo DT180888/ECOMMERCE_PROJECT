@@ -1,6 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle, QrCode, SpinnerGap } from "@phosphor-icons/react";
+import {
+  ArrowClockwise,
+  Check,
+  CheckCircle,
+  Copy,
+  QrCode,
+  SpinnerGap,
+} from "@phosphor-icons/react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,6 +34,18 @@ export function RetryVietQRDialog({
   const queryClient = useQueryClient();
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [paidDetected, setPaidDetected] = useState(false);
+  const [copiedContent, setCopiedContent] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const transferContent = `ORD${orderId}`;
 
   const createUrlMutation = useMutation({
     mutationFn: () =>
@@ -50,6 +69,7 @@ export function RetryVietQRDialog({
     if (open) {
       setPaidDetected(false);
       setQrUrl(null);
+      setCopiedContent(false);
       createUrlMutation.mutate();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,6 +98,23 @@ export function RetryVietQRDialog({
     }
   }, [open, pollQuery.data?.status, paidDetected, orderId, queryClient]);
 
+  const handleCopyTransferContent = async () => {
+    try {
+      await navigator.clipboard.writeText(transferContent);
+      setCopiedContent(true);
+      toast.success(`Đã sao chép nội dung chuyển khoản ${transferContent}.`);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedContent(false);
+        copyTimerRef.current = null;
+      }, 2000);
+    } catch {
+      toast.error("Không thể sao chép nội dung chuyển khoản.");
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -91,10 +128,10 @@ export function RetryVietQRDialog({
               weight="fill"
               aria-hidden="true"
             />
-            <h3 className="mt-3 text-base font-semibold text-foreground">
+            <h3 className="mt-3 text-base font-bold text-foreground">
               Đã ghi nhận thanh toán
             </h3>
-            <p className="mt-1 text-sm text-foreground-muted">
+            <p className="price-text mt-1 text-sm text-foreground-muted">
               Đơn hàng #{orderNumber} đã chuyển sang trạng thái tiếp theo.
             </p>
             <Button className="mt-5" onClick={() => onOpenChange(false)}>
@@ -103,34 +140,67 @@ export function RetryVietQRDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-col items-center rounded-xl border border-border bg-surface-subtle p-5">
+            <div className="flex flex-col items-center rounded-md bg-surface-subtle p-5">
               {createUrlMutation.isPending ? (
-                <Skeleton className="h-56 w-56 rounded-lg" />
+                <Skeleton className="h-56 w-56 rounded-md" />
               ) : qrUrl ? (
                 <img
                   src={qrUrl}
                   alt={`Mã VietQR thanh toán đơn hàng ${orderNumber}`}
-                  className="h-56 w-56 rounded-lg border border-border bg-white object-contain p-2"
+                  className="h-56 w-56 rounded-md border border-border bg-surface object-contain p-2"
                 />
               ) : (
-                <div className="flex h-56 w-56 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-foreground-subtle">
+                <div className="flex h-56 w-56 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border bg-surface p-4 text-center text-foreground-subtle">
                   <QrCode className="h-8 w-8" aria-hidden="true" />
-                  <span className="text-xs">Không tải được mã QR</span>
+                  <span className="text-xs text-foreground-muted">
+                    Không tải được mã QR thanh toán
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => createUrlMutation.mutate()}
+                  >
+                    <ArrowClockwise className="h-3.5 w-3.5" aria-hidden="true" />
+                    Thử lại
+                  </Button>
                 </div>
               )}
 
-              <div className="mt-4 w-full space-y-1.5 border-t border-border pt-3 text-sm">
+              <div className="mt-4 w-full space-y-2 border-t border-border pt-3 text-sm">
                 <div className="flex items-center justify-between">
                   <span className="text-foreground-muted">Số tiền cần thanh toán</span>
-                  <span className="font-semibold text-foreground price-text">
+                  <span className="price-text font-bold text-primary">
                     {formatVND(totalMinor)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-foreground-muted">Nội dung chuyển khoản</span>
-                  <span className="font-mono text-xs font-medium text-foreground">
-                    ORD{orderId}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="price-text font-mono text-xs font-semibold text-foreground">
+                      {transferContent}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Sao chép nội dung chuyển khoản"
+                      onClick={() => void handleCopyTransferContent()}
+                      className="h-7 px-2 text-xs"
+                    >
+                      {copiedContent ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                          Đã chép
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          Chép
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>

@@ -43,20 +43,23 @@ export function PromotionCard({
   };
 
   return (
-    <article className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
+    <article className="mobile-bleed-surface flex flex-col justify-between p-4 transition-colors hover:border-border-strong sm:p-5">
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="inline-flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-subtle text-foreground">
-              <Ticket className="h-4 w-4" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
+              <Ticket className="h-4 w-4" weight="duotone" aria-hidden="true" />
             </span>
             <div>
-              <p className="price-text text-lg font-semibold tracking-tight text-foreground">
+              <p className="price-text text-lg font-bold tracking-tight text-primary">
                 {discountDisplay}
               </p>
               {promotion.code && (
                 <p className="text-xs font-medium text-foreground-subtle">
-                  Mã: <span className="text-foreground">{promotion.code}</span>
+                  Mã:{" "}
+                  <span className="price-text font-semibold text-foreground">
+                    {promotion.code}
+                  </span>
                 </p>
               )}
             </div>
@@ -109,7 +112,7 @@ export function PromotionCard({
         </dl>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
+      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
         {isCollected ? (
           <Button variant="outline" size="sm" disabled className="flex-1">
             <Check className="h-3.5 w-3.5" aria-hidden="true" />

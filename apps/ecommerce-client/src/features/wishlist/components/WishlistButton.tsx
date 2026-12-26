@@ -68,12 +68,12 @@ export function WishlistButton({
       }
       onClick={handleClick}
       className={cn(
-        "inline-flex h-8 w-8 items-center justify-center rounded-pill border border-black/10 bg-white/90 text-zinc-900 shadow-sm backdrop-blur-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+        "inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border bg-surface text-foreground shadow-card transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
         className
       )}
     >
       <Heart
-        className={cn("h-4 w-4", isSaved ? "text-danger" : "text-zinc-900")}
+        className={cn("h-4 w-4", isSaved ? "text-danger" : "text-foreground")}
         weight={isSaved ? "fill" : "regular"}
       />
     </button>

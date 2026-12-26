@@ -15,6 +15,7 @@ import { useAuthStore } from "@/features/auth/store";
 import {
   accountApi,
   AddressBookSection,
+  QueryErrorState,
   updateProfileSchema,
   type UpdateProfileFormValues,
 } from "@/features/account";
@@ -48,7 +49,9 @@ export default function ProfilePage() {
     resetProfile({
       fullName: profileQuery.data.fullName ?? "",
       phone: profileQuery.data.phone ?? "",
-      dateOfBirth: profileQuery.data.dateOfBirth ?? "",
+      dateOfBirth: profileQuery.data.dateOfBirth
+        ? profileQuery.data.dateOfBirth.slice(0, 10)
+        : "",
     });
   }, [profileQuery.data, resetProfile]);
 
@@ -61,7 +64,7 @@ export default function ProfilePage() {
       }),
     onSuccess: (_data, variables) => {
       useAuthStore.getState().updateDisplayName(variables.fullName);
-      queryClient.invalidateQueries({ queryKey: queryKeys.account.profile });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.profile });
       toast.success("Đã cập nhật thông tin hồ sơ.");
     },
     onError: (err) => {
@@ -103,34 +106,36 @@ export default function ProfilePage() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-border pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Hồ sơ & Sổ địa chỉ
-        </h1>
-        <p className="mt-1 text-sm text-foreground-muted">
-          Cập nhật thông tin cá nhân, bảo mật tài khoản và địa chỉ giao hàng.
-        </p>
-      </div>
+    <>
+      <h1 className="sr-only">Hồ sơ & Sổ địa chỉ</h1>
+      <div className="flex flex-col gap-4 sm:gap-6">
 
-      <section className="rounded-xl border border-border bg-surface p-6">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
+      <section className="rounded-none border-x-0 border-y border-border bg-surface p-4 shadow-card sm:rounded-lg sm:border sm:p-6">
+        <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
           Thông tin cá nhân
         </h2>
 
         {profileQuery.isLoading ? (
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Skeleton className="h-10 rounded-lg" />
-            <Skeleton className="h-10 rounded-lg" />
-            <Skeleton className="h-10 rounded-lg" />
-            <Skeleton className="h-10 rounded-lg" />
+          <div className="mt-4 grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+            <Skeleton className="h-10 rounded-md" />
+            <Skeleton className="h-10 rounded-md" />
+            <Skeleton className="h-10 rounded-md" />
+            <Skeleton className="h-10 rounded-md" />
+          </div>
+        ) : profileQuery.isError ? (
+          <div className="mt-4">
+            <QueryErrorState
+              title="Không thể tải thông tin hồ sơ"
+              onRetry={() => void profileQuery.refetch()}
+              isRetrying={profileQuery.isFetching}
+            />
           </div>
         ) : (
           <form
             onSubmit={handleProfileSubmit((values) =>
               updateProfileMutation.mutate(values)
             )}
-            className="mt-4 space-y-4"
+            className="mt-4 max-w-2xl space-y-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Email" htmlFor="profile-email">
@@ -195,8 +200,8 @@ export default function ProfilePage() {
 
       <AddressBookSection />
 
-      <section className="rounded-xl border border-border bg-surface p-6">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">
+      <section className="rounded-none border-x-0 border-y border-border bg-surface p-4 shadow-card sm:rounded-lg sm:border sm:p-6">
+        <h2 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
           Đổi mật khẩu
         </h2>
         <p className="mt-0.5 text-sm text-foreground-muted">
@@ -251,6 +256,7 @@ export default function ProfilePage() {
           </Button>
         </form>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

@@ -43,8 +43,8 @@ export function CartItemRow({
         to={productHref}
         onClick={onNavigate}
         className={cn(
-          "shrink-0 overflow-hidden rounded-md bg-surface-subtle",
-          compact ? "h-24 w-[72px]" : "h-28 w-[84px] sm:h-32 sm:w-24"
+          "aspect-square shrink-0 overflow-hidden rounded-md border border-border bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          compact ? "h-16 w-16" : "h-20 w-20 sm:h-24 sm:w-24"
         )}
       >
         <img
@@ -64,7 +64,7 @@ export function CartItemRow({
               to={productHref}
               onClick={onNavigate}
               className={cn(
-                "line-clamp-2 font-medium text-foreground hover:underline",
+                "line-clamp-2 rounded-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 compact ? "text-sm" : "text-sm sm:text-base"
               )}
             >
@@ -86,24 +86,24 @@ export function CartItemRow({
             type="button"
             aria-label={`Xóa ${item.productName} khỏi giỏ hàng`}
             onClick={onRemove}
-            className="rounded-md p-1 text-foreground-subtle transition-colors hover:bg-surface-subtle hover:text-danger cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-foreground-subtle transition-colors hover:bg-surface-subtle hover:text-danger cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Trash className="h-4 w-4" />
           </button>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex h-8 items-center rounded-md border border-border bg-surface">
+          <div className="inline-flex h-9 items-center rounded-md border border-border bg-surface">
             <button
               type="button"
               aria-label="Giảm số lượng"
               disabled={item.quantity <= 1}
               onClick={() => onUpdate({ quantity: item.quantity - 1 })}
-              className="inline-flex h-full w-8 items-center justify-center text-foreground-muted transition-colors hover:text-foreground disabled:opacity-35 cursor-pointer"
+              className="inline-flex h-full w-9 items-center justify-center rounded-l-md text-foreground-muted transition-colors hover:text-foreground disabled:opacity-35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Minus className="h-3.5 w-3.5" />
             </button>
-            <span className="price-text min-w-[30px] text-center text-xs font-medium text-foreground">
+            <span className="price-text min-w-[30px] text-center text-xs font-semibold text-foreground">
               {item.quantity}
             </span>
             <button
@@ -111,7 +111,7 @@ export function CartItemRow({
               aria-label="Tăng số lượng"
               disabled={item.quantity >= maxQty}
               onClick={() => onUpdate({ quantity: item.quantity + 1 })}
-              className="inline-flex h-full w-8 items-center justify-center text-foreground-muted transition-colors hover:text-foreground disabled:opacity-35 cursor-pointer"
+              className="inline-flex h-full w-9 items-center justify-center rounded-r-md text-foreground-muted transition-colors hover:text-foreground disabled:opacity-35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -119,7 +119,7 @@ export function CartItemRow({
 
           <span
             className={cn(
-              "price-text font-semibold text-foreground",
+              "price-text font-bold text-primary",
               compact ? "text-sm" : "text-sm sm:text-base"
             )}
           >

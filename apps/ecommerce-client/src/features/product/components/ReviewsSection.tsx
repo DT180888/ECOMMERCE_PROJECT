@@ -26,7 +26,7 @@ function StarRow({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }
           key={star}
           className={cn(
             iconCls,
-            star <= rating ? "text-foreground" : "text-border-strong"
+            star <= rating ? "text-promo" : "text-border-strong"
           )}
           weight={star <= rating ? "fill" : "regular"}
           aria-hidden="true"
@@ -74,19 +74,22 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
   const data = reviewsQuery.data;
 
   return (
-    <section id="reviews" className="border-t border-border pt-12">
-      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+    <section
+      id="reviews"
+      className="mobile-bleed-surface p-4 sm:p-6"
+    >
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
             Đánh giá từ khách hàng
           </h2>
           {data && (
             <div className="mt-2 flex items-center gap-3">
-              <span className="price-text text-2xl font-semibold text-foreground">
+              <span className="price-text text-2xl font-bold text-foreground">
                 {data.averageRating.toFixed(1)}
               </span>
               <StarRow rating={Math.round(data.averageRating)} size="md" />
-              <span className="text-sm text-foreground-muted">
+              <span className="price-text text-sm text-foreground-muted">
                 ({data.totalReviews} đánh giá)
               </span>
             </div>
@@ -117,7 +120,7 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
       {showForm && user && (
         <form
           onSubmit={handleSubmit}
-          className="mt-6 rounded-xl border border-border bg-surface p-5 space-y-4"
+          className="mt-5 space-y-4 rounded-md border border-border bg-surface-subtle p-4"
         >
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
@@ -130,12 +133,12 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
                   type="button"
                   aria-label={`Chọn ${value} sao`}
                   onClick={() => setRating(value)}
-                  className="rounded-md p-1 transition-transform hover:scale-110 cursor-pointer"
+                  className="rounded-sm p-1 transition-transform hover:scale-110 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Star
                     className={cn(
                       "h-6 w-6",
-                      value <= rating ? "text-foreground" : "text-border-strong"
+                      value <= rating ? "text-promo" : "text-border-strong"
                     )}
                     weight={value <= rating ? "fill" : "regular"}
                   />
@@ -154,7 +157,7 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
             <Input
               id="review-title"
               maxLength={200}
-              placeholder="Ví dụ: Chất vải mát, form vừa vặn"
+              placeholder="Ví dụ: Sản phẩm chất lượng, đóng gói cẩn thận"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
@@ -170,10 +173,10 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
             <textarea
               id="review-content"
               rows={3}
-              placeholder="Chia sẻ trải nghiệm của bạn về chất liệu, kích cỡ và hoàn thiện..."
+              placeholder="Chia sẻ trải nghiệm của bạn về chất lượng sản phẩm và dịch vụ giao hàng..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-foreground-subtle focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-full rounded-md border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground placeholder:text-foreground-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
 
@@ -199,7 +202,7 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
 
       {/* Rating Filter Pills */}
       {data && data.totalReviews > 0 && (
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="no-scrollbar -mx-4 mt-5 flex flex-nowrap gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <button
             type="button"
             onClick={() => {
@@ -207,10 +210,10 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
               setPage(1);
             }}
             className={cn(
-              "rounded-pill border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+              "price-text inline-flex min-h-[36px] shrink-0 items-center rounded-pill border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               ratingFilter === undefined
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-surface text-foreground-muted hover:text-foreground"
+                : "border-border bg-surface text-foreground-muted hover:border-border-strong hover:text-foreground"
             )}
           >
             Tất cả ({data.totalReviews})
@@ -227,10 +230,10 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
                   setPage(1);
                 }}
                 className={cn(
-                  "rounded-pill border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                  "price-text inline-flex min-h-[36px] shrink-0 items-center rounded-pill border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
                     ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-surface text-foreground-muted hover:text-foreground"
+                    : "border-border bg-surface text-foreground-muted hover:border-border-strong hover:text-foreground"
                 )}
               >
                 {star} sao ({count})
@@ -241,11 +244,11 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
       )}
 
       {/* Reviews List */}
-      <div className="mt-6 space-y-4">
+      <div className="mt-5 space-y-4">
         {reviewsQuery.isLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-24 w-full rounded-xl" />
+          <div className="space-y-3">
+            <Skeleton className="h-24 w-full rounded-md" />
+            <Skeleton className="h-24 w-full rounded-md" />
           </div>
         ) : !data || data.items.length === 0 ? (
           <EmptyState
@@ -259,9 +262,9 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
           />
         ) : (
           <>
-            <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+            <div className="divide-y divide-border border-t border-border">
               {data.items.map((review) => (
-                <article key={review.reviewId} className="p-5 space-y-2.5">
+                <article key={review.reviewId} className="space-y-2.5 py-4 first:pt-4 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <span className="text-sm font-semibold text-foreground">
@@ -269,7 +272,7 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
                       </span>
                       <StarRow rating={review.rating} />
                     </div>
-                    <time className="text-xs text-foreground-subtle">
+                    <time className="price-text text-xs text-foreground-subtle">
                       {formatDate(review.createdAt)}
                     </time>
                   </div>
@@ -287,11 +290,11 @@ export function ReviewsSection({ productId }: ReviewsSectionProps) {
                   )}
 
                   {review.replyMessage && (
-                    <div className="mt-3 rounded-lg border border-border-subtle bg-surface-subtle p-3.5 text-sm">
+                    <div className="mt-3 rounded-md border border-border bg-surface-subtle p-3.5 text-sm">
                       <p className="text-xs font-semibold text-foreground">
-                        Phản hồi từ {review.repliedByName || "Minimalism"}
+                        Phản hồi từ {review.repliedByName || "Mart24"}
                         {review.repliedAt && (
-                          <span className="ml-2 font-normal text-foreground-subtle">
+                          <span className="price-text ml-2 font-normal text-foreground-subtle">
                             • {formatDate(review.repliedAt)}
                           </span>
                         )}

@@ -1,11 +1,9 @@
 import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { ArrowLeft, Moon, Sun } from "@phosphor-icons/react";
-import { useThemeStore } from "@/lib/theme";
+import { ArrowLeft, ShoppingBagOpen } from "@phosphor-icons/react";
 
 export function AuthLayout() {
   const { pathname } = useLocation();
-  const { theme, toggleTheme } = useThemeStore();
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -13,42 +11,34 @@ export function AuthLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="h-16 border-b border-border bg-surface">
-        <div className="store-container flex h-full items-center justify-between">
+      <header className="h-14 border-b border-border bg-surface md:h-16">
+        <div className="store-chrome-container flex h-full items-center justify-between">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-sm text-foreground-muted transition-colors hover:text-foreground"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 -ml-2 text-sm font-medium text-foreground-muted transition-colors hover:bg-surface-subtle hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Cửa hàng</span>
           </Link>
 
           <Link
             to="/"
-            className="text-lg font-semibold tracking-tight text-foreground"
+            className="inline-flex items-center gap-2 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
           >
-            Minimalism
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <ShoppingBagOpen className="h-4 w-4" weight="bold" aria-hidden="true" />
+            </span>
+            <span className="text-lg font-bold tracking-tight text-foreground sm:text-xl">
+              Mart<span className="text-primary">24</span>
+            </span>
           </Link>
 
-          <button
-            type="button"
-            aria-label={
-              theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"
-            }
-            onClick={toggleTheme}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-subtle hover:text-foreground cursor-pointer"
-          >
-            {theme === "dark" ? (
-              <Sun className="h-[18px] w-[18px]" />
-            ) : (
-              <Moon className="h-[18px] w-[18px]" />
-            )}
-          </button>
+          <div className="w-20" aria-hidden="true" />
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-card sm:p-8">
+      <main className="flex flex-1 items-stretch justify-center px-0 py-4 sm:items-center sm:px-4 sm:py-12">
+        <div className="mobile-bleed-surface w-full max-w-none px-4 py-6 sm:max-w-md sm:p-8">
           <Outlet />
         </div>
       </main>

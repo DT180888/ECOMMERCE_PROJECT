@@ -88,12 +88,12 @@ export default function PaymentResultPage() {
 
   if (orderId && isLoading) {
     return (
-      <div className="store-container py-12 lg:py-20">
-        <div className="mx-auto max-w-lg rounded-xl border border-border bg-surface p-8 space-y-4">
+      <div className="store-container py-4 pb-12 sm:py-8 lg:py-14">
+        <div className="mobile-bleed-surface mx-auto max-w-none space-y-4 px-4 py-6 sm:max-w-lg sm:p-8">
           <Skeleton className="mx-auto h-14 w-14 rounded-full" />
-          <Skeleton className="mx-auto h-6 w-48" />
-          <Skeleton className="mx-auto h-4 w-64" />
-          <Skeleton className="h-28 w-full rounded-lg" />
+          <Skeleton className="mx-auto h-6 w-48 rounded-md" />
+          <Skeleton className="mx-auto h-4 w-64 rounded-sm" />
+          <Skeleton className="h-28 w-full rounded-md" />
         </div>
       </div>
     );
@@ -102,8 +102,8 @@ export default function PaymentResultPage() {
   const orderStatusMeta = order ? getOrderStatusMeta(order.status) : null;
 
   return (
-    <div className="store-container py-12 lg:py-20">
-      <div className="mx-auto max-w-lg rounded-xl border border-border bg-surface p-6 sm:p-8">
+    <div className="store-container py-4 pb-12 sm:py-8 lg:py-14">
+      <div className="mobile-bleed-surface mx-auto max-w-none px-4 py-6 sm:max-w-lg sm:p-8">
         <div className="text-center">
           {resultState === "success" ? (
             <CheckCircle
@@ -112,7 +112,7 @@ export default function PaymentResultPage() {
             />
           ) : resultState === "cod" ? (
             <Package
-              className="mx-auto h-14 w-14 text-foreground"
+              className="mx-auto h-14 w-14 text-primary"
               weight="duotone"
             />
           ) : resultState === "failed" ? (
@@ -127,7 +127,7 @@ export default function PaymentResultPage() {
             />
           )}
 
-          <h1 className="mt-4 text-xl font-semibold tracking-tight text-foreground">
+          <h1 className="mt-4 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             {resultState === "success"
               ? "Thanh toán thành công"
               : resultState === "cod"
@@ -139,7 +139,7 @@ export default function PaymentResultPage() {
 
           <p className="mt-2 text-sm text-foreground-muted">
             {resultState === "success"
-              ? "Cảm ơn bạn đã mua sắm. Đơn hàng của bạn đã được xác nhận thanh toán."
+              ? "Cảm ơn bạn đã mua sắm tại Mart24. Đơn hàng của bạn đã được xác nhận thanh toán."
               : resultState === "cod"
                 ? "Đơn hàng của bạn đã được ghi nhận. Bạn sẽ thanh toán tiền mặt khi nhận hàng."
                 : resultState === "failed"
@@ -149,10 +149,10 @@ export default function PaymentResultPage() {
         </div>
 
         {order ? (
-          <div className="mt-6 space-y-3 rounded-lg border border-border bg-surface-subtle/50 p-4 text-sm">
+          <div className="mt-6 space-y-3 rounded-md border border-border bg-surface-subtle p-4 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="text-foreground-muted">Mã đơn hàng</span>
-              <span className="font-semibold text-foreground">
+              <span className="price-text font-bold text-foreground">
                 #{order.orderNumber}
               </span>
             </div>
@@ -168,20 +168,20 @@ export default function PaymentResultPage() {
 
             <div className="flex items-center justify-between gap-2">
               <span className="text-foreground-muted">Tổng thanh toán</span>
-              <span className="font-semibold text-foreground price-text">
+              <span className="price-text font-bold text-primary">
                 {formatVND(order.totalMinor)}
               </span>
             </div>
 
             <div className="flex items-center justify-between gap-2">
               <span className="text-foreground-muted">Thời gian đặt</span>
-              <span className="text-foreground">
+              <span className="price-text text-foreground">
                 {formatDateTime(order.createdAt)}
               </span>
             </div>
           </div>
         ) : orderId && isError ? (
-          <div className="mt-6 rounded-lg border border-border bg-surface-subtle/50 p-4 text-center text-xs text-foreground-muted">
+          <div className="price-text mt-6 rounded-md border border-border bg-surface-subtle p-4 text-center text-xs text-foreground-muted">
             Không thể tải chi tiết đơn hàng #{orderId}. Bạn có thể kiểm tra trong mục Đơn hàng của tôi.
           </div>
         ) : null}

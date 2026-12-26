@@ -51,18 +51,18 @@ export default function LoginPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Đăng nhập
         </h1>
         <p className="text-sm text-foreground-muted">
-          Đăng nhập để theo dõi đơn hàng, tích điểm và sử dụng ví voucher.
+          Đăng nhập vào Mart24 để theo dõi đơn hàng, tích điểm và sử dụng ví voucher.
         </p>
       </div>
 
       {serverError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
+          className="flex items-start gap-2.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
         >
           <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
           <span>{serverError}</span>
@@ -95,7 +95,7 @@ export default function LoginPage() {
             </label>
             <Link
               to="/auth/forgot-password"
-              className="text-xs font-medium text-foreground-muted hover:text-foreground hover:underline"
+              className="rounded-sm text-xs font-medium text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Quên mật khẩu?
             </Link>
@@ -127,7 +127,7 @@ export default function LoginPage() {
         Chưa có tài khoản?{" "}
         <Link
           to={registerHref}
-          className="font-medium text-foreground underline underline-offset-4"
+          className="rounded-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Đăng ký ngay
         </Link>

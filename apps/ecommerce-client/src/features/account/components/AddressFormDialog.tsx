@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,8 +6,16 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FormField, Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/lib/toast";
 import { accountApi } from "../api";
+import { VIETNAM_PROVINCES } from "../labels";
 import { addressSchema, type AddressFormValues } from "../schemas";
 import type { UpsertAddressPayload, UserAddressDto } from "../types";
 
@@ -71,7 +79,7 @@ export function AddressFormDialog({
         phone: editingAddress.phone ?? "",
         line1: editingAddress.line1,
         line2: editingAddress.line2 ?? "",
-        city: editingAddress.city,
+        city: editingAddress.city.trim(),
         state: editingAddress.state ?? "",
         postalCode: editingAddress.postalCode ?? "",
         country: editingAddress.country || "Việt Nam",
@@ -103,7 +111,7 @@ export function AddressFormDialog({
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["me", "addresses"] });
+      void queryClient.invalidateQueries({ queryKey: ["me", "addresses"] });
       toast.success(
         editingAddress
           ? "Đã cập nhật địa chỉ giao hàng."
@@ -119,13 +127,35 @@ export function AddressFormDialog({
   });
 
   const isDefault = watch("isDefault");
+  const selectedCity = watch("city");
+
+  const provinceOptions = useMemo(() => {
+    const trimmed = selectedCity.trim();
+    if (trimmed && !VIETNAM_PROVINCES.includes(trimmed)) {
+      return [trimmed, ...VIETNAM_PROVINCES];
+    }
+    return VIETNAM_PROVINCES;
+  }, [selectedCity]);
+
+  const isPending = saveMutation.isPending;
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isPending) return;
+    onOpenChange(nextOpen);
+  };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         title={editingAddress ? "Cập nhật địa chỉ" : "Thêm địa chỉ mới"}
         description="Thông tin địa chỉ dùng để giao hàng nhanh chóng khi đặt đơn."
         className="max-h-[90vh] overflow-y-auto"
+        onEscapeKeyDown={(e) => {
+          if (isPending) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (isPending) e.preventDefault();
+        }}
       >
         <form
           onSubmit={handleSubmit((values) => saveMutation.mutate(values))}
@@ -179,11 +209,23 @@ export function AddressFormDialog({
               required
               error={errors.city?.message}
             >
-              <Input
-                id="addr-city"
-                placeholder="TP. Hồ Chí Minh"
-                {...register("city")}
-              />
+              <Select
+                value={selectedCity}
+                onValueChange={(val) =>
+                  setValue("city", val, { shouldValidate: true })
+                }
+              >
+                <SelectTrigger id="addr-city">
+                  <SelectValue placeholder="Chọn Tỉnh / Thành phố" />
+                </SelectTrigger>
+                <SelectContent>
+                  {provinceOptions.map((province) => (
+                    <SelectItem key={province} value={province}>
+                      {province}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </FormField>
           </div>
 
@@ -267,12 +309,13 @@ export function AddressFormDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              disabled={isPending}
+              onClick={() => handleOpenChange(false)}
             >
               Hủy
             </Button>
-            <Button type="submit" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Đang lưu..." : "Lưu địa chỉ"}
+            <Button type="submit" disabled={isPending}>
+              {isPending ? "Đang lưu..." : "Lưu địa chỉ"}
             </Button>
           </div>
         </form>

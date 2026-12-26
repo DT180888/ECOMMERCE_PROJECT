@@ -79,13 +79,24 @@ export interface CheckoutPreviewResponse {
   appliedCoupon: string | null;
   shippingTier: string | null;
   estimatedDelivery: string | null;
+  pointsRedeemed?: number;
+  loyaltyDiscountMinor?: number;
+  availablePoints?: number;
+  maxRedeemablePoints?: number;
+  pointValueMinor?: number;
+  appliedAutoPromotionName?: string | null;
 }
 
+export type ShippingMethod = "STANDARD" | "EXPRESS" | "PICKUP";
+
 export interface CreateOrderPayload {
-  shipToAddressId: number;
+  shipToAddressId?: number | null;
   billToAddressId?: number | null;
   notes?: string | null;
   couponCode?: string | null;
+  pointsToRedeem?: number;
+  shippingMethod?: ShippingMethod;
+  paymentMethod?: "VIETQR" | "COD";
 }
 
 export interface CreateOrderResponse {

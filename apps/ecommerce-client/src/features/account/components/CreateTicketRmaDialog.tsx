@@ -190,23 +190,23 @@ export function CreateTicketRmaDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title={includeRma ? "Tạo yêu cầu đổi trả (RMA)" : "Gửi yêu cầu hỗ trợ"}
-        description="Đội ngũ CSKH sẽ phản hồi trực tiếp trong luồng hội thoại của bạn."
+        description="Đội ngũ CSKH Mart24 sẽ phản hồi trực tiếp trong luồng hội thoại của bạn."
         className="max-h-[90vh] max-w-xl overflow-y-auto"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
             <div
               role="alert"
-              className="rounded-lg border border-danger-border bg-danger-bg px-3.5 py-2.5 text-xs text-danger"
+              className="rounded-md border border-danger-border bg-danger-bg px-3.5 py-2.5 text-xs text-danger"
             >
               {formError}
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField label="Phân loại yêu cầu" required>
+            <FormField label="Phân loại yêu cầu" htmlFor="ticket-category" required>
               <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger>
+                <SelectTrigger id="ticket-category">
                   <SelectValue placeholder="Chọn phân loại" />
                 </SelectTrigger>
                 <SelectContent>
@@ -219,7 +219,11 @@ export function CreateTicketRmaDialog({
               </Select>
             </FormField>
 
-            <FormField label="Đơn hàng liên quan" required={includeRma}>
+            <FormField
+              label="Đơn hàng liên quan"
+              htmlFor="ticket-order"
+              required={includeRma}
+            >
               <Select
                 value={selectedOrderId}
                 onValueChange={(val) => {
@@ -227,17 +231,35 @@ export function CreateTicketRmaDialog({
                   setSelectedOrderItemId("");
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger id="ticket-order">
                   <SelectValue placeholder="Chọn đơn hàng" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Không gắn đơn hàng</SelectItem>
-                  {(ordersQuery.data?.items ?? []).map((ord) => (
-                    <SelectItem key={ord.orderId} value={String(ord.orderId)}>
-                      #{ord.orderNumber} · {formatDate(ord.createdAt)} ·{" "}
-                      {formatVND(ord.totalMinor)}
+                  {ordersQuery.isLoading ? (
+                    <SelectItem value="__loading" disabled>
+                      Đang tải danh sách đơn hàng...
                     </SelectItem>
-                  ))}
+                  ) : ordersQuery.isError ? (
+                    <SelectItem value="__error" disabled>
+                      Không tải được danh sách đơn hàng
+                    </SelectItem>
+                  ) : (ordersQuery.data?.items ?? []).length === 0 ? (
+                    <SelectItem value="__empty" disabled>
+                      Bạn chưa có đơn hàng nào
+                    </SelectItem>
+                  ) : (
+                    (ordersQuery.data?.items ?? []).map((ord) => (
+                      <SelectItem
+                        key={ord.orderId}
+                        value={String(ord.orderId)}
+                        className="price-text"
+                      >
+                        #{ord.orderNumber} · {formatDate(ord.createdAt)} ·{" "}
+                        {formatVND(ord.totalMinor)}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
             </FormField>
@@ -246,7 +268,7 @@ export function CreateTicketRmaDialog({
           <FormField label="Tiêu đề" htmlFor="ticket-subject" required>
             <Input
               id="ticket-subject"
-              placeholder="Ví dụ: Sản phẩm giao bị sai kích cỡ / Cần hỗ trợ đơn hàng"
+              placeholder="Ví dụ: Sản phẩm giao chưa đúng phân loại / Cần hỗ trợ đơn hàng"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
             />
@@ -262,7 +284,7 @@ export function CreateTicketRmaDialog({
             />
           </FormField>
 
-          <div className="rounded-xl border border-border bg-surface-subtle p-4">
+          <div className="rounded-md border border-border bg-surface-subtle p-4">
             <div className="flex items-center gap-2.5">
               <Checkbox
                 id="ticket-include-rma"
@@ -293,7 +315,11 @@ export function CreateTicketRmaDialog({
                   </p>
                 ) : (
                   <>
-                    <FormField label="Sản phẩm đổi trả" required>
+                    <FormField
+                      label="Sản phẩm đổi trả"
+                      htmlFor="rma-order-item"
+                      required
+                    >
                       <Select
                         value={selectedOrderItemId}
                         onValueChange={(val) => {
@@ -301,7 +327,7 @@ export function CreateTicketRmaDialog({
                           setRmaQuantity(1);
                         }}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger id="rma-order-item">
                           <SelectValue placeholder="Chọn sản phẩm" />
                         </SelectTrigger>
                         <SelectContent>
@@ -337,14 +363,18 @@ export function CreateTicketRmaDialog({
                         />
                       </FormField>
 
-                      <FormField label="Phương án xử lý" required>
+                      <FormField
+                        label="Phương án xử lý"
+                        htmlFor="rma-resolution"
+                        required
+                      >
                         <Select
                           value={resolutionAction}
                           onValueChange={(v) =>
                             setResolutionAction(v as RmaResolutionAction)
                           }
                         >
-                          <SelectTrigger>
+                          <SelectTrigger id="rma-resolution">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -361,7 +391,7 @@ export function CreateTicketRmaDialog({
                     <FormField label="Lý do đổi trả" htmlFor="rma-reason" required>
                       <Input
                         id="rma-reason"
-                        placeholder="Ví dụ: Lỗi đường may, không vừa kích cỡ..."
+                        placeholder="Ví dụ: Sản phẩm bị lỗi bao bì, không đúng mẫu đã đặt..."
                         value={rmaReason}
                         onChange={(e) => setRmaReason(e.target.value)}
                       />

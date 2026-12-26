@@ -41,11 +41,11 @@ export default function ForgotPasswordPage() {
   if (sentTo) {
     return (
       <div className="space-y-5 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-pill bg-success-bg text-success">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-bg text-success">
           <CheckCircle className="h-6 w-6" weight="fill" />
         </div>
         <div className="space-y-1.5">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Đã gửi hướng dẫn khôi phục
           </h1>
           <p className="text-sm leading-relaxed text-foreground-muted">
@@ -64,7 +64,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Quên mật khẩu
         </h1>
         <p className="text-sm text-foreground-muted">
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
       {serverError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
+          className="flex items-start gap-2.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
         >
           <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
           <span>{serverError}</span>
@@ -112,7 +112,7 @@ export default function ForgotPasswordPage() {
         Nhớ mật khẩu của bạn?{" "}
         <Link
           to="/auth/login"
-          className="font-medium text-foreground underline underline-offset-4"
+          className="rounded-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Đăng nhập
         </Link>

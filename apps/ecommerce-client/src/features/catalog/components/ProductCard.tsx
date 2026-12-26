@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Handbag, SpinnerGap } from "@phosphor-icons/react";
+import { Minus, Plus, ShoppingCartSimple, SpinnerGap } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { formatVND } from "@/lib/format";
 import { buildImgSrc, FALLBACK_PRODUCT_IMAGE } from "@/lib/media";
@@ -17,12 +17,17 @@ export interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const navigate = useNavigate();
-  const { addItem } = useSmartCart();
+  const { items: cartItems, addItem, updateItem, removeItem } = useSmartCart();
   const [quickAdding, setQuickAdding] = useState(false);
 
   const productHref = `/product/${product.slug}-${product.productId}`;
   const isOutOfStock = product.skuCount <= 0;
   const activePromo = product.promotions?.[0] ?? null;
+
+  const cartItem =
+    product.skuCount === 1 && product.defaultSkuId
+      ? cartItems.find((c) => c.skuId === product.defaultSkuId)
+      : undefined;
 
   const promoBadgeLabel = activePromo
     ? activePromo.type === 0
@@ -44,6 +49,27 @@ export function ProductCard({ product }: ProductCardProps) {
 
     setQuickAdding(true);
     try {
+      if (product.defaultSkuId) {
+        const available = product.defaultSkuAvailable ?? 0;
+        if (available <= 0) {
+          toast.error("Sản phẩm này hiện đã hết hàng.");
+          return;
+        }
+        await addItem({
+          skuId: product.defaultSkuId,
+          productId: product.productId,
+          productSlug: product.slug,
+          productName: product.name,
+          skuName: product.defaultSkuCode ?? product.name,
+          skuCode: product.defaultSkuCode ?? undefined,
+          imageUrl: product.thumbnailUrl,
+          unitPrice: product.minPriceMinor,
+          availableStock: available,
+          quantity: 1,
+        });
+        return;
+      }
+
       const res = await http.get<ProductDetailDto>(
         `/api/v1/products/${product.productId}`
       );
@@ -81,8 +107,8 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <article className="group flex flex-col">
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-surface-subtle">
+    <article className="group card-lift flex flex-col overflow-hidden rounded-lg border border-border bg-surface p-3 shadow-card transition-colors hover:border-border-strong">
+      <div className="relative aspect-square w-full overflow-hidden rounded-md bg-surface">
         <Link to={productHref} className="block h-full w-full">
           <img
             src={buildImgSrc(product.thumbnailUrl)}
@@ -91,21 +117,23 @@ export function ProductCard({ product }: ProductCardProps) {
             onError={(e) => {
               e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
             }}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            className="photo-zoom h-full w-full object-cover"
           />
         </Link>
 
-        <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-col gap-1.5">
+        <div className="pointer-events-none absolute left-2 top-2 flex flex-col gap-1">
           {isOutOfStock ? (
-            <Badge variant="neutral" className="bg-surface/95">
+            <Badge variant="neutral" className="bg-surface/95 text-[11px]">
               Hết hàng
             </Badge>
           ) : promoBadgeLabel ? (
-            <Badge variant="primary">{promoBadgeLabel}</Badge>
+            <span className="inline-flex items-center rounded-sm bg-danger px-2 py-0.5 text-[11px] font-bold text-white">
+              {promoBadgeLabel}
+            </span>
           ) : null}
         </div>
 
-        <div className="absolute right-2.5 top-2.5">
+        <div className="absolute right-2 top-2">
           <WishlistButton
             variant="overlay"
             item={{
@@ -119,46 +147,114 @@ export function ProductCard({ product }: ProductCardProps) {
             }}
           />
         </div>
-
-        {!isOutOfStock && (
-          <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100">
-            <button
-              type="button"
-              disabled={quickAdding}
-              onClick={handleQuickAdd}
-              className="pointer-events-auto flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface/95 px-3 text-xs font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-primary hover:text-primary-foreground hover:border-primary disabled:opacity-60 cursor-pointer"
-            >
-              {quickAdding ? (
-                <SpinnerGap className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Handbag className="h-3.5 w-3.5" />
-              )}
-              <span>
-                {product.skuCount > 1 ? "Chọn phân loại" : "Thêm nhanh"}
-              </span>
-            </button>
-          </div>
-        )}
       </div>
 
-      <div className="mt-3 space-y-1">
-        {product.brandName && (
-          <p className="text-xs text-foreground-subtle">{product.brandName}</p>
-        )}
-        <Link
-          to={productHref}
-          className="line-clamp-1 text-sm font-medium text-foreground hover:underline"
-        >
-          {product.name}
-        </Link>
-        <div className="flex items-baseline gap-2 pt-0.5">
-          <span className="price-text text-sm font-semibold text-foreground">
-            {formatVND(product.minPriceMinor)}
-          </span>
-          {product.maxPriceMinor > product.minPriceMinor && (
-            <span className="price-text text-xs text-foreground-subtle">
-              – {formatVND(product.maxPriceMinor)}
-            </span>
+      <div className="mt-2.5 flex flex-1 flex-col justify-between gap-2">
+        <div className="space-y-1">
+          {product.brandName && (
+            <p className="truncate text-[11px] font-medium text-foreground-subtle">
+              {product.brandName}
+            </p>
+          )}
+          <Link
+            to={productHref}
+            className="line-clamp-2 min-h-[36px] text-[13px] font-medium leading-[1.38] text-foreground transition-colors group-hover:text-primary"
+          >
+            {product.name}
+          </Link>
+        </div>
+
+        <div className="flex items-end justify-between gap-1.5 pt-1">
+          <div className="min-w-0">
+            <div className="price-text text-[15px] font-bold leading-tight text-primary">
+              {formatVND(product.minPriceMinor)}
+            </div>
+            {product.maxPriceMinor > product.minPriceMinor ? (
+              <div className="price-text text-[11px] text-foreground-subtle">
+                ~ {formatVND(product.maxPriceMinor)}
+              </div>
+            ) : (
+              <div className="text-[11px] font-medium text-foreground-subtle">
+                {isOutOfStock
+                  ? "Tạm hết hàng"
+                  : product.skuCount > 1
+                    ? `${product.skuCount} phân loại`
+                    : "Chính hãng 100%"}
+              </div>
+            )}
+          </div>
+
+          {!isOutOfStock && (
+            <div className="shrink-0">
+              {cartItem ? (
+                <div
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-pill border border-primary bg-primary-soft px-1.5 text-xs font-semibold text-primary sm:h-9"
+                >
+                  <button
+                    type="button"
+                    aria-label="Giảm số lượng"
+                    disabled={quickAdding}
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (cartItem.quantity <= 1) {
+                        await removeItem(cartItem);
+                      } else {
+                        await updateItem(cartItem, {
+                          quantity: cartItem.quantity - 1,
+                        });
+                      }
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-pill hover:bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Minus className="h-3.5 w-3.5" weight="bold" />
+                  </button>
+                  <span className="min-w-[18px] text-center tabular-nums">
+                    {cartItem.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Tăng số lượng"
+                    disabled={quickAdding}
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      await updateItem(cartItem, {
+                        quantity: cartItem.quantity + 1,
+                      });
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-pill hover:bg-surface cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Plus className="h-3.5 w-3.5" weight="bold" />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={
+                    product.skuCount > 1
+                      ? `Chọn phân loại cho ${product.name}`
+                      : `Thêm nhanh ${product.name} vào giỏ`
+                  }
+                  title={
+                    product.skuCount > 1 ? "Chọn phân loại" : "Thêm vào giỏ"
+                  }
+                  disabled={quickAdding}
+                  onClick={handleQuickAdd}
+                  className="btn-press inline-flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9 sm:w-10"
+                >
+                  {quickAdding ? (
+                    <SpinnerGap className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ShoppingCartSimple className="h-4 w-4" weight="bold" />
+                  )}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

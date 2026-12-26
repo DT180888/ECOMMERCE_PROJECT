@@ -17,16 +17,18 @@ export function FreeshipBar({ subtotalMinor, className }: FreeshipBarProps) {
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center gap-2 text-xs text-foreground">
-        <Truck className="h-4 w-4 shrink-0 text-foreground-muted" />
+        <Truck className="h-4 w-4 shrink-0 text-primary" />
         {remaining === 0 ? (
           <span>
             Đơn hàng đã đủ điều kiện{" "}
-            <strong className="font-semibold">miễn phí vận chuyển</strong>
+            <strong className="font-semibold text-primary">
+              miễn phí vận chuyển
+            </strong>
           </span>
         ) : (
           <span>
             Mua thêm{" "}
-            <strong className="price-text font-semibold">
+            <strong className="price-text font-semibold text-primary">
               {formatVND(remaining)}
             </strong>{" "}
             để được miễn phí vận chuyển

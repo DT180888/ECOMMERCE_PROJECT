@@ -74,11 +74,11 @@ export function VoucherPicker({
   };
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-5">
+    <section className="mobile-bleed-surface p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Ticket className="h-4 w-4 text-foreground" weight="duotone" />
-          <h3 className="text-sm font-semibold text-foreground">
+          <Ticket className="h-4 w-4 text-primary" weight="duotone" />
+          <h3 className="text-sm font-bold tracking-tight text-foreground">
             Mã giảm giá &amp; Voucher
           </h3>
         </div>
@@ -113,7 +113,7 @@ export function VoucherPicker({
               type="button"
               onClick={handleClear}
               aria-label="Xóa mã giảm giá"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-foreground-subtle hover:text-foreground cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-sm text-foreground-subtle hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-4 w-4" />
             </button>
@@ -132,25 +132,26 @@ export function VoucherPicker({
       {isCouponRejected ? (
         <div
           role="alert"
-          className="mt-2.5 flex items-start gap-2 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning"
+          className="mt-2.5 flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning"
         >
           <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
           <span>
-            Mã <span className="font-semibold">{normalizedEntered}</span> không hợp lệ, đã hết hạn hoặc đơn hàng chưa đạt điều kiện áp dụng.
+            Mã <span className="price-text font-semibold">{normalizedEntered}</span> không hợp lệ, đã hết hạn hoặc đơn hàng chưa đạt điều kiện áp dụng.
           </span>
         </div>
       ) : null}
 
       {isCouponApplied ? (
-        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-success-border bg-success-bg px-3 py-2 text-xs text-success">
+        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-md border border-success-border bg-success-bg px-3 py-2 text-xs text-success">
           <span className="flex items-center gap-1.5">
             <Tag className="h-3.5 w-3.5 shrink-0" weight="fill" />
-            Đang áp dụng mã <span className="font-semibold">{normalizedApplied}</span>
+            Đang áp dụng mã{" "}
+            <span className="price-text font-semibold">{normalizedApplied}</span>
           </span>
           <button
             type="button"
             onClick={handleClear}
-            className="font-medium underline underline-offset-2 hover:opacity-80 cursor-pointer"
+            className="rounded-sm font-medium underline underline-offset-2 hover:opacity-80 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Gỡ mã
           </button>
@@ -164,8 +165,8 @@ export function VoucherPicker({
 
         {vouchersLoading ? (
           <div className="space-y-2">
-            <Skeleton className="h-14 w-full rounded-lg" />
-            <Skeleton className="h-14 w-full rounded-lg" />
+            <Skeleton className="h-14 w-full rounded-md" />
+            <Skeleton className="h-14 w-full rounded-md" />
           </div>
         ) : !vouchers || vouchers.length === 0 ? (
           <p className="text-xs text-foreground-subtle">
@@ -182,18 +183,18 @@ export function VoucherPicker({
                   type="button"
                   onClick={() => handleSelectVoucher(voucher.code)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-lg border p-2.5 text-left transition-colors cursor-pointer",
+                    "flex w-full items-center justify-between gap-3 rounded-md border p-2.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
-                      ? "border-primary bg-surface-subtle/70"
-                      : "border-border bg-surface hover:border-border-strong hover:bg-surface-hover/50"
+                      ? "border-primary bg-primary-soft"
+                      : "border-border bg-surface hover:border-border-strong hover:bg-surface-subtle"
                   )}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-foreground">
+                      <span className="price-text text-xs font-bold text-foreground">
                         {voucher.code}
                       </span>
-                      <Badge variant="neutral">
+                      <Badge variant="neutral" className="price-text">
                         {formatVoucherBenefit(voucher)}
                       </Badge>
                     </div>
@@ -201,12 +202,17 @@ export function VoucherPicker({
                       {voucher.promotion?.name ?? "Mã ưu đãi thành viên"}
                     </p>
                     {voucher.promotion?.endsAt ? (
-                      <p className="mt-0.5 text-[11px] text-foreground-subtle">
+                      <p className="price-text mt-0.5 text-[11px] text-foreground-subtle">
                         HSD: {formatDate(voucher.promotion.endsAt)}
                       </p>
                     ) : null}
                   </div>
-                  <span className="shrink-0 text-xs font-medium text-foreground">
+                  <span
+                    className={cn(
+                      "shrink-0 text-xs font-semibold",
+                      active ? "text-primary" : "text-foreground"
+                    )}
+                  >
                     {active ? "Đang chọn" : "Chọn"}
                   </span>
                 </button>

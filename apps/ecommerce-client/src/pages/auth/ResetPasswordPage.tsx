@@ -36,7 +36,7 @@ export default function ResetPasswordPage() {
   if (!userId || !token) {
     return (
       <div className="space-y-4 text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Liên kết không hợp lệ
         </h1>
         <p className="text-sm text-foreground-muted">
@@ -71,18 +71,18 @@ export default function ResetPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Đặt lại mật khẩu mới
         </h1>
         <p className="text-sm text-foreground-muted">
-          Nhập mật khẩu mới cho tài khoản của bạn.
+          Nhập mật khẩu mới cho tài khoản Mart24 của bạn.
         </p>
       </div>
 
       {serverError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
+          className="flex items-start gap-2.5 rounded-md border border-danger-border bg-danger-bg px-3.5 py-3 text-sm text-danger"
         >
           <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="fill" />
           <span>{serverError}</span>

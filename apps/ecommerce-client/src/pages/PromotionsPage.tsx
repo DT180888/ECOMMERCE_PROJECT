@@ -4,6 +4,7 @@ import { Ticket } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageBreadcrumb } from "@/components/layout/PageBreadcrumb";
 import { useAuthStore } from "@/features/auth/store";
 import {
   PromotionCard,
@@ -27,13 +28,15 @@ export default function PromotionsPage() {
   const promotions = promotionsQuery.data ?? [];
 
   return (
-    <div className="store-container py-8 lg:py-12 space-y-8">
-      <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <div className="store-container flex flex-col gap-5 py-4 pb-12 md:gap-6 md:py-5 lg:py-6">
+      <PageBreadcrumb items={[{ label: "Ưu đãi & Voucher" }]} />
+
+      <div className="mobile-gutter flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Ưu đãi &amp; Voucher
           </h1>
-          <p className="mt-1 text-sm text-foreground-muted">
+          <p className="mt-1.5 text-sm text-foreground-muted">
             Sưu tầm mã giảm giá trực tiếp vào ví tài khoản để áp dụng khi thanh
             toán.
           </p>
@@ -47,9 +50,9 @@ export default function PromotionsPage() {
       </div>
 
       {promotionsQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
-            <Skeleton key={idx} className="h-56 w-full rounded-xl" />
+            <Skeleton key={idx} className="h-56 w-full rounded-none sm:rounded-lg" />
           ))}
         </div>
       ) : promotions.length === 0 ? (
@@ -64,7 +67,7 @@ export default function PromotionsPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {promotions.map((promo) => (
             <PromotionCard
               key={promo.promotionId}

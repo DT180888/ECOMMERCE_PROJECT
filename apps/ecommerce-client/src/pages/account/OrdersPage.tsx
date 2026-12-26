@@ -1,98 +1,117 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Package } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { accountApi, StatusBadge } from "@/features/account";
+import { accountApi, QueryErrorState, StatusBadge } from "@/features/account";
 import {
   formatDateTime,
   formatVND,
   getOrderStatusMeta,
 } from "@/lib/format";
-import { buildImgSrc } from "@/lib/media";
+import { buildImgSrc, FALLBACK_PRODUCT_IMAGE } from "@/lib/media";
 import { queryKeys } from "@/lib/queryKeys";
 
 const PAGE_SIZE = 10;
 
 const ORDER_TABS = [
-  { key: "all", label: "Tất cả" },
-  { key: "awaiting", label: "Chờ thanh toán" },
-  { key: "processing", label: "Đang xử lý" },
-  { key: "shipping", label: "Đang giao" },
-  { key: "completed", label: "Hoàn tất" },
-  { key: "cancelled", label: "Đã hủy / Hoàn tiền" },
+  { key: "all", label: "Tất cả", statuses: undefined },
+  { key: "pending", label: "Chờ xác nhận", statuses: "0,1" },
+  { key: "processing", label: "Đang xử lý", statuses: "2,3" },
+  { key: "shipping", label: "Đang giao", statuses: "4" },
+  { key: "completed", label: "Đã giao / Hoàn tất", statuses: "8,5" },
+  { key: "cancelled", label: "Đã hủy / Hoàn tiền", statuses: "6,7" },
 ] as const;
 
 type OrderTabKey = (typeof ORDER_TABS)[number]["key"];
 
-function matchesOrderTab(status: number, tab: OrderTabKey): boolean {
-  switch (tab) {
-    case "all":
-      return true;
-    case "awaiting":
-      return status === 0 || status === 1;
-    case "processing":
-      return status === 2 || status === 3;
-    case "shipping":
-      return status === 4;
-    case "completed":
-      return status === 5 || status === 8;
-    case "cancelled":
-      return status === 6 || status === 7;
+function parseOrderTab(raw: string | null): OrderTabKey {
+  if (raw && ORDER_TABS.some((t) => t.key === raw)) {
+    return raw as OrderTabKey;
   }
+  return "all";
 }
 
 export default function OrdersPage() {
-  const [activeTab, setActiveTab] = useState<OrderTabKey>("all");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = parseOrderTab(searchParams.get("tab"));
   const [page, setPage] = useState(1);
 
   const isFiltered = activeTab !== "all";
-  const queryParams = isFiltered
-    ? { page: 1, size: 50 }
-    : { page, size: PAGE_SIZE };
+  const activeTabConfig =
+    ORDER_TABS.find((t) => t.key === activeTab) ?? ORDER_TABS[0];
+  const queryParams = {
+    page,
+    size: PAGE_SIZE,
+    ...(activeTabConfig.statuses ? { statuses: activeTabConfig.statuses } : {}),
+  };
 
   const ordersQuery = useQuery({
     queryKey: queryKeys.orders.list(queryParams),
     queryFn: () => accountApi.getOrders(queryParams),
   });
 
-  const rawItems = ordersQuery.data?.items ?? [];
-  const filteredItems = isFiltered
-    ? rawItems.filter((item) => matchesOrderTab(item.status, activeTab))
-    : rawItems;
-
-  const totalCount = isFiltered
-    ? filteredItems.length
-    : (ordersQuery.data?.total ?? 0);
-
-  const displayedItems = isFiltered
-    ? filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-    : filteredItems;
+  const displayedItems = ordersQuery.data?.items ?? [];
+  const totalCount = ordersQuery.data?.total ?? 0;
 
   const handleTabChange = (nextTab: string) => {
-    setActiveTab(nextTab as OrderTabKey);
+    const validTab = parseOrderTab(nextTab);
     setPage(1);
+    if (validTab === "all") {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ tab: validTab }, { replace: true });
+    }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-border pb-4">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Đơn hàng của tôi
-        </h1>
-        <p className="mt-1 text-sm text-foreground-muted">
-          Tra cứu trạng thái thanh toán, vận chuyển và yêu cầu hỗ trợ đơn hàng.
-        </p>
+    <>
+      <h1 className="sr-only">Đơn hàng của tôi</h1>
+      <div className="flex flex-col gap-3 sm:gap-4">
+
+      {/* Mobile: Select dropdown (< md) */}
+      <div className="mobile-gutter md:hidden">
+        <Select value={activeTab} onValueChange={handleTabChange}>
+          <SelectTrigger
+            aria-label="Lọc đơn hàng theo trạng thái"
+            className="bg-surface shadow-card"
+          >
+            <SelectValue placeholder="Chọn trạng thái" />
+          </SelectTrigger>
+          <SelectContent>
+            {ORDER_TABS.map((tab) => (
+              <SelectItem key={tab.key} value={tab.key}>
+                {tab.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <Tabs value={activeTab} onValueChange={handleTabChange}>
-        <TabsList className="w-full justify-start overflow-x-auto">
+      {/* Tablet & Desktop: 6-column evenly spaced Shopee-style bar (>= md) */}
+      <Tabs
+        value={activeTab}
+        onValueChange={handleTabChange}
+        className="hidden md:block"
+      >
+        <TabsList className="grid h-auto w-full grid-cols-6 overflow-hidden rounded-lg border border-border bg-surface p-0 shadow-card">
           {ORDER_TABS.map((tab) => (
-            <TabsTrigger key={tab.key} value={tab.key}>
+            <TabsTrigger
+              key={tab.key}
+              value={tab.key}
+              className="h-11 rounded-none border-b-2 border-transparent px-2 text-center text-xs text-foreground-muted hover:text-foreground focus-visible:ring-inset data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none xl:text-[13px]"
+            >
               {tab.label}
             </TabsTrigger>
           ))}
@@ -100,74 +119,92 @@ export default function OrdersPage() {
       </Tabs>
 
       {ordersQuery.isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
-          <Skeleton className="h-24 w-full rounded-xl" />
+        <div className="space-y-3 px-4 sm:px-0">
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+        </div>
+      ) : ordersQuery.isError ? (
+        <div className="px-4 sm:px-0">
+          <QueryErrorState
+            title="Không thể tải danh sách đơn hàng"
+            onRetry={() => void ordersQuery.refetch()}
+            isRetrying={ordersQuery.isFetching}
+          />
         </div>
       ) : displayedItems.length === 0 ? (
-        <EmptyState
-          icon={<Package className="h-6 w-6" />}
-          title="Không có đơn hàng nào"
-          description={
-            isFiltered
-              ? "Không tìm thấy đơn hàng ở trạng thái này."
-              : "Bạn chưa đặt đơn hàng nào."
-          }
-          action={
-            isFiltered ? (
-              <Button variant="outline" onClick={() => handleTabChange("all")}>
-                Xem tất cả đơn hàng
-              </Button>
-            ) : (
-              <Button asChild>
-                <Link to="/catalog">Khám phá sản phẩm</Link>
-              </Button>
-            )
-          }
-        />
+        <div className="mobile-bleed-surface">
+          <EmptyState
+            icon={<Package className="h-6 w-6" />}
+            title="Không có đơn hàng nào"
+            description={
+              isFiltered
+                ? "Không tìm thấy đơn hàng ở trạng thái này."
+                : "Bạn chưa đặt đơn hàng nào."
+            }
+            action={
+              isFiltered ? (
+                <Button variant="outline" onClick={() => handleTabChange("all")}>
+                  Xem tất cả đơn hàng
+                </Button>
+              ) : (
+                <Button asChild>
+                  <Link to="/catalog">Khám phá sản phẩm</Link>
+                </Button>
+              )
+            }
+          />
+        </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <div className="space-y-3">
             {displayedItems.map((order) => (
               <div
                 key={order.orderId}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-border-strong"
+                className="mobile-bleed-surface flex flex-col gap-3.5 p-4 transition-colors hover:border-border-strong sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   <img
                     src={buildImgSrc(order.firstItemImageUrl)}
                     alt={order.firstItemProductName || order.orderNumber}
-                    className="h-16 w-16 shrink-0 rounded-lg border border-border bg-surface-subtle object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
+                    }}
+                    className="h-14 w-14 shrink-0 rounded-md bg-surface-subtle object-cover sm:h-16 sm:w-16"
                   />
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-foreground">
+                      <span className="price-text font-mono text-sm font-semibold text-foreground">
                         #{order.orderNumber}
                       </span>
                       <StatusBadge meta={getOrderStatusMeta(order.status)} />
                     </div>
                     <p className="truncate text-sm text-foreground">
                       {order.firstItemProductName || "Sản phẩm"}
-                      {order.itemCount > 1
-                        ? ` (+${order.itemCount - 1} sản phẩm)`
-                        : ""}
+                      {order.itemCount > 1 && (
+                        <span className="price-text text-foreground-muted">
+                          {` (+${order.itemCount - 1} sản phẩm)`}
+                        </span>
+                      )}
                     </p>
-                    <p className="text-xs text-foreground-muted">
+                    <p className="price-text text-xs text-foreground-muted">
                       Đặt lúc {formatDateTime(order.createdAt)}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4 ml-auto">
-                  <div className="text-right">
+                <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
+                  <div className="sm:text-right">
                     <p className="text-xs text-foreground-muted">Tổng cộng</p>
-                    <p className="text-base font-semibold text-foreground price-text">
+                    <p className="price-text text-base font-bold text-primary">
                       {formatVND(order.totalMinor)}
                     </p>
                   </div>
                   <Button variant="outline" size="sm" asChild>
-                    <Link to={`/account/orders/${order.orderId}`}>
+                    <Link
+                      to={`/account/orders/${order.orderId}`}
+                      aria-label={`Xem chi tiết đơn hàng ${order.orderNumber}`}
+                    >
                       Xem chi tiết
                     </Link>
                   </Button>
@@ -176,14 +213,17 @@ export default function OrdersPage() {
             ))}
           </div>
 
-          <Pagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={totalCount}
-            onPageChange={setPage}
-          />
+          <div className="px-4 sm:px-0">
+            <Pagination
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={totalCount}
+              onPageChange={setPage}
+            />
+          </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

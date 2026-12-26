@@ -27,8 +27,8 @@ export function ProductSpecs({ description, attributes }: ProductSpecsProps) {
           </p>
         ) : (
           <p className="text-foreground-subtle">
-            Thiết kế tối giản, hoàn thiện tỉ mỉ với chất liệu thoáng nhẹ phù hợp
-            sử dụng hàng ngày.
+            Sản phẩm chính hãng tại Mart24, đảm bảo chất lượng và nguồn gốc xuất
+            xứ rõ ràng.
           </p>
         )}
       </AccordionItem>
@@ -55,7 +55,7 @@ export function ProductSpecs({ description, attributes }: ProductSpecsProps) {
         <ul className="space-y-1.5 text-sm text-foreground-muted">
           <li>• Miễn phí vận chuyển cho đơn hàng từ 500.000đ.</li>
           <li>• Kiểm tra sản phẩm trước khi thanh toán khi nhận hàng.</li>
-          <li>• Hỗ trợ đổi size trong 14 ngày nếu sản phẩm còn nguyên tem mác.</li>
+          <li>• Hỗ trợ đổi trả trong 14 ngày nếu sản phẩm còn nguyên tem nhãn, bao bì.</li>
         </ul>
       </AccordionItem>
     </div>

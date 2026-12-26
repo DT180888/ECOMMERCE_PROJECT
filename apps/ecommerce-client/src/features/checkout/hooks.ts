@@ -45,20 +45,30 @@ export function useMyVouchers() {
 
 export function useCheckoutPreview(
   shipToAddressId: number | null,
-  couponCode: string | null
+  couponCode: string | null,
+  pointsToRedeem = 0,
+  shippingMethod = "STANDARD"
 ) {
   const trimmedCode = couponCode?.trim() || null;
+  const safePoints = Math.max(0, Math.floor(pointsToRedeem));
+  const isPickup = shippingMethod === "PICKUP";
   return useQuery({
-    queryKey: queryKeys.checkout.preview({
-      shipToAddressId,
-      couponCode: trimmedCode,
-    }),
+    queryKey: [
+      ...queryKeys.checkout.preview({
+        shipToAddressId,
+        couponCode: trimmedCode,
+        pointsToRedeem: safePoints,
+      }),
+      shippingMethod,
+    ],
     queryFn: () =>
       checkoutApi.getCheckoutPreview({
-        shipToAddressId: shipToAddressId as number,
+        shipToAddressId: shipToAddressId ?? undefined,
         couponCode: trimmedCode,
+        pointsToRedeem: safePoints,
+        shippingMethod,
       }),
-    enabled: Boolean(shipToAddressId && shipToAddressId > 0),
+    enabled: isPickup || Boolean(shipToAddressId && shipToAddressId > 0),
     placeholderData: keepPreviousData,
   });
 }
@@ -72,6 +82,7 @@ export function useCreateOrder() {
         queryClient.invalidateQueries({ queryKey: queryKeys.cart.remote }),
         queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.promotions.myVouchers }),
+        queryClient.invalidateQueries({ queryKey: ["me", "loyalty"] }),
       ]);
     },
     onError: (err) => {

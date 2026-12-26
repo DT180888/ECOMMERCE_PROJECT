@@ -7,34 +7,16 @@ export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:5152"
 ).replace(/\/+$/, "");
 
-const ACCESS_TOKEN_KEY = "storefront_access_token";
 export const AUTH_EXPIRED_EVENT = "storefront:auth-expired";
 
 let memoryToken: string | null = null;
 
 export function getStoredAccessToken(): string | null {
-  if (memoryToken) return memoryToken;
-  if (typeof window === "undefined") return null;
-  try {
-    memoryToken = window.localStorage.getItem(ACCESS_TOKEN_KEY);
-    return memoryToken;
-  } catch {
-    return null;
-  }
+  return memoryToken;
 }
 
 export function setStoredAccessToken(token: string | null): void {
   memoryToken = token;
-  if (typeof window === "undefined") return;
-  try {
-    if (token) {
-      window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
-    } else {
-      window.localStorage.removeItem(ACCESS_TOKEN_KEY);
-    }
-  } catch {
-    // Ignore storage quota errors
-  }
 }
 
 interface ApiEnvelope<T = unknown> {

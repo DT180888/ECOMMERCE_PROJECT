@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CaretRight, Handbag, Minus, Package, Plus } from "@phosphor-icons/react";
+import { Handbag, Minus, Package, Plus } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageBreadcrumb } from "@/components/layout/PageBreadcrumb";
 import { formatVND } from "@/lib/format";
 import { useSmartCart } from "@/features/cart";
 import { WishlistButton } from "@/features/wishlist";
-import { useCategoryBreadcrumb } from "@/features/catalog";
+import {
+  ProductCard,
+  useCategoryBreadcrumb,
+  useProductsList,
+} from "@/features/catalog";
 import {
   ImageGallery,
   ProductSpecs,
@@ -36,6 +41,19 @@ export default function ProductDetailPage() {
   const primaryCategoryId = product?.categoryIds[0] ?? null;
   const breadcrumbQuery = useCategoryBreadcrumb(primaryCategoryId);
   const breadcrumbs = breadcrumbQuery.data?.items ?? [];
+  const relatedSlug = breadcrumbs[breadcrumbs.length - 1]?.slug;
+  const relatedQuery = useProductsList({
+    categorySlug: relatedSlug || undefined,
+    size: 5,
+    sortBy: "created_desc",
+  });
+  const relatedProducts = useMemo(
+    () =>
+      (relatedQuery.data?.items ?? [])
+        .filter((item) => item.productId !== product?.productId)
+        .slice(0, 4),
+    [relatedQuery.data?.items, product?.productId]
+  );
 
   const { addItem, isAdding } = useSmartCart();
   const [selectedSku, setSelectedSku] = useState<SkuItem | null>(null);
@@ -59,7 +77,7 @@ export default function ProductDetailPage() {
 
   if (!productId) {
     return (
-      <div className="store-container py-12">
+      <div className="store-container py-10">
         <EmptyState
           icon={<Package className="h-5 w-5" />}
           title="Đường dẫn sản phẩm không hợp lệ"
@@ -75,16 +93,16 @@ export default function ProductDetailPage() {
 
   if (productQuery.isLoading) {
     return (
-      <div className="store-container py-8 lg:py-12">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <Skeleton className="aspect-[3/4] w-full rounded-xl" />
+      <div className="store-container pt-0 pb-12 sm:py-4 md:py-5 lg:py-6">
+        <div className="mobile-bleed-surface grid gap-8 border-t-0 p-4 sm:border-t sm:p-6 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <Skeleton className="aspect-square w-full rounded-md" />
           </div>
-          <div className="space-y-4 lg:col-span-5">
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-8 w-3/4" />
-            <Skeleton className="h-7 w-36" />
-            <Skeleton className="h-32 w-full rounded-xl" />
+          <div className="space-y-4 lg:col-span-6">
+            <Skeleton className="h-5 w-24 rounded-sm" />
+            <Skeleton className="h-8 w-3/4 rounded-md" />
+            <Skeleton className="h-7 w-36 rounded-md" />
+            <Skeleton className="h-32 w-full rounded-md" />
           </div>
         </div>
       </div>
@@ -93,7 +111,7 @@ export default function ProductDetailPage() {
 
   if (productQuery.isError || !product) {
     return (
-      <div className="store-container py-12">
+      <div className="store-container py-10">
         <EmptyState
           icon={<Package className="h-5 w-5" />}
           title="Không tìm thấy sản phẩm"
@@ -136,40 +154,22 @@ export default function ProductDetailPage() {
     });
   };
 
+  const breadcrumbItems = [
+    { label: "Sản phẩm", to: "/catalog" },
+    ...breadcrumbs.map((crumb) => ({
+      label: crumb.name,
+      to: `/catalog?categorySlug=${encodeURIComponent(crumb.slug)}`,
+    })),
+    { label: product.name },
+  ];
+
   return (
-    <div className="store-container py-8 lg:py-12 space-y-14">
-      {/* Hierarchical Breadcrumb */}
-      <nav
-        aria-label="Đường dẫn"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-foreground-muted"
-      >
-        <Link to="/" className="hover:text-foreground">
-          Trang chủ
-        </Link>
-        <CaretRight className="h-3 w-3 text-foreground-subtle" aria-hidden="true" />
-        <Link to="/catalog" className="hover:text-foreground">
-          Sản phẩm
-        </Link>
-        {breadcrumbs.map((crumb) => (
-          <span key={crumb.categoryId} className="inline-flex items-center gap-1.5">
-            <CaretRight className="h-3 w-3 text-foreground-subtle" aria-hidden="true" />
-            <Link
-              to={`/catalog?categorySlug=${encodeURIComponent(crumb.slug)}`}
-              className="hover:text-foreground"
-            >
-              {crumb.name}
-            </Link>
-          </span>
-        ))}
-        <CaretRight className="h-3 w-3 text-foreground-subtle" aria-hidden="true" />
-        <span className="truncate font-medium text-foreground">
-          {product.name}
-        </span>
-      </nav>
+    <div className="store-container flex flex-col gap-6 pt-0 pb-12 sm:py-4 md:gap-8 md:py-5 lg:py-6">
+      <PageBreadcrumb items={breadcrumbItems} />
 
       {/* Main Product Section */}
-      <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-        <div className="lg:col-span-7">
+      <div className="mobile-bleed-surface grid gap-8 border-t-0 p-4 sm:border-t sm:p-6 lg:grid-cols-12 lg:items-start">
+        <div className="lg:col-span-6">
           <ImageGallery
             images={product.images}
             productName={product.name}
@@ -177,25 +177,25 @@ export default function ProductDetailPage() {
           />
         </div>
 
-        <div className="space-y-6 lg:col-span-5 lg:sticky lg:top-24">
-          <div className="space-y-2 border-b border-border pb-5">
+        <div className="space-y-5 lg:col-span-6 lg:sticky lg:top-20">
+          <div className="space-y-2 border-b border-border pb-4">
             {product.brandName && (
-              <p className="text-sm font-medium text-foreground-muted">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                 {product.brandName}
               </p>
             )}
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl lg:text-3xl">
               {product.name}
             </h1>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <span className="price-text text-2xl font-semibold text-foreground">
+              <span className="price-text text-2xl font-bold text-primary">
                 {formatVND(currentSku?.priceMinor ?? 0)}
               </span>
               {isOutOfStock ? (
                 <Badge variant="neutral">Hết hàng</Badge>
               ) : (
-                <Badge variant="success">
+                <Badge variant="success" className="price-text">
                   Còn {availableStock} sản phẩm
                 </Badge>
               )}
@@ -212,18 +212,18 @@ export default function ProductDetailPage() {
           />
 
           <div className="space-y-3 pt-1">
-            <div className="flex items-center gap-3">
-              <div className="inline-flex h-11 items-center rounded-lg border border-border bg-surface">
+            <div className="flex flex-wrap items-center gap-2.5 sm:flex-nowrap sm:gap-3">
+              <div className="inline-flex h-11 items-center rounded-md border border-border bg-surface">
                 <button
                   type="button"
                   aria-label="Giảm số lượng"
                   disabled={isOutOfStock || quantity <= 1}
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="inline-flex h-full w-10 items-center justify-center text-foreground-muted hover:text-foreground disabled:opacity-35 cursor-pointer"
+                  className="inline-flex h-full w-11 items-center justify-center rounded-l-md text-foreground-muted transition-colors hover:text-foreground disabled:opacity-35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
-                <span className="price-text min-w-[36px] text-center text-sm font-medium text-foreground">
+                <span className="price-text min-w-[36px] text-center text-sm font-semibold text-foreground">
                   {quantity}
                 </span>
                 <button
@@ -231,7 +231,7 @@ export default function ProductDetailPage() {
                   aria-label="Tăng số lượng"
                   disabled={isOutOfStock || quantity >= maxQty}
                   onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-                  className="inline-flex h-full w-10 items-center justify-center text-foreground-muted hover:text-foreground disabled:opacity-35 cursor-pointer"
+                  className="inline-flex h-full w-11 items-center justify-center rounded-r-md text-foreground-muted transition-colors hover:text-foreground disabled:opacity-35 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -242,33 +242,40 @@ export default function ProductDetailPage() {
                 size="lg"
                 disabled={isOutOfStock || isAdding}
                 onClick={handleAddToCart}
-                className="flex-1"
+                className="price-text order-last basis-full sm:order-none sm:basis-auto sm:flex-1"
               >
                 <Handbag className="h-4 w-4" aria-hidden="true" />
                 {isOutOfStock
                   ? "Tạm hết hàng"
                   : isAdding
                     ? "Đang thêm..."
-                    : "Thêm vào giỏ hàng"}
+                    : `Thêm vào giỏ · ${formatVND(
+                        (currentSku?.priceMinor ?? 0) * quantity
+                      )}`}
               </Button>
 
-              <WishlistButton
-                variant="outline"
-                item={{
-                  productId: product.productId,
-                  slug: product.slug,
-                  name: product.name,
-                  brandName: product.brandName,
-                  imageUrl: primaryImage,
-                  minPrice: currentSku?.priceMinor ?? 0,
-                  inStock: !isOutOfStock,
-                }}
-              />
+              <div className="ml-auto sm:ml-0">
+                <WishlistButton
+                  variant="outline"
+                  item={{
+                    productId: product.productId,
+                    slug: product.slug,
+                    name: product.name,
+                    brandName: product.brandName,
+                    imageUrl: primaryImage,
+                    minPrice: currentSku?.priceMinor ?? 0,
+                    inStock: !isOutOfStock,
+                  }}
+                />
+              </div>
             </div>
 
             {currentSku && (
               <p className="text-xs text-foreground-subtle">
-                Mã SKU: <span className="font-medium">{currentSku.skuCode}</span>
+                Mã SKU:{" "}
+                <span className="price-text font-medium text-foreground">
+                  {currentSku.skuCode}
+                </span>
               </p>
             )}
           </div>
@@ -282,6 +289,30 @@ export default function ProductDetailPage() {
 
       {/* Reviews */}
       <ReviewsSection productId={product.productId} />
+
+      {/* Related Products */}
+      {relatedProducts.length > 0 && (
+        <section className="mobile-gutter space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-bold tracking-tight text-foreground">
+              Sản phẩm cùng danh mục
+            </h2>
+            {relatedSlug && (
+              <Link
+                to={`/catalog?categorySlug=${encodeURIComponent(relatedSlug)}`}
+                className="rounded-sm text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                Xem thêm →
+              </Link>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
+            {relatedProducts.map((item) => (
+              <ProductCard key={item.productId} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

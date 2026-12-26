@@ -1,4 +1,5 @@
 import {
+  Check,
   CheckCircle,
   Clock,
   CreditCard,
@@ -64,7 +65,7 @@ export function OrderStatusTimeline({
     const isCancelled = status === 6;
     const Icon = isCancelled ? XCircle : ArrowCounterClockwise;
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-subtle px-4 py-3.5">
+      <div className="flex items-center gap-3 rounded-none border-y border-border bg-surface-subtle px-4 py-3.5 sm:rounded-lg sm:border">
         <Icon
           className={cn(
             "h-5 w-5 shrink-0",
@@ -76,7 +77,7 @@ export function OrderStatusTimeline({
           <p className="text-sm font-medium text-foreground">
             {isCancelled ? "Đơn hàng đã bị hủy" : "Đơn hàng đã được hoàn tiền"}
           </p>
-          <p className="text-xs text-foreground-muted">
+          <p className="price-text text-xs text-foreground-muted">
             Tạo lúc {formatDateTime(createdAt)}
           </p>
         </div>
@@ -114,23 +115,27 @@ export function OrderStatusTimeline({
       icon: Truck,
     },
     {
+      key: "delivered",
+      label: "Đã giao hàng",
+      minRank: 4,
+      icon: Check,
+    },
+    {
       key: "completed",
       label: "Hoàn tất",
-      minRank: 4,
+      minRank: 5,
       icon: CheckCircle,
       timestamp: completedAt,
     },
   ];
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+    <div className="rounded-none border-x-0 border-y border-border bg-surface p-4 shadow-card sm:rounded-lg sm:border sm:p-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {steps.map((step, index) => {
           const Icon = step.icon;
           const reached = currentRank >= step.minRank;
-          const isCurrent =
-            currentRank === step.minRank ||
-            (step.minRank === 4 && currentRank >= 4);
+          const isCurrent = currentRank === step.minRank;
 
           return (
             <div key={step.key} className="relative flex flex-col gap-1.5">
@@ -151,8 +156,9 @@ export function OrderStatusTimeline({
                 </div>
                 {index < steps.length - 1 && (
                   <div
+                    aria-hidden="true"
                     className={cn(
-                      "hidden h-px flex-1 sm:block",
+                      "hidden h-px flex-1 lg:block",
                       currentRank > step.minRank ? "bg-primary" : "bg-border"
                     )}
                   />
@@ -168,7 +174,7 @@ export function OrderStatusTimeline({
                   {step.label}
                 </p>
                 {step.timestamp && (
-                  <p className="mt-0.5 text-[11px] text-foreground-subtle">
+                  <p className="price-text mt-0.5 text-[11px] text-foreground-subtle">
                     {formatDateTime(step.timestamp)}
                   </p>
                 )}

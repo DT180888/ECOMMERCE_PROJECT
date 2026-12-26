@@ -115,6 +115,9 @@ export interface ProductListItemDto {
   maxPriceMinor: number;
   thumbnailUrl: string | null;
   skuCount: number;
+  defaultSkuId?: number | null;
+  defaultSkuCode?: string | null;
+  defaultSkuAvailable?: number;
   categories?: CategoryBriefDto[] | null;
   collections?: CollectionBriefDto[] | null;
   promotions?: PromotionBriefDto[] | null;

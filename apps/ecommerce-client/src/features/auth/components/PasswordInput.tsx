@@ -17,10 +17,9 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, InputProps>(
         />
         <button
           type="button"
-          tabIndex={-1}
           aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-foreground-subtle transition-colors hover:text-foreground cursor-pointer"
+          className="absolute inset-y-0 right-0 flex w-10 cursor-pointer items-center justify-center rounded-md text-foreground-subtle transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {visible ? (
             <EyeSlash className="h-4 w-4" aria-hidden="true" />
