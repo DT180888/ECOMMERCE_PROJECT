@@ -21,6 +21,9 @@ dist-ssr
 # Editor directories and files
 .agents/
 .claude/
+.codex/
+.impeccable/
+apps/*/swagger.json
 skills-lock.json
 .vscode/*
 !.vscode/extensions.json
@@ -31,3 +34,6 @@ skills-lock.json
 *.njsproj
 *.sln
 *.sw?
+
+# Graphify local knowledge graph cache
+graphify-out/

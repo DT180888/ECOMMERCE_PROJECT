@@ -14,7 +14,8 @@
     "build:admin": "npm run build --workspace=@my-project/crm-admin",
     "build:client": "npm run build --workspace=@my-project/ecommerce-client",
     "lint": "turbo lint",
-    "preview": "turbo preview"
+    "preview": "turbo preview",
+    "gen:api:admin": "npm run gen:api --workspace=@my-project/crm-admin"
   },
   "devDependencies": {
     "turbo": "^2.0.4"

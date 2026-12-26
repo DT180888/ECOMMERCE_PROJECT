@@ -1,0 +1,14 @@
+# Freeze ecommerce-client (moving to Next.js in Phase 2) and ignore docs/assets
+apps/ecommerce-client/
+docs/
+.codex/
+.impeccable/
+apps/crm-admin/.impeccable/
+*.md
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.svg
+*.pdf
