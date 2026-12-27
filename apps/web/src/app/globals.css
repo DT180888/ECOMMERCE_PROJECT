@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-subtle: #eef1f5;
+  --surface-hover: #e4e8f0;
+  --primary: #0052cc;
+  --primary-hover: #003e99;
+  --primary-soft: #e8f0fe;
+  --on-primary: #ffffff;
+  --fresh: #0f766e;
+  --fresh-soft: #ccfbf1;
+  --promo: #e11d48;
+  --promo-soft: #ffe4e6;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --fg: #0b1324;
+  --fg-muted: #3b465c;
+  --fg-subtle: #626f86;
+  --border: #dce2ec;
+  --border-strong: #b4c2d6;
+}
+
+@layer base {
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  html,
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    caret-color: var(--primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Custom subtle scrollbar aligned with palette */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--fg-subtle);
+  }
+}
+
+.store-container {
+  max-width: 1360px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .store-container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .store-container {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

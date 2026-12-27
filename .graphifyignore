@@ -1,5 +1,6 @@
 # Freeze ecommerce-client (moving to Next.js in Phase 2) and ignore docs/assets
 apps/ecommerce-client/
+apps/web/.next/
 docs/
 .codex/
 .impeccable/
