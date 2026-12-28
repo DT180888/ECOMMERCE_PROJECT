@@ -2,6 +2,11 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5152"
 ).replace(/\/+$/, "");
 
+// Prefer IPv4 loopback on server-side Node fetch to avoid Windows ::1 -> 127.0.0.1 fallback delay
+const SERVER_API_BASE_URL = (
+  process.env.INTERNAL_API_BASE_URL || API_BASE_URL
+).replace("://localhost:", "://127.0.0.1:");
+
 interface ApiEnvelope<T> {
   success?: boolean;
   data?: T;
@@ -17,7 +22,7 @@ export async function serverFetch<T>(
   init?: RequestInit & { revalidate?: number | false },
 ): Promise<T | null> {
   const { revalidate = 60, ...rest } = init ?? {};
-  const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+  const url = path.startsWith("http") ? path : `${SERVER_API_BASE_URL}${path}`;
 
   try {
     const res = await fetch(url, {

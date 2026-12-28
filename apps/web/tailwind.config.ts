@@ -12,6 +12,16 @@ const config: Config = {
           subtle: "var(--surface-subtle)",
           hover: "var(--surface-hover)",
         },
+        shell: {
+          DEFAULT: "var(--shell)",
+          elevated: "var(--shell-elevated)",
+          fg: "var(--shell-fg)",
+          muted: "var(--shell-muted)",
+        },
+        accent: {
+          DEFAULT: "var(--accent)",
+          fg: "var(--accent-fg)",
+        },
         primary: {
           DEFAULT: "var(--primary)",
           hover: "var(--primary-hover)",
@@ -45,17 +55,21 @@ const config: Config = {
         },
       },
       fontFamily: {
+        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "monospace"],
       },
       borderRadius: {
+        "2xl": "16px",
+        xl: "14px",
         lg: "12px",
-        md: "8px",
+        md: "10px",
         sm: "6px",
       },
       boxShadow: {
-        float: "0 12px 32px -8px rgba(11, 19, 36, 0.14)",
-        popover: "0 8px 24px -4px rgba(11, 19, 36, 0.12)",
+        float: "0 16px 36px -10px rgba(17, 36, 29, 0.22)",
+        popover: "0 12px 28px -8px rgba(17, 36, 29, 0.16)",
+        dock: "0 -8px 24px -8px rgba(17, 36, 29, 0.12)",
       },
     },
   },

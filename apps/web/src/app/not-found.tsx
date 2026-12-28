@@ -1,25 +1,32 @@
 import Link from "next/link";
-import { StoreHeader } from "@/components/layout/StoreHeader";
+import { DesktopStoreHeader } from "@/components/layout/DesktopStoreHeader";
+import { MobileDiscoveryHeader } from "@/components/layout/MobileDiscoveryHeader";
 import { StoreFooter } from "@/components/layout/StoreFooter";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col">
-      <StoreHeader />
-      <main className="flex flex-1 items-center justify-center px-4 py-16">
-        <div className="max-w-md rounded-lg border border-border bg-surface p-8 text-center">
-          <p className="font-mono text-3xl font-bold text-primary">404</p>
-          <h1 className="mt-2 text-xl font-bold text-fg">Không tìm thấy trang</h1>
-          <p className="mt-2 text-sm text-fg-muted">
-            Đường dẫn bạn truy cập không tồn tại hoặc sản phẩm đã ngừng kinh doanh.
+    <div className="flex min-h-screen flex-col bg-bg">
+      <DesktopStoreHeader />
+      <MobileDiscoveryHeader />
+      <main className="flex flex-1 items-center justify-center px-4 py-20">
+        <div className="max-w-md text-center">
+          <p className="tabular-nums font-mono text-5xl font-bold tracking-tight text-primary">
+            404
           </p>
-          <div className="mt-6 flex justify-center gap-3">
+          <h1 className="mt-3 font-display text-2xl font-bold tracking-[-0.02em] text-fg sm:text-3xl">
+            Kệ hàng này hiện không tồn tại
+          </h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-fg-muted">
+            Đường dẫn đã thay đổi hoặc sản phẩm đã ngừng phục vụ trong đợt nhập
+            kho hiện tại.
+          </p>
+          <div className="mt-7 flex justify-center gap-3">
             <Button asChild>
-              <Link href="/">Về trang chủ</Link>
+              <Link href="/">Về trang chủ SạpMới</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/catalog">Xem danh mục</Link>
+              <Link href="/catalog">Xem kệ hàng</Link>
             </Button>
           </div>
         </div>

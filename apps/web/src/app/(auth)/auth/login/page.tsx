@@ -20,6 +20,9 @@ function LoginForm() {
   const login = useSession((s) => s.login);
   const [serverError, setServerError] = React.useState<string | null>(null);
 
+  const returnParam =
+    searchParams.get("redirect") ?? searchParams.get("returnUrl");
+
   const {
     register,
     handleSubmit,
@@ -33,7 +36,7 @@ function LoginForm() {
     try {
       await login(values);
       toast.success("Đăng nhập thành công.");
-      const target = sanitizeRedirectPath(searchParams.get("redirect"));
+      const target = sanitizeRedirectPath(returnParam);
       router.replace(target);
     } catch (err) {
       setServerError(
@@ -44,26 +47,26 @@ function LoginForm() {
 
   return (
     <GuestOnly>
-      <div className="space-y-6">
+      <div className="space-y-7">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-fg">
+          <h1 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-fg sm:text-3xl">
             Đăng nhập tài khoản
           </h1>
-          <p className="mt-1 text-sm text-fg-muted">
-            Tiếp tục mua sắm nhanh, đồng bộ giỏ hàng và theo dõi điểm Loyalty.
+          <p className="mt-1.5 text-sm text-fg-muted">
+            Tiếp tục đi chợ nhanh, đồng bộ giỏ hàng và quản lý điểm thưởng.
           </p>
         </div>
 
         {serverError && (
-          <div className="rounded-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+          <div className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
             {serverError}
           </div>
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="email" className="text-sm font-medium text-fg">
-              Email
+            <label htmlFor="email" className="text-xs font-bold text-fg-muted">
+              Địa chỉ Email
             </label>
             <Input
               id="email"
@@ -79,12 +82,15 @@ function LoginForm() {
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label htmlFor="password" className="text-sm font-medium text-fg">
+              <label
+                htmlFor="password"
+                className="text-xs font-bold text-fg-muted"
+              >
                 Mật khẩu
               </label>
               <Link
                 href="/auth/forgot-password"
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-xs font-semibold text-primary hover:underline"
               >
                 Quên mật khẩu?
               </Link>
@@ -100,13 +106,18 @@ function LoginForm() {
             )}
           </div>
 
-          <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+          <Button
+            type="submit"
+            className="w-full"
+            size="lg"
+            disabled={isSubmitting}
+          >
             {isSubmitting ? "Đang xác thực..." : "Đăng nhập"}
           </Button>
         </form>
 
-        <p className="text-center text-sm text-fg-muted">
-          Chưa có tài khoản?{" "}
+        <p className="border-t border-border pt-5 text-center text-sm text-fg-muted">
+          Chưa có tài khoản thành viên?{" "}
           <Link
             href="/auth/register"
             className="font-semibold text-primary hover:underline"
@@ -122,7 +133,9 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <React.Suspense
-      fallback={<div className="h-72 animate-pulse rounded-md bg-surface-subtle" />}
+      fallback={
+        <div className="h-72 animate-pulse rounded-2xl bg-surface-subtle" />
+      }
     >
       <LoginForm />
     </React.Suspense>

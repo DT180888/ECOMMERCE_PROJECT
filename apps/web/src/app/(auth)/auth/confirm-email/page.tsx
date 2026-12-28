@@ -54,9 +54,12 @@ function ConfirmEmailForm() {
   if (missingParams) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold text-fg">Liên kết không hợp lệ</h1>
+        <h1 className="font-display text-2xl font-bold text-fg">
+          Liên kết không hợp lệ
+        </h1>
         <p className="text-sm text-fg-muted">
-          Thiếu mã xác nhận tài khoản. Vui lòng mở đúng liên kết trong hộp thư email của bạn.
+          Thiếu mã xác nhận tài khoản. Vui lòng mở đúng liên kết trong hộp thư
+          email của bạn.
         </p>
         <Button asChild className="w-full">
           <Link href="/auth/register">Đăng ký lại</Link>
@@ -66,25 +69,29 @@ function ConfirmEmailForm() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-fg">
+        <h1 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-fg sm:text-3xl">
           Kích hoạt &amp; Đặt mật khẩu
         </h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Tạo mật khẩu tối thiểu 6 ký tự (gồm chữ thường và chữ số) để hoàn tất đăng ký.
+        <p className="mt-1.5 text-sm text-fg-muted">
+          Tạo mật khẩu tối thiểu 6 ký tự (gồm chữ thường và chữ số) để hoàn tất
+          đăng ký.
         </p>
       </div>
 
       {serverError && (
-        <div className="rounded-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+        <div className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
           {serverError}
         </div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor="newPassword" className="text-sm font-medium text-fg">
+          <label
+            htmlFor="newPassword"
+            className="text-xs font-bold text-fg-muted"
+          >
             Mật khẩu mới
           </label>
           <PasswordInput
@@ -99,7 +106,10 @@ function ConfirmEmailForm() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="confirmPassword" className="text-sm font-medium text-fg">
+          <label
+            htmlFor="confirmPassword"
+            className="text-xs font-bold text-fg-muted"
+          >
             Nhập lại mật khẩu
           </label>
           <PasswordInput
@@ -109,11 +119,18 @@ function ConfirmEmailForm() {
             {...register("confirmPassword")}
           />
           {errors.confirmPassword && (
-            <p className="text-xs text-danger">{errors.confirmPassword.message}</p>
+            <p className="text-xs text-danger">
+              {errors.confirmPassword.message}
+            </p>
           )}
         </div>
 
-        <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className="w-full"
+          size="lg"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Đang kích hoạt..." : "Hoàn tất & Đăng nhập"}
         </Button>
       </form>
@@ -123,7 +140,11 @@ function ConfirmEmailForm() {
 
 export default function ConfirmEmailPage() {
   return (
-    <React.Suspense fallback={<div className="h-64 animate-pulse rounded-md bg-surface-subtle" />}>
+    <React.Suspense
+      fallback={
+        <div className="h-64 animate-pulse rounded-2xl bg-surface-subtle" />
+      }
+    >
       <ConfirmEmailForm />
     </React.Suspense>
   );

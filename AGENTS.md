@@ -12,15 +12,15 @@ Single-context (`GLOSSARY.md` and `docs/adr/` at repo root). See `docs/agents/do
 
 ### Graphify (Codebase Navigation & Token Optimization)
 
-- Scope: `.graphifyignore` excludes `apps/ecommerce-client/` (frozen for Next.js migration) and docs/assets, indexing `apps/crm-admin/`.
+- Scope: `.graphifyignore` excludes `apps/web/.next/` and docs/assets, indexing both `apps/crm-admin/` and `apps/web/`.
 - When `graphify-out/graph.json` exists, query the graph BEFORE scanning or reading multiple source files:
   - `graphify def <Symbol>` / `graphify callers <Symbol>` / `graphify callees <Symbol>` / `graphify outline <File>` / `graphify query "<question>" --budget 1500`
 - Only read the exact line ranges (`StartLine`/`EndLine`) returned by graphify before editing.
 - Keep `graphify-out/` updated after code-only edits via `graphify update .` (auto-runs on `git commit` via post-commit hook; 0 LLM tokens).
 
-### OpenAPI Type Sync (`crm-admin`)
+### OpenAPI Type Sync (`crm-admin` & `web`)
 
-- When `ECommerce_BE` DTOs or endpoints change, regenerate `apps/crm-admin/src/lib/api-schema.generated.ts`:
-  - With BE running on `http://localhost:5152`: `npm run gen:api:admin` (or `npm --prefix apps/crm-admin run gen:api`)
-  - From an exported `apps/crm-admin/swagger.json`: `npm --prefix apps/crm-admin run gen:api:file`
-- Run `npm run build:admin` and `npm --prefix apps/crm-admin run lint` after regenerating.
+- When `ECommerce_BE` DTOs or endpoints change, regenerate `src/lib/api-schema.generated.ts`:
+  - With BE running on `http://localhost:5152`: `npm run gen:api:admin` and `npm run gen:api:web`
+  - From an exported `swagger.json`: `npm --prefix apps/crm-admin run gen:api:file` / `npm --prefix apps/web run gen:api:file`
+- Run `npm run build:admin`, `npm run build:web`, and `npm run lint` after regenerating (or `npm run preview:web` / `npm run preview:admin` for local production preview).

@@ -44,33 +44,38 @@ export function ToastHost() {
   return (
     <div
       aria-live="polite"
-      className="fixed right-4 top-4 z-[100] flex w-full max-w-sm flex-col gap-2 pointer-events-none"
+      className="pointer-events-none fixed right-4 top-4 z-[100] flex w-full max-w-sm flex-col gap-2"
     >
       {items.map((item) => (
         <div
           key={item.id}
           className={cn(
-            "pointer-events-auto flex items-center gap-2.5 rounded-md border bg-surface px-3.5 py-2.5 text-sm font-medium text-fg shadow-popover",
-            item.tone === "success" && "border-fresh/40",
-            item.tone === "error" && "border-danger/40",
-            item.tone === "info" && "border-border",
+            "pointer-events-auto flex items-center gap-2.5 rounded-xl bg-shell px-4 py-3 text-sm font-medium text-shell-fg shadow-float",
           )}
         >
           {item.tone === "success" && (
-            <CheckCircle size={18} weight="fill" className="shrink-0 text-fresh" />
+            <CheckCircle
+              size={18}
+              weight="fill"
+              className="shrink-0 text-accent"
+            />
           )}
           {item.tone === "error" && (
-            <WarningCircle size={18} weight="fill" className="shrink-0 text-danger" />
+            <WarningCircle
+              size={18}
+              weight="fill"
+              className="shrink-0 text-[#fda4af]"
+            />
           )}
           {item.tone === "info" && (
-            <Info size={18} weight="fill" className="shrink-0 text-primary" />
+            <Info size={18} weight="fill" className="shrink-0 text-shell-muted" />
           )}
-          <span className="flex-1">{item.title}</span>
+          <span className="flex-1 leading-snug">{item.title}</span>
           <button
             type="button"
             onClick={() => dismiss(item.id)}
             aria-label="Đóng thông báo"
-            className="rounded p-1 text-fg-subtle hover:bg-surface-subtle hover:text-fg"
+            className="rounded-full p-1 text-shell-muted hover:bg-white/10 hover:text-white"
           >
             <X size={14} />
           </button>

@@ -4,9 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "next dev -p 3000",
+    "dev": "next dev --turbopack -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
+    "preview": "next start -p 3000",
     "lint": "eslint .",
     "gen:api": "openapi-typescript http://localhost:5152/swagger/v1/swagger.json -o src/lib/api-schema.generated.ts",
     "gen:api:file": "openapi-typescript ./swagger.json -o src/lib/api-schema.generated.ts"

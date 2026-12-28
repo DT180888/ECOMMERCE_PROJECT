@@ -54,9 +54,12 @@ function ResetPasswordForm() {
   if (missingParams) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-bold text-fg">Liên kết không hợp lệ</h1>
+        <h1 className="font-display text-2xl font-bold text-fg">
+          Liên kết không hợp lệ
+        </h1>
         <p className="text-sm text-fg-muted">
-          Thiếu thông tin xác thực đặt lại mật khẩu. Vui lòng yêu cầu lại từ trang Quên mật khẩu.
+          Thiếu thông tin xác thực đặt lại mật khẩu. Vui lòng yêu cầu lại từ
+          trang Quên mật khẩu.
         </p>
         <Button asChild className="w-full">
           <Link href="/auth/forgot-password">Yêu cầu lại</Link>
@@ -66,25 +69,28 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-fg">
+        <h1 className="font-display text-2xl font-extrabold tracking-[-0.025em] text-fg sm:text-3xl">
           Đặt lại mật khẩu mới
         </h1>
-        <p className="mt-1 text-sm text-fg-muted">
+        <p className="mt-1.5 text-sm text-fg-muted">
           Mật khẩu mới cần ít nhất 6 ký tự, bao gồm chữ thường và chữ số.
         </p>
       </div>
 
       {serverError && (
-        <div className="rounded-md border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+        <div className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
           {serverError}
         </div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1.5">
-          <label htmlFor="newPassword" className="text-sm font-medium text-fg">
+          <label
+            htmlFor="newPassword"
+            className="text-xs font-bold text-fg-muted"
+          >
             Mật khẩu mới
           </label>
           <PasswordInput
@@ -99,7 +105,10 @@ function ResetPasswordForm() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="confirmPassword" className="text-sm font-medium text-fg">
+          <label
+            htmlFor="confirmPassword"
+            className="text-xs font-bold text-fg-muted"
+          >
             Nhập lại mật khẩu
           </label>
           <PasswordInput
@@ -109,11 +118,18 @@ function ResetPasswordForm() {
             {...register("confirmPassword")}
           />
           {errors.confirmPassword && (
-            <p className="text-xs text-danger">{errors.confirmPassword.message}</p>
+            <p className="text-xs text-danger">
+              {errors.confirmPassword.message}
+            </p>
           )}
         </div>
 
-        <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
+        <Button
+          type="submit"
+          className="w-full"
+          size="lg"
+          disabled={isSubmitting}
+        >
           {isSubmitting ? "Đang cập nhật..." : "Cập nhật mật khẩu"}
         </Button>
       </form>
@@ -123,7 +139,11 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <React.Suspense fallback={<div className="h-64 animate-pulse rounded-md bg-surface-subtle" />}>
+    <React.Suspense
+      fallback={
+        <div className="h-64 animate-pulse rounded-2xl bg-surface-subtle" />
+      }
+    >
       <ResetPasswordForm />
     </React.Suspense>
   );

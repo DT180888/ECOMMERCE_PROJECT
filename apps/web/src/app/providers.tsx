@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { getQueryClient } from "@/lib/queryClient";
 import { useSession } from "@/lib/session";
 import { ToastHost } from "@/components/ui/toast";
+import { CartSyncProvider } from "@/features/cart";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
@@ -16,8 +17,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
-      <ToastHost />
+      <CartSyncProvider>
+        {children}
+        <ToastHost />
+      </CartSyncProvider>
     </QueryClientProvider>
   );
 }
