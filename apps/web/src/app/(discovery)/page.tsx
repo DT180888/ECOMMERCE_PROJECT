@@ -6,7 +6,7 @@ import { loadHomeStage } from "@/features/catalog/server/catalog-loader";
 import { ProductCard } from "@/features/catalog/components/ProductCard";
 import { BentoQuickStage } from "@/features/home/BentoQuickStage";
 
-export const revalidate = 60;
+export const revalidate = 15;
 
 export default async function HomePage() {
   const {
@@ -21,11 +21,10 @@ export default async function HomePage() {
 
   return (
     <div className="store-container flex flex-col gap-12 py-6 pb-20 sm:gap-14 sm:py-8">
-      {/* First Viewport: Depachika Dispatch Board + Live 1-Tap Counter */}
+      {/* First Viewport: Shoppable Depachika Campaign Stage */}
       <BentoQuickStage
-        heroSlide={heroSlides[0] ?? null}
-        quickProducts={quickProducts}
-        featuredPromo={activePromotions[0] ?? null}
+        heroSlides={heroSlides}
+        fallbackProducts={quickProducts}
       />
 
       {/* Open Pantry Categories (Unboxed Tonal Mats) */}

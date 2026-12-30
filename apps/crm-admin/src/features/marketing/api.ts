@@ -14,6 +14,64 @@ export interface HeroSlideAssets {
   bannerMobile?: HeroSlideAssetDetail | null;
 }
 
+export interface HeroSlideShowcase {
+  templateKey: string;
+  themeTone: "nori" | "crimson" | "botanical";
+  imageMode?: "auto" | "split" | "bleed" | null;
+  sourceType:
+    | "default"
+    | "promotion"
+    | "collection"
+    | "category"
+    | "brand"
+    | "manual"
+    | "fresh_batch"
+    | "fefo_clearance"
+    | "best_selling";
+  promotionId?: number | null;
+  collectionId?: number | null;
+  categoryId?: number | null;
+  brandId?: number | null;
+  pinnedProductIds: number[];
+  quickBuyLimit: number;
+  ctaText?: string | null;
+  trayTitle?: string | null;
+}
+
+export interface HeroCampaignMetaDto {
+  badgeText?: string | null;
+  promoType?: number | null;
+  promoValue?: number | null;
+  buyQuantity?: number | null;
+  getQuantity?: number | null;
+  dailyStartTime?: string | null;
+  dailyEndTime?: string | null;
+  windowState: "always" | "active" | "upcoming" | "ended";
+  resolvedActionUrl: string;
+  sourceName?: string | null;
+}
+
+export interface HeroQuickProductDto {
+  productId: number;
+  name: string;
+  slug: string;
+  minPriceMinor: number;
+  maxPriceMinor: number;
+  thumbnailUrl?: string | null;
+  skuCount: number;
+  defaultSkuId?: number | null;
+  defaultSkuCode?: string | null;
+  defaultSkuAvailable: number;
+  effectivePriceMinor?: number | null;
+  autoBadgeText?: string | null;
+}
+
+export interface HeroShowcasePreviewResponse {
+  campaignMeta: HeroCampaignMetaDto;
+  quickProducts: HeroQuickProductDto[];
+  totalMatchedProducts: number;
+}
+
 export interface HeroSlideDto {
   id: number;
   brandText: string;
@@ -24,6 +82,7 @@ export interface HeroSlideDto {
   sortOrder: number;
   isActive: boolean;
   assets: HeroSlideAssets;
+  showcase?: HeroSlideShowcase | null;
 }
 
 export interface UpsertHeroSlidePayload {
@@ -34,6 +93,7 @@ export interface UpsertHeroSlidePayload {
   actionUrl: string;
   sortOrder: number;
   assets: HeroSlideAssets;
+  showcase?: HeroSlideShowcase | null;
 }
 
 /* ── Promotions & Coupons ────────────────────────────────── */
@@ -273,6 +333,17 @@ export const marketingApi = {
 
   deleteHeroSlide: async (id: number): Promise<void> => {
     await http.delete(`/api/v1/hero-slides/${id}`);
+  },
+
+  previewHeroShowcase: async (payload: {
+    showcase: HeroSlideShowcase;
+    actionUrl?: string;
+  }): Promise<HeroShowcasePreviewResponse> => {
+    const res = await http.post<HeroShowcasePreviewResponse>(
+      "/api/v1/hero-slides/preview-showcase",
+      payload,
+    );
+    return res.data;
   },
 };
 

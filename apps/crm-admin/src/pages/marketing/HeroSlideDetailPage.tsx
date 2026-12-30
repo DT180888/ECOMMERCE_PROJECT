@@ -12,11 +12,16 @@ import { PERMISSIONS } from "@/app/navigation";
 import { useAuthStore } from "@/features/auth";
 import { catalogApi } from "@/features/catalog";
 import {
-  BannerActionUrlPicker,
-  HeroPreviewCanvas,
+  BentoStageLivePreview,
+  CampaignTemplatePicker,
+  DEFAULT_SHOWCASE,
+  findCampaignPreset,
   marketingApi,
+  ShowcaseSourceConfigurator,
+  type CampaignPreset,
   type HeroSlideAssets,
   type HeroSlideDto,
+  type HeroSlideShowcase,
   type UpsertHeroSlidePayload,
 } from "@/features/marketing";
 import { toast } from "@/lib/toast";
@@ -37,6 +42,7 @@ interface BannerFormState {
   sortOrder: number;
   fullscreenDesktopUrl: string;
   fullscreenMobileUrl: string;
+  showcase: HeroSlideShowcase;
 }
 
 const EMPTY_FORM: BannerFormState = {
@@ -48,6 +54,7 @@ const EMPTY_FORM: BannerFormState = {
   sortOrder: 1,
   fullscreenDesktopUrl: "",
   fullscreenMobileUrl: "",
+  showcase: DEFAULT_SHOWCASE,
 };
 
 function toFormState(slide: HeroSlideDto): BannerFormState {
@@ -66,6 +73,13 @@ function toFormState(slide: HeroSlideDto): BannerFormState {
       slide.assets?.fullscreenMobile?.url ||
       slide.assets?.bannerMobile?.url ||
       "",
+    showcase: slide.showcase
+      ? {
+          ...DEFAULT_SHOWCASE,
+          ...slide.showcase,
+          pinnedProductIds: slide.showcase.pinnedProductIds ?? [],
+        }
+      : DEFAULT_SHOWCASE,
   };
 }
 
@@ -245,7 +259,42 @@ export function HeroSlideDetailPage() {
       actionUrl: form.actionUrl.trim() || "/catalog",
       sortOrder: Number.isFinite(form.sortOrder) ? form.sortOrder : 1,
       assets: toAssetsPayload(form),
+      showcase: form.showcase,
     });
+  };
+
+  const handleSelectPreset = (preset: CampaignPreset) => {
+    const prevPreset = findCampaignPreset(form.showcase.templateKey);
+    const shouldReplaceTag =
+      !form.tagText.trim() || form.tagText.trim() === prevPreset.suggestedTag;
+    const shouldReplaceCta =
+      !form.showcase.ctaText?.trim() ||
+      form.showcase.ctaText.trim() === prevPreset.suggestedCta;
+    const shouldReplaceTray =
+      !form.showcase.trayTitle?.trim() ||
+      form.showcase.trayTitle.trim() === prevPreset.suggestedTrayTitle;
+
+    let nextActionUrl = form.actionUrl;
+    if (preset.defaultSourceType === "fresh_batch") {
+      nextActionUrl = "/catalog?feed=fresh_batch";
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      tagText: shouldReplaceTag ? preset.suggestedTag : prev.tagText,
+      actionUrl: nextActionUrl,
+      showcase: {
+        ...prev.showcase,
+        templateKey: preset.key,
+        sourceType: preset.defaultSourceType,
+        themeTone: preset.defaultThemeTone,
+        imageMode: "auto",
+        ctaText: shouldReplaceCta ? preset.suggestedCta : prev.showcase.ctaText,
+        trayTitle: shouldReplaceTray
+          ? preset.suggestedTrayTitle
+          : prev.showcase.trayTitle,
+      },
+    }));
   };
 
   if (!isCreate && slidesQuery.isLoading) {
@@ -358,67 +407,66 @@ export function HeroSlideDetailPage() {
       <form
         id="hero-slide-form"
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-6 lg:grid-cols-3"
+        className="space-y-6"
       >
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
+        {/* Step 1: 8 Campaign Templates */}
+        <Card>
+          <CardHeader>
+            <CardTitle>1. Chọn Template Chiến dịch (8 mẫu sẵn)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CampaignTemplatePicker
+              value={form.showcase.templateKey}
+              disabled={!canSave}
+              onSelect={handleSelectPreset}
+            />
+          </CardContent>
+        </Card>
+
+        {/* Step 2: 1:1 Live Storefront Preview (Desktop & Mobile) */}
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              2. Xem trước Trực tiếp 1:1 (Poster + Khay Mua Nhanh)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <BentoStageLivePreview
+              editingSlideId={isCreate ? null : numericId}
+              otherActiveSlides={slidesQuery.data?.items ?? []}
+              titleText={form.titleText}
+              brandText={form.brandText}
+              tagText={form.tagText}
+              priceText={form.priceText}
+              actionUrl={form.actionUrl}
+              desktopImageUrl={form.fullscreenDesktopUrl}
+              mobileImageUrl={form.fullscreenMobileUrl}
+              showcase={form.showcase}
+              canEdit={canSave}
+              uploadingMode={uploadingMode}
+              onChangeImageMode={(mode) =>
+                setForm((prev) => ({
+                  ...prev,
+                  showcase: { ...prev.showcase, imageMode: mode },
+                }))
+              }
+              onUploadFile={(mode, file) => void handleUpload(mode, file)}
+              onClearImage={(mode) =>
+                setForm((prev) =>
+                  mode === "desktop"
+                    ? { ...prev, fullscreenDesktopUrl: "" }
+                    : { ...prev, fullscreenMobileUrl: "" },
+                )
+              }
+            />
+          </CardContent>
+        </Card>
+
+        {/* Step 3: Copy & Showcase Source Configuration */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Card className="lg:col-span-5">
             <CardHeader>
-              <CardTitle>Hình ảnh &amp; Xem trước trực tiếp</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-xs text-foreground-subtle">
-                Hiển thị đồng thời bản Desktop (16:9) và Mobile (4:5) — nhấn trực
-                tiếp lên từng khung để tải hoặc thay ảnh.
-              </p>
-
-              <div className="flex flex-col gap-5 md:flex-row md:items-start">
-                <HeroPreviewCanvas
-                  mode="desktop"
-                  imageUrl={form.fullscreenDesktopUrl.trim()}
-                  hasOwnImage={Boolean(form.fullscreenDesktopUrl.trim())}
-                  canEdit={canSave}
-                  isUploading={uploadingMode === "desktop"}
-                  titleText={form.titleText}
-                  brandText={form.brandText}
-                  tagText={form.tagText}
-                  priceText={form.priceText}
-                  onUploadFile={(file) => void handleUpload("desktop", file)}
-                  onClearImage={() =>
-                    setForm((prev) => ({ ...prev, fullscreenDesktopUrl: "" }))
-                  }
-                />
-
-                <HeroPreviewCanvas
-                  mode="mobile"
-                  imageUrl={
-                    form.fullscreenMobileUrl.trim() ||
-                    form.fullscreenDesktopUrl.trim()
-                  }
-                  hasOwnImage={Boolean(form.fullscreenMobileUrl.trim())}
-                  isFallback={
-                    !form.fullscreenMobileUrl.trim() &&
-                    Boolean(form.fullscreenDesktopUrl.trim())
-                  }
-                  canEdit={canSave}
-                  isUploading={uploadingMode === "mobile"}
-                  titleText={form.titleText}
-                  brandText={form.brandText}
-                  tagText={form.tagText}
-                  priceText={form.priceText}
-                  onUploadFile={(file) => void handleUpload("mobile", file)}
-                  onClearImage={() =>
-                    setForm((prev) => ({ ...prev, fullscreenMobileUrl: "" }))
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Thông tin chiến dịch</CardTitle>
+              <CardTitle>3. Nội dung Poster</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5">
@@ -431,11 +479,11 @@ export function HeroSlideDetailPage() {
                   onChange={(e) =>
                     setForm((f) => ({ ...f, titleText: e.target.value }))
                   }
-                  placeholder="Ví dụ: Bộ sưu tập Thu Đông 2026"
+                  placeholder="Ví dụ: Combo Lẩu Tươi Cuối Tuần"
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-foreground-muted">
                     Nhãn thương hiệu
@@ -446,12 +494,12 @@ export function HeroSlideDetailPage() {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, brandText: e.target.value }))
                     }
-                    placeholder="Minimalism Studio"
+                    placeholder="SạpMới Kitchen"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-foreground-muted">
-                    Tag chiến dịch
+                    Huy hiệu / Tag chiến dịch
                   </label>
                   <Input
                     value={form.tagText}
@@ -459,15 +507,15 @@ export function HeroSlideDetailPage() {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, tagText: e.target.value }))
                     }
-                    placeholder="New Arrival"
+                    placeholder="Flash Sale Giờ Vàng"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                <div className="space-y-1.5 sm:col-span-2 lg:col-span-1 xl:col-span-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-2">
                   <label className="block text-xs font-medium text-foreground-muted">
-                    Dòng giá / Mô tả ngắn
+                    Mô tả ngắn / Điểm nhấn giá
                   </label>
                   <Input
                     value={form.priceText}
@@ -475,7 +523,7 @@ export function HeroSlideDetailPage() {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, priceText: e.target.value }))
                     }
-                    placeholder="Từ 490.000₫"
+                    placeholder="Giảm trực tiếp 20% trên kệ trong khung giờ vàng"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -496,19 +544,25 @@ export function HeroSlideDetailPage() {
                   />
                 </div>
               </div>
+            </CardContent>
+          </Card>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-foreground-muted">
-                  Đích đến khi nhấn nút
-                </label>
-                <BannerActionUrlPicker
-                  value={form.actionUrl}
-                  disabled={!canSave}
-                  onChange={(nextUrl) =>
-                    setForm((f) => ({ ...f, actionUrl: nextUrl }))
-                  }
-                />
-              </div>
+          <Card className="lg:col-span-7">
+            <CardHeader>
+              <CardTitle>4. Nguồn Sản phẩm &amp; Khay Mua Nhanh</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ShowcaseSourceConfigurator
+                showcase={form.showcase}
+                actionUrl={form.actionUrl}
+                disabled={!canSave}
+                onChangeShowcase={(nextShowcase) =>
+                  setForm((f) => ({ ...f, showcase: nextShowcase }))
+                }
+                onChangeActionUrl={(nextUrl) =>
+                  setForm((f) => ({ ...f, actionUrl: nextUrl }))
+                }
+              />
             </CardContent>
           </Card>
         </div>

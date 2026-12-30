@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { X } from "@phosphor-icons/react";
 import { formatVND } from "@/lib/format";
 import {
-  buildCatalogSearchParams,
+  buildCatalogHref,
   parseAttrsParam,
   serializeAttrsParam,
 } from "../filter-params";
@@ -14,20 +14,12 @@ import type { CatalogQueryParams } from "../types";
 interface Chip {
   key: string;
   label: string;
-  onRemove: () => void;
+  href: string;
 }
 
 export function ActiveFilterChips({ params }: { params: CatalogQueryParams }) {
-  const router = useRouter();
-
-  const navigateWithPatch = React.useCallback(
-    (patch: Partial<CatalogQueryParams>) => {
-      const merged: CatalogQueryParams = { ...params, ...patch, page: 1 };
-      const qs = buildCatalogSearchParams(merged).toString();
-      router.push(qs ? `/catalog?${qs}` : "/catalog");
-    },
-    [params, router],
-  );
+  const patchHref = (patch: Partial<CatalogQueryParams>) =>
+    buildCatalogHref(params, { ...patch, page: 1 });
 
   const chips: Chip[] = [];
 
@@ -35,42 +27,54 @@ export function ActiveFilterChips({ params }: { params: CatalogQueryParams }) {
     chips.push({
       key: "keyword",
       label: `Từ khóa: "${params.keyword}"`,
-      onRemove: () => navigateWithPatch({ keyword: undefined }),
+      href: patchHref({ keyword: undefined }),
     });
   }
   if (params.categorySlug) {
     chips.push({
       key: "category",
       label: `Gian hàng: ${params.categorySlug}`,
-      onRemove: () => navigateWithPatch({ categorySlug: undefined }),
+      href: patchHref({ categorySlug: undefined }),
     });
   }
   if (params.brandSlug) {
     chips.push({
       key: "brand",
       label: `Thương hiệu: ${params.brandSlug}`,
-      onRemove: () => navigateWithPatch({ brandSlug: undefined }),
+      href: patchHref({ brandSlug: undefined }),
     });
   }
   if (params.collectionSlug) {
     chips.push({
       key: "collection",
       label: `Tuyển chọn: ${params.collectionSlug}`,
-      onRemove: () => navigateWithPatch({ collectionSlug: undefined }),
+      href: patchHref({ collectionSlug: undefined }),
     });
   }
   if (params.hasPromotion) {
     chips.push({
       key: "promo",
       label: "Đang giảm giá",
-      onRemove: () => navigateWithPatch({ hasPromotion: undefined }),
+      href: patchHref({ hasPromotion: undefined }),
     });
   }
   if (params.promotionId !== undefined) {
     chips.push({
       key: "promoId",
       label: `Chương trình #${params.promotionId}`,
-      onRemove: () => navigateWithPatch({ promotionId: undefined }),
+      href: patchHref({ promotionId: undefined }),
+    });
+  }
+  if (params.feed) {
+    const feedLabels: Record<string, string> = {
+      fresh_batch: "Lô tươi mới nhập (FEFO)",
+      fefo_clearance: "Xả kệ cận hạn FEFO",
+      best_selling: "Bán chạy nhất",
+    };
+    chips.push({
+      key: "feed",
+      label: feedLabels[params.feed] ?? params.feed,
+      href: patchHref({ feed: undefined }),
     });
   }
   if (params.minPrice !== undefined || params.maxPrice !== undefined) {
@@ -81,22 +85,19 @@ export function ActiveFilterChips({ params }: { params: CatalogQueryParams }) {
     chips.push({
       key: "price",
       label: `Giá: ${minText} – ${maxText}`,
-      onRemove: () =>
-        navigateWithPatch({ minPrice: undefined, maxPrice: undefined }),
+      href: patchHref({ minPrice: undefined, maxPrice: undefined }),
     });
   }
 
   const attrsMap = parseAttrsParam(params.attrs);
   for (const [slug, values] of Object.entries(attrsMap)) {
     for (const val of values) {
+      const nextValues = values.filter((v) => v !== val);
+      const nextMap = { ...attrsMap, [slug]: nextValues };
       chips.push({
         key: `attr-${slug}-${val}`,
         label: `${slug}: ${val}`,
-        onRemove: () => {
-          const nextValues = values.filter((v) => v !== val);
-          const nextMap = { ...attrsMap, [slug]: nextValues };
-          navigateWithPatch({ attrs: serializeAttrsParam(nextMap) });
-        },
+        href: patchHref({ attrs: serializeAttrsParam(nextMap) }),
       });
     }
   }
@@ -106,23 +107,23 @@ export function ActiveFilterChips({ params }: { params: CatalogQueryParams }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {chips.map((chip) => (
-        <button
+        <Link
           key={chip.key}
-          type="button"
-          onClick={chip.onRemove}
+          href={chip.href}
+          scroll={false}
           className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-[#cfe5dc]"
         >
           <span>{chip.label}</span>
           <X size={12} weight="bold" />
-        </button>
+        </Link>
       ))}
-      <button
-        type="button"
-        onClick={() => router.push("/catalog")}
+      <Link
+        href="/catalog"
+        scroll={false}
         className="px-1 text-xs font-semibold text-fg-muted hover:text-primary hover:underline"
       >
         Xóa tất cả
-      </button>
+      </Link>
     </div>
   );
 }

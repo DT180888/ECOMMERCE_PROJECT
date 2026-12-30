@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["@my-project/hero-stage"],
   experimental: {
     optimizePackageImports: ["@phosphor-icons/react"],
   },

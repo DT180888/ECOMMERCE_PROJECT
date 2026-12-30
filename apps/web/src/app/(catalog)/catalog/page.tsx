@@ -4,7 +4,7 @@ import { PageBreadcrumb } from "@/components/layout/PageBreadcrumb";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
-  buildCatalogSearchParams,
+  buildCatalogHref,
   parseAttrsParam,
   type RawSearchParams,
 } from "@/features/catalog/filter-params";
@@ -32,9 +32,16 @@ export default async function CatalogPage({
     collectionDetail,
   } = await loadCatalogStage(resolved);
 
+  const feedTitles: Record<string, string> = {
+    fresh_batch: "Lô hàng tươi mới nhập kho (FEFO)",
+    fefo_clearance: "Ưu đãi xả kệ cận hạn FEFO",
+    best_selling: "Top sản phẩm bán chạy nhất",
+  };
+
   const pageTitle = params.keyword
     ? `Kết quả cho "${params.keyword}"`
-    : collectionDetail?.name ||
+    : (params.feed ? feedTitles[params.feed] : undefined) ||
+      collectionDetail?.name ||
       categoryDetail?.name ||
       (params.hasPromotion ? "Kệ hàng đang ưu đãi" : "Toàn bộ kệ hàng");
 
@@ -47,6 +54,7 @@ export default async function CatalogPage({
     activeFilterCount += 1;
   if (params.hasPromotion) activeFilterCount += 1;
   if (params.promotionId !== undefined) activeFilterCount += 1;
+  if (params.feed) activeFilterCount += 1;
   for (const vals of Object.values(attrsMap)) {
     activeFilterCount += vals.length;
   }
@@ -56,14 +64,6 @@ export default async function CatalogPage({
     1,
     Math.ceil((productsPage.total || 0) / (productsPage.size || 24)),
   );
-
-  const buildPageHref = (targetPage: number) => {
-    const qs = buildCatalogSearchParams({
-      ...params,
-      page: targetPage,
-    }).toString();
-    return qs ? `/catalog?${qs}` : "/catalog";
-  };
 
   return (
     <div className="store-container flex flex-col gap-6 py-5 pb-16 md:py-7">
@@ -128,7 +128,11 @@ export default async function CatalogPage({
                 <div className="mt-8 flex items-center justify-center gap-3 border-t border-border pt-6">
                   {currentPage > 1 && (
                     <Button asChild variant="outline" size="sm">
-                      <Link href={buildPageHref(currentPage - 1)}>
+                      <Link
+                        href={buildCatalogHref(params, {
+                          page: currentPage - 1,
+                        })}
+                      >
                         Trang trước
                       </Link>
                     </Button>
@@ -138,7 +142,11 @@ export default async function CatalogPage({
                   </span>
                   {currentPage < totalPages && (
                     <Button asChild variant="outline" size="sm">
-                      <Link href={buildPageHref(currentPage + 1)}>
+                      <Link
+                        href={buildCatalogHref(params, {
+                          page: currentPage + 1,
+                        })}
+                      >
                         Trang tiếp
                       </Link>
                     </Button>

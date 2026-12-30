@@ -87,6 +87,7 @@ export function parseRawCatalogParams(raw: RawSearchParams): CatalogQueryParams 
       ? Number(promoIdRaw)
       : undefined;
 
+  const feed = readOne(raw, "feed");
   const attrs = readOne(raw, "attrs");
   const pageRaw = readOne(raw, "page");
   const pageNum = pageRaw && !Number.isNaN(Number(pageRaw)) ? Number(pageRaw) : 1;
@@ -102,6 +103,7 @@ export function parseRawCatalogParams(raw: RawSearchParams): CatalogQueryParams 
     sortBy,
     hasPromotion,
     promotionId,
+    feed,
     attrs,
     page,
   };
@@ -127,7 +129,17 @@ export function buildCatalogSearchParams(
   if (params.promotionId !== undefined) {
     next.set("promotionId", String(params.promotionId));
   }
+  if (params.feed) next.set("feed", params.feed);
   if (params.attrs) next.set("attrs", params.attrs);
   if (params.page && params.page > 1) next.set("page", String(params.page));
   return next;
+}
+
+export function buildCatalogHref(
+  params: CatalogQueryParams,
+  patch: Partial<CatalogQueryParams> = {},
+): string {
+  const merged: CatalogQueryParams = { ...params, ...patch };
+  const qs = buildCatalogSearchParams(merged).toString();
+  return qs ? `/catalog?${qs}` : "/catalog";
 }

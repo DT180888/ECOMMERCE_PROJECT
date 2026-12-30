@@ -28,7 +28,7 @@ export function MobileCatalogHeader() {
     setKeyword(urlKeyword);
   }, [urlKeyword]);
 
-  const submitKeyword = (nextVal: string) => {
+  const buildSearchHref = (nextVal: string) => {
     const nextParams = new URLSearchParams(searchParams.toString());
     const trimmed = nextVal.trim();
     if (trimmed) {
@@ -38,12 +38,12 @@ export function MobileCatalogHeader() {
     }
     nextParams.delete("page");
     const qs = nextParams.toString();
-    router.replace(qs ? `/catalog?${qs}` : "/catalog");
+    return qs ? `/catalog?${qs}` : "/catalog";
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    submitKeyword(keyword);
+    router.replace(buildSearchHref(keyword));
   };
 
   const cartCount = mounted ? summary.totalItems : 0;
@@ -77,17 +77,14 @@ export function MobileCatalogHeader() {
             className="h-full min-w-0 flex-1 bg-transparent px-2 text-xs outline-none placeholder:text-shell-muted group-focus-within:placeholder:text-fg-subtle"
           />
           {keyword && (
-            <button
-              type="button"
-              onClick={() => {
-                setKeyword("");
-                submitKeyword("");
-              }}
+            <Link
+              href={buildSearchHref("")}
+              onClick={() => setKeyword("")}
               aria-label="Xóa từ khóa"
               className="rounded-full p-0.5 text-shell-muted hover:text-current"
             >
               <X size={13} weight="bold" />
-            </button>
+            </Link>
           )}
         </form>
 

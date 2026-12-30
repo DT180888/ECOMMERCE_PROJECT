@@ -15,7 +15,9 @@
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@my-project/hero-stage": ["../../packages/hero-stage/src/index.ts"],
+      "@my-project/hero-stage/styles.css": ["../../packages/hero-stage/src/hero-stage.css"]
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],

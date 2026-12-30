@@ -1,12 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import {
-  buildCatalogSearchParams,
+  buildCatalogHref,
   parseAttrsParam,
   serializeAttrsParam,
 } from "../filter-params";
@@ -49,36 +50,41 @@ export function FilterSidebar({
     );
   }, [params.minPrice, params.maxPrice]);
 
-  const navigateWithPatch = (patch: Partial<CatalogQueryParams>) => {
-    const merged: CatalogQueryParams = { ...params, ...patch, page: 1 };
-    const qs = buildCatalogSearchParams(merged).toString();
-    router.push(qs ? `/catalog?${qs}` : "/catalog");
-    onApplied?.();
-  };
+  const patchHref = (patch: Partial<CatalogQueryParams>) =>
+    buildCatalogHref(params, { ...patch, page: 1 });
 
   const attrsMap = React.useMemo(
     () => parseAttrsParam(params.attrs),
     [params.attrs],
   );
 
-  const toggleAttrValue = (slug: string, value: string) => {
+  const toggleAttrHref = (slug: string, value: string) => {
     const current = attrsMap[slug] ?? [];
     const exists = current.includes(value);
     const nextList = exists
       ? current.filter((v) => v !== value)
       : [...current, value];
     const nextMap = { ...attrsMap, [slug]: nextList };
-    navigateWithPatch({ attrs: serializeAttrsParam(nextMap) });
+    return patchHref({ attrs: serializeAttrsParam(nextMap) });
   };
+
+  const parsedMin = minPriceInput.trim() ? Number(minPriceInput) : undefined;
+  const parsedMax = maxPriceInput.trim() ? Number(maxPriceInput) : undefined;
+  const priceHref = patchHref({
+    minPrice:
+      parsedMin !== undefined && !Number.isNaN(parsedMin)
+        ? parsedMin
+        : undefined,
+    maxPrice:
+      parsedMax !== undefined && !Number.isNaN(parsedMax)
+        ? parsedMax
+        : undefined,
+  });
 
   const applyPriceRange = (e: React.FormEvent) => {
     e.preventDefault();
-    const min = minPriceInput.trim() ? Number(minPriceInput) : undefined;
-    const max = maxPriceInput.trim() ? Number(maxPriceInput) : undefined;
-    navigateWithPatch({
-      minPrice: min !== undefined && !Number.isNaN(min) ? min : undefined,
-      maxPrice: max !== undefined && !Number.isNaN(max) ? max : undefined,
-    });
+    router.push(priceHref, { scroll: false });
+    onApplied?.();
   };
 
   return (
@@ -86,13 +92,12 @@ export function FilterSidebar({
       {/* Deal Filter Switch */}
       <div className="space-y-2.5">
         <h3 className="text-xs font-bold text-fg">Trạng thái ưu đãi</h3>
-        <button
-          type="button"
-          onClick={() =>
-            navigateWithPatch({
-              hasPromotion: params.hasPromotion ? undefined : true,
-            })
-          }
+        <Link
+          href={patchHref({
+            hasPromotion: params.hasPromotion ? undefined : true,
+          })}
+          scroll={false}
+          onClick={() => onApplied?.()}
           className={cn(
             "flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition-colors",
             params.hasPromotion
@@ -104,7 +109,7 @@ export function FilterSidebar({
           {params.hasPromotion && (
             <Check size={14} weight="bold" className="text-accent" />
           )}
-        </button>
+        </Link>
       </div>
 
       {/* Category Tree */}
@@ -113,13 +118,14 @@ export function FilterSidebar({
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-fg">Gian hàng</h3>
             {params.categorySlug && (
-              <button
-                type="button"
-                onClick={() => navigateWithPatch({ categorySlug: undefined })}
+              <Link
+                href={patchHref({ categorySlug: undefined })}
+                scroll={false}
+                onClick={() => onApplied?.()}
                 className="text-[11px] font-semibold text-primary hover:underline"
               >
                 Tất cả
-              </button>
+              </Link>
             )}
           </div>
 
@@ -128,13 +134,12 @@ export function FilterSidebar({
               const active = params.categorySlug === cat.slug;
               return (
                 <li key={cat.categoryId} className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigateWithPatch({
-                        categorySlug: active ? undefined : cat.slug,
-                      })
-                    }
+                  <Link
+                    href={patchHref({
+                      categorySlug: active ? undefined : cat.slug,
+                    })}
+                    scroll={false}
+                    onClick={() => onApplied?.()}
                     className={cn(
                       "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
                       active
@@ -146,7 +151,7 @@ export function FilterSidebar({
                     <span className="tabular-nums text-[11px] text-fg-subtle">
                       {cat.productCount}
                     </span>
-                  </button>
+                  </Link>
 
                   {cat.children?.length > 0 && (
                     <ul className="space-y-0.5 pl-4">
@@ -154,15 +159,14 @@ export function FilterSidebar({
                         const childActive = params.categorySlug === child.slug;
                         return (
                           <li key={child.categoryId}>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                navigateWithPatch({
-                                  categorySlug: childActive
-                                    ? undefined
-                                    : child.slug,
-                                })
-                              }
+                            <Link
+                              href={patchHref({
+                                categorySlug: childActive
+                                  ? undefined
+                                  : child.slug,
+                              })}
+                              scroll={false}
+                              onClick={() => onApplied?.()}
                               className={cn(
                                 "flex w-full items-center justify-between rounded-lg px-2.5 py-1 text-left text-xs transition-colors",
                                 childActive
@@ -174,7 +178,7 @@ export function FilterSidebar({
                               <span className="tabular-nums text-[11px] text-fg-subtle">
                                 {child.productCount}
                               </span>
-                            </button>
+                            </Link>
                           </li>
                         );
                       })}
@@ -193,27 +197,27 @@ export function FilterSidebar({
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-fg">Thương hiệu</h3>
             {params.brandSlug && (
-              <button
-                type="button"
-                onClick={() => navigateWithPatch({ brandSlug: undefined })}
+              <Link
+                href={patchHref({ brandSlug: undefined })}
+                scroll={false}
+                onClick={() => onApplied?.()}
                 className="text-[11px] font-semibold text-primary hover:underline"
               >
                 Bỏ lọc
-              </button>
+              </Link>
             )}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {brands.map((brand) => {
               const active = params.brandSlug === brand.slug;
               return (
-                <button
+                <Link
                   key={brand.brandId}
-                  type="button"
-                  onClick={() =>
-                    navigateWithPatch({
-                      brandSlug: active ? undefined : brand.slug,
-                    })
-                  }
+                  href={patchHref({
+                    brandSlug: active ? undefined : brand.slug,
+                  })}
+                  scroll={false}
+                  onClick={() => onApplied?.()}
                   className={cn(
                     "rounded-full px-3 py-1 text-xs font-medium transition-colors",
                     active
@@ -222,7 +226,7 @@ export function FilterSidebar({
                   )}
                 >
                   {brand.name}
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -238,6 +242,7 @@ export function FilterSidebar({
         <div className="grid grid-cols-2 gap-2">
           <input
             type="number"
+            name="minPrice"
             min={0}
             step={1000}
             value={minPriceInput}
@@ -247,6 +252,7 @@ export function FilterSidebar({
           />
           <input
             type="number"
+            name="maxPrice"
             min={0}
             step={1000}
             value={maxPriceInput}
@@ -276,10 +282,11 @@ export function FilterSidebar({
               {attr.values.map((val) => {
                 const active = selected.includes(val);
                 return (
-                  <button
+                  <Link
                     key={val}
-                    type="button"
-                    onClick={() => toggleAttrValue(attr.slug, val)}
+                    href={toggleAttrHref(attr.slug, val)}
+                    scroll={false}
+                    onClick={() => onApplied?.()}
                     className={cn(
                       "rounded-full px-3 py-1 text-xs font-medium transition-colors",
                       active
@@ -288,7 +295,7 @@ export function FilterSidebar({
                     )}
                   >
                     {val}
-                  </button>
+                  </Link>
                 );
               })}
             </div>

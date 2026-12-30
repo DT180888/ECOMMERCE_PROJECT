@@ -33,6 +33,12 @@
       ],
       "@my-project/shared-utils/*": [
         "shared/utils/*"
+      ],
+      "@my-project/hero-stage": [
+        "../../../packages/hero-stage/src/index.ts"
+      ],
+      "@my-project/hero-stage/styles.css": [
+        "../../../packages/hero-stage/src/hero-stage.css"
       ]
     },
     "types": [

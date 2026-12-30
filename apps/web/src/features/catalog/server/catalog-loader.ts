@@ -38,9 +38,10 @@ function asArray<T>(value: unknown): T[] {
 export async function loadHomeStage() {
   const [heroSlides, featuredCategories, collections, activePromotions, newArrivals] =
     await Promise.all([
-      serverFetch<HeroSlideDto[] | { items?: HeroSlideDto[] }>("/api/v1/hero-slides", {
-        revalidate: 60,
-      }),
+      serverFetch<HeroSlideDto[] | { items?: HeroSlideDto[] }>(
+        "/api/v1/hero-slides?isActive=true&includeProducts=true",
+        { revalidate: 15 },
+      ),
       serverFetch<FeaturedCategoryDto[] | { items?: FeaturedCategoryDto[] }>(
         "/api/v1/categories/featured",
         { revalidate: 60 },
@@ -76,6 +77,9 @@ export async function loadCatalogStage(rawSearchParams: RawSearchParams) {
   qs.set("size", "24");
   if (params.sortBy) {
     qs.set("sortBy", params.sortBy);
+  }
+  if (params.feed) {
+    qs.set("feed", params.feed);
   }
 
   const [productsPage, categoryTree, brands, filters, categoryDetail, collectionDetail] =

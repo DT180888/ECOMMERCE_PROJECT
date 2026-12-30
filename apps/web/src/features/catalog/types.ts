@@ -10,6 +10,43 @@ export interface HeroSlideAssets {
   bannerMobile?: HeroSlideAssetDetail;
 }
 
+export interface HeroSlideShowcase {
+  templateKey: string;
+  themeTone: "nori" | "crimson" | "botanical";
+  imageMode?: "auto" | "split" | "bleed" | null;
+  sourceType:
+    | "default"
+    | "promotion"
+    | "collection"
+    | "category"
+    | "brand"
+    | "manual"
+    | "fresh_batch"
+    | "fefo_clearance"
+    | "best_selling";
+  promotionId?: number | null;
+  collectionId?: number | null;
+  categoryId?: number | null;
+  brandId?: number | null;
+  pinnedProductIds: number[];
+  quickBuyLimit: number;
+  ctaText?: string | null;
+  trayTitle?: string | null;
+}
+
+export interface HeroCampaignMetaDto {
+  badgeText?: string | null;
+  promoType?: number | null;
+  promoValue?: number | null;
+  buyQuantity?: number | null;
+  getQuantity?: number | null;
+  dailyStartTime?: string | null;
+  dailyEndTime?: string | null;
+  windowState: "always" | "active" | "upcoming" | "ended";
+  resolvedActionUrl: string;
+  sourceName?: string | null;
+}
+
 export interface HeroSlideDto {
   id: number;
   brandText: string;
@@ -20,6 +57,10 @@ export interface HeroSlideDto {
   sortOrder: number;
   isActive: boolean;
   assets: HeroSlideAssets;
+  showcase?: HeroSlideShowcase | null;
+  campaignMeta?: HeroCampaignMetaDto | null;
+  quickProducts?: ProductListItemDto[] | null;
+  totalMatchedProducts?: number | null;
 }
 
 export interface PagedResponse<T> {
@@ -118,6 +159,8 @@ export interface ProductListItemDto {
   defaultSkuId?: number | null;
   defaultSkuCode?: string | null;
   defaultSkuAvailable?: number;
+  effectivePriceMinor?: number | null;
+  autoBadgeText?: string | null;
   categories?: CategoryBriefDto[] | null;
   collections?: CollectionBriefDto[] | null;
   promotions?: PromotionBriefDto[] | null;
@@ -145,6 +188,7 @@ export interface CatalogQueryParams {
   sortBy?: string;
   hasPromotion?: boolean;
   promotionId?: number;
+  feed?: string;
   attrs?: string;
   page?: number;
 }

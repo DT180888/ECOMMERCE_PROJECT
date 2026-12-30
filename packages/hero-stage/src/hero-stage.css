@@ -1,0 +1,1490 @@
+/* Scoped SạpMới Hero Stage Styles — 8 Distinct Poster Architectures + 100% WYSIWYG Parity */
+.sapmoi-stage-root {
+  --sm-shell: #11241d;
+  --sm-shell-elevated: #183128;
+  --sm-shell-fg: #f4f7f5;
+  --sm-shell-muted: #b5c7be;
+  --sm-accent: #d9f99d;
+  --sm-accent-fg: #11241d;
+  --sm-primary: #0d5c46;
+  --sm-primary-hover: #094534;
+  --sm-fresh: #0b6e4f;
+  --sm-promo: #be123c;
+  --sm-promo-soft: #ffe4e8;
+  --sm-porcelain: #f6f7f4;
+  --sm-mineral: #eaece6;
+  --sm-ink: #111c18;
+  --sm-ink-muted: #3d4d46;
+  --sm-border-light: #d8ddd6;
+
+  --sm-font-display: var(
+    --font-display,
+    "Bricolage Grotesque",
+    "Be Vietnam Pro",
+    system-ui,
+    sans-serif
+  );
+  --sm-font-sans: var(--font-sans, "Be Vietnam Pro", system-ui, sans-serif);
+  --sm-font-mono: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+
+  container-type: inline-size;
+  container-name: sapmoi-stage;
+  width: 100%;
+  font-family: var(--sm-font-sans);
+  color: var(--sm-shell-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.sapmoi-stage-shell {
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: var(--sm-shell);
+  color: var(--sm-shell-fg);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(17, 36, 29, 0.12);
+}
+
+.sapmoi-stage-shell *,
+.sapmoi-stage-shell *::before,
+.sapmoi-stage-shell *::after {
+  box-sizing: border-box;
+}
+
+.sapmoi-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Left Poster Surfaces (Dark vs Daylight) ─────────────────────────── */
+.sapmoi-poster {
+  --p-bg: #11241d;
+  --p-fg: #f4f7f5;
+  --p-muted: #b5c7be;
+  --p-divider: rgba(255, 255, 255, 0.14);
+  --p-pill-bg: #183128;
+  --p-pill-fg: #f4f7f5;
+  --p-cta-bg: #d9f99d;
+  --p-cta-fg: #11241d;
+  --p-proof-icon: #d9f99d;
+  --p-frame-bg: #183128;
+
+  position: relative;
+  display: flex;
+  height: 400px;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  background-color: var(--p-bg);
+  color: var(--p-fg);
+  outline: none;
+}
+
+.sapmoi-poster:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--sm-accent);
+}
+
+.sapmoi-poster-content {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 20px 16px;
+}
+
+.sapmoi-poster-core {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  animation: sapmoiStageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sapmoi-poster--botanical {
+  --p-bg: #0d3528;
+  --p-pill-bg: #144938;
+  --p-frame-bg: #134434;
+}
+
+.sapmoi-poster--porcelain {
+  --p-bg: #f6f7f4;
+  --p-fg: #111c18;
+  --p-muted: #3d4d46;
+  --p-divider: #d8ddd6;
+  --p-pill-bg: #e4e8e1;
+  --p-pill-fg: #111c18;
+  --p-cta-bg: #0d5c46;
+  --p-cta-fg: #ffffff;
+  --p-proof-icon: #0d5c46;
+  --p-frame-bg: #ffffff;
+}
+
+.sapmoi-poster--mineral {
+  --p-bg: #eaece6;
+  --p-fg: #111c18;
+  --p-muted: #3d4d46;
+  --p-divider: #cfd5cc;
+  --p-pill-bg: #dce0d8;
+  --p-pill-fg: #111c18;
+  --p-cta-bg: #0d5c46;
+  --p-cta-fg: #ffffff;
+  --p-proof-icon: #0d5c46;
+  --p-frame-bg: #f6f7f4;
+}
+
+/* ── Full-Bleed Poster Background & Scrims ────────────────────────────── */
+.sapmoi-poster-bg {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.sapmoi-poster-img {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.sapmoi-poster-img--desktop {
+  display: none;
+}
+
+.sapmoi-poster-img--mobile {
+  display: block;
+}
+
+.sapmoi-poster-scrim-h {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(17, 36, 29, 0.94) 0%,
+    rgba(17, 36, 29, 0.78) 42%,
+    rgba(17, 36, 29, 0.28) 72%,
+    rgba(17, 36, 29, 0.08) 100%
+  );
+}
+
+.sapmoi-poster-scrim-v {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    rgba(17, 36, 29, 0.78) 0%,
+    rgba(17, 36, 29, 0.08) 42%,
+    rgba(17, 36, 29, 0.22) 100%
+  );
+}
+
+.sapmoi-poster--light .sapmoi-poster-scrim-h {
+  background: linear-gradient(
+    90deg,
+    rgba(246, 247, 244, 0.95) 0%,
+    rgba(246, 247, 244, 0.82) 45%,
+    rgba(246, 247, 244, 0.24) 75%,
+    rgba(246, 247, 244, 0.05) 100%
+  );
+}
+
+.sapmoi-poster--light .sapmoi-poster-scrim-v {
+  background: linear-gradient(
+    0deg,
+    rgba(246, 247, 244, 0.82) 0%,
+    rgba(246, 247, 244, 0.06) 45%,
+    rgba(246, 247, 244, 0.18) 100%
+  );
+}
+
+/* ── Top Row & Badges ─────────────────────────────────────────────────── */
+.sapmoi-poster-top {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sapmoi-poster-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sapmoi-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.sapmoi-badge--nori {
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+}
+
+.sapmoi-poster--light .sapmoi-badge--nori {
+  background-color: var(--sm-primary);
+  color: #ffffff;
+}
+
+.sapmoi-badge--crimson {
+  background-color: var(--sm-promo);
+  color: #ffffff;
+}
+
+.sapmoi-badge--botanical {
+  background-color: var(--sm-fresh);
+  color: #ffffff;
+}
+
+.sapmoi-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  background-color: var(--p-pill-bg);
+  padding: 4px 12px;
+  font-family: var(--sm-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-fg);
+}
+
+.sapmoi-brand-pill {
+  border-radius: 9999px;
+  background-color: var(--p-pill-bg);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-pill-fg);
+}
+
+.sapmoi-nav-arrows {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.sapmoi-arrow-btn {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--p-divider);
+  border-radius: 9999px;
+  background-color: var(--p-pill-bg);
+  color: var(--p-pill-fg);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.sapmoi-arrow-btn:hover {
+  background-color: var(--p-cta-bg);
+  color: var(--p-cta-fg);
+  border-color: transparent;
+}
+
+/* ── Edge-Bleed Studio Frame (Hidden on Mobile Bleed, Flush Right on >=640px) ── */
+.sapmoi-studio-frame {
+  position: relative;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--p-frame-bg);
+  align-items: center;
+  justify-content: center;
+}
+
+.sapmoi-studio-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.sapmoi-studio-img--desktop {
+  display: none;
+}
+
+.sapmoi-studio-img--mobile {
+  display: block;
+}
+
+.sapmoi-headline {
+  margin: 0;
+  font-family: var(--sm-font-display);
+  font-size: clamp(23px, 2.4cqi, 31px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  color: var(--p-fg);
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sapmoi-desc {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--p-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sapmoi-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.sapmoi-inline-price-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  border-radius: 9999px;
+  background-color: var(--p-pill-bg);
+  border: 1px solid var(--p-divider);
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-muted);
+}
+
+.sapmoi-inline-price-tag strong {
+  font-family: var(--sm-font-display);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--p-fg);
+}
+
+.sapmoi-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9999px;
+  background-color: var(--p-cta-bg);
+  color: var(--p-cta-fg);
+  padding: 11px 22px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.sapmoi-cta-btn:hover {
+  opacity: 0.9;
+}
+
+/* ── Signature Motifs for the 8 Templates ─────────────────────────────── */
+
+/* 1. Combo Equation Strip */
+.sapmoi-combo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.sapmoi-combo-thumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 12px;
+  background-color: rgba(17, 36, 29, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 5px 8px;
+}
+
+.sapmoi-poster--light .sapmoi-combo-thumbs {
+  background-color: #ffffff;
+  border-color: var(--p-divider);
+}
+
+.sapmoi-combo-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  overflow: hidden;
+  background-color: var(--sm-shell);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sm-shell-muted);
+}
+
+.sapmoi-combo-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sapmoi-combo-plus {
+  display: inline-flex;
+  color: var(--sm-accent);
+}
+
+.sapmoi-poster--light .sapmoi-combo-plus {
+  color: var(--sm-primary);
+}
+
+.sapmoi-combo-more {
+  padding: 0 6px;
+  font-family: var(--sm-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sm-accent);
+}
+
+.sapmoi-combo-pill {
+  border-radius: 9999px;
+  background-color: var(--sm-fresh);
+  color: #ffffff;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 2. Flash Happy Hour Perforated Digital Scoreboard */
+.sapmoi-scoreboard {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  align-self: flex-start;
+  border-radius: 14px;
+  background-color: var(--sm-promo);
+  color: #ffffff;
+  padding: 10px 18px;
+  overflow: hidden;
+}
+
+.sapmoi-scoreboard-notch {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: var(--p-bg);
+  transform: translateY(-50%);
+}
+
+.sapmoi-scoreboard-notch--left {
+  left: -6px;
+}
+
+.sapmoi-scoreboard-notch--right {
+  right: -6px;
+}
+
+.sapmoi-scoreboard-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sapmoi-scoreboard-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #ffe4e8;
+}
+
+.sapmoi-scoreboard-window {
+  font-family: var(--sm-font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.sapmoi-scoreboard-cells {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--sm-font-mono);
+}
+
+.sapmoi-scoreboard-cell {
+  display: inline-flex;
+  min-width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background-color: #11241d;
+  color: var(--sm-accent);
+  font-size: 17px;
+  font-weight: 700;
+  padding: 0 6px;
+}
+
+.sapmoi-scoreboard-sep {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffe4e8;
+}
+
+/* 3. BOGO Twin Perforated Ticket */
+.sapmoi-bogo-ticket {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-self: flex-start;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(217, 249, 157, 0.35);
+}
+
+.sapmoi-bogo-stub {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px;
+}
+
+.sapmoi-bogo-stub--buy {
+  background-color: rgba(17, 36, 29, 0.72);
+  color: #f4f7f5;
+  border-right: 2px dashed rgba(217, 249, 157, 0.45);
+}
+
+.sapmoi-bogo-stub--get {
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+}
+
+.sapmoi-bogo-kicker {
+  font-family: var(--sm-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
+}
+
+.sapmoi-bogo-val {
+  font-family: var(--sm-font-display);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* 5. Price-Slash Citron Stamp */
+.sapmoi-price-stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-self: flex-start;
+  border-radius: 12px;
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+  padding: 7px 14px;
+}
+
+.sapmoi-price-stamp-label {
+  font-family: var(--sm-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.sapmoi-price-stamp-val {
+  font-family: var(--sm-font-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+/* 6. Curated Collection Menu Index */
+.sapmoi-menu-index {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--p-divider);
+  border-bottom: 1px solid var(--p-divider);
+  padding: 6px 0;
+  gap: 4px;
+}
+
+.sapmoi-menu-index-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.sapmoi-menu-index-num {
+  font-family: var(--sm-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sm-primary);
+}
+
+.sapmoi-menu-index-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--p-fg);
+}
+
+/* 7. Official Brand Pavilion Masthead */
+.sapmoi-brand-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1;
+  border-bottom: 1px solid var(--p-divider);
+  padding-bottom: 10px;
+}
+
+.sapmoi-brand-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sapmoi-brand-monogram {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background-color: var(--sm-shell);
+  color: var(--sm-accent);
+  font-family: var(--sm-font-display);
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sapmoi-brand-titles {
+  display: flex;
+  flex-direction: column;
+}
+
+.sapmoi-brand-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--p-fg);
+}
+
+.sapmoi-brand-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sm-primary);
+}
+
+.sapmoi-brand-tag {
+  border-radius: 9999px;
+  background-color: #e1efe9;
+  color: var(--sm-primary);
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* 8. FEFO Live Telemetry Ledger */
+.sapmoi-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sapmoi-telemetry-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sapmoi-telemetry-key {
+  font-family: var(--sm-font-mono);
+  font-size: 10px;
+  color: var(--p-muted);
+}
+
+.sapmoi-telemetry-val {
+  font-family: var(--sm-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sm-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Poster Footer & Segmented Editorial Progress Rail ────────────────── */
+.sapmoi-poster-footer {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  border-top: 1px solid var(--p-divider);
+  padding: 12px 20px 14px;
+}
+
+.sapmoi-poster--bleed .sapmoi-poster-footer {
+  background: linear-gradient(
+    to top,
+    rgba(17, 36, 29, 0.52),
+    rgba(17, 36, 29, 0.22)
+  );
+  backdrop-filter: blur(6px);
+}
+
+.sapmoi-poster--bleed.sapmoi-poster--light .sapmoi-poster-footer {
+  background: linear-gradient(
+    to top,
+    rgba(246, 247, 244, 0.72),
+    rgba(246, 247, 244, 0.36)
+  );
+}
+
+.sapmoi-carousel-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.sapmoi-slide-rail {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.sapmoi-rail-item {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--p-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.sapmoi-rail-item:hover {
+  color: var(--p-fg);
+}
+
+.sapmoi-rail-item--active {
+  color: var(--p-fg);
+}
+
+.sapmoi-rail-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 9999px;
+  background-color: var(--p-divider);
+  overflow: hidden;
+}
+
+.sapmoi-rail-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--p-cta-bg);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.sapmoi-rail-fill--passed {
+  transform: scaleX(1);
+  opacity: 0.42;
+}
+
+.sapmoi-rail-fill--full {
+  transform: scaleX(1);
+}
+
+.sapmoi-rail-fill--running {
+  animation: sapmoiSlideProgress 6500ms linear forwards;
+}
+
+.sapmoi-rail-fill--paused {
+  animation-play-state: paused;
+}
+
+.sapmoi-rail-meta {
+  display: none;
+  min-width: 0;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.sapmoi-rail-idx {
+  flex-shrink: 0;
+  font-family: var(--sm-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.sapmoi-rail-item--active .sapmoi-rail-idx {
+  color: var(--p-cta-bg);
+  opacity: 1;
+}
+
+.sapmoi-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.sapmoi-slide-rail--compact .sapmoi-rail-label {
+  display: none;
+}
+
+.sapmoi-dock-controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.sapmoi-rail-counter {
+  font-family: var(--sm-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--p-muted);
+}
+
+@keyframes sapmoiSlideProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sapmoiStageEnter {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sapmoi-poster-core,
+  .sapmoi-tray-list,
+  .sapmoi-rail-fill--running {
+    animation: none !important;
+  }
+}
+
+.sapmoi-proofs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  font-size: 11px;
+  color: var(--p-muted);
+}
+
+.sapmoi-proof-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sapmoi-proof-icon {
+  flex-shrink: 0;
+  color: var(--p-proof-icon);
+}
+
+/* ── Right Quick-Buy Tray ─────────────────────────────────────────────── */
+.sapmoi-tray {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--sm-shell-elevated);
+  color: var(--sm-shell-fg);
+  padding: 20px;
+}
+
+.sapmoi-tray-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+.sapmoi-tray-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--sm-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--sm-shell-fg);
+}
+
+.sapmoi-tray-count {
+  flex-shrink: 0;
+  font-family: var(--sm-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sm-accent);
+}
+
+.sapmoi-tray-empty {
+  flex: 1;
+  padding: 48px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--sm-shell-muted);
+}
+
+.sapmoi-tray-scroll-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.sapmoi-tray-list {
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  animation: sapmoiStageEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sapmoi-tray-fade {
+  display: none;
+}
+
+.sapmoi-tray-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 8px;
+  border-radius: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 150ms ease;
+}
+
+.sapmoi-tray-row:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.sapmoi-tray-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.sapmoi-tray-row:last-child {
+  padding-bottom: 6px;
+}
+
+.sapmoi-tray-row--desktop-only {
+  display: none;
+}
+
+.sapmoi-row-link {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.sapmoi-row-img {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: var(--sm-shell);
+  object-fit: cover;
+}
+
+.sapmoi-row-img-fallback {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background-color: var(--sm-shell);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sm-shell-muted);
+}
+
+.sapmoi-row-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.sapmoi-row-name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sm-shell-fg);
+  transition: color 150ms ease;
+}
+
+.sapmoi-row-link:hover .sapmoi-row-name {
+  color: var(--sm-accent);
+}
+
+.sapmoi-row-prices {
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sapmoi-price-now {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--sm-accent);
+}
+
+.sapmoi-price-old {
+  font-size: 11px;
+  color: var(--sm-shell-muted);
+  text-decoration: line-through;
+}
+
+.sapmoi-row-badge {
+  border-radius: 4px;
+  background-color: var(--sm-promo);
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Stepper & Action controls */
+.sapmoi-circle-btn {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.15);
+  color: var(--sm-shell-fg);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.sapmoi-circle-btn:hover:not(:disabled) {
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+}
+
+.sapmoi-circle-btn--primary {
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+}
+
+.sapmoi-circle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sapmoi-variant-pill {
+  display: inline-flex;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.14);
+  color: var(--sm-shell-fg);
+  padding: 0 11px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.sapmoi-variant-pill:hover {
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+}
+
+.sapmoi-stepper {
+  display: inline-flex;
+  height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+  padding: 0 4px;
+}
+
+.sapmoi-stepper-btn {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--sm-accent-fg);
+  cursor: pointer;
+}
+
+.sapmoi-stepper-btn:hover:not(:disabled) {
+  background-color: rgba(17, 36, 29, 0.12);
+}
+
+.sapmoi-stepper-qty {
+  min-width: 18px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sapmoi-out-pill {
+  display: inline-flex;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sm-shell-muted);
+}
+
+/* Docked Tray Footer */
+.sapmoi-tray-footer {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 14px;
+}
+
+.sapmoi-combo-btn {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: var(--sm-accent);
+  color: var(--sm-accent-fg);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.sapmoi-combo-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.sapmoi-combo-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sapmoi-bogo-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 12px;
+  background-color: var(--sm-shell);
+  padding: 9px 12px;
+  font-size: 12px;
+  color: var(--sm-shell-muted);
+}
+
+.sapmoi-bogo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sapmoi-bogo-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.sapmoi-bogo-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--sm-accent);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sapmoi-bogo-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--sm-accent);
+}
+
+.sapmoi-see-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sm-accent);
+  text-decoration: none;
+}
+
+.sapmoi-see-more:hover {
+  text-decoration: underline;
+}
+
+.sapmoi-see-more--desktop {
+  display: none;
+}
+
+.sapmoi-see-more--mobile {
+  display: inline;
+}
+
+/* Thin Nori Scrollbar inside tray */
+.sapmoi-tray-list::-webkit-scrollbar {
+  width: 6px;
+}
+.sapmoi-tray-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sapmoi-tray-list::-webkit-scrollbar-thumb {
+  background: rgba(181, 199, 190, 0.35);
+  border-radius: 9999px;
+}
+
+/* ── Container Breakpoints (matches Storefront sm:640px & lg:1024px) ── */
+@container sapmoi-stage (min-width: 640px) {
+  .sapmoi-poster {
+    height: auto;
+    min-height: 400px;
+  }
+
+  .sapmoi-poster-bg--mobile-only {
+    display: none;
+  }
+
+  .sapmoi-poster-content {
+    padding: 28px 30px 18px;
+  }
+
+  .sapmoi-poster-footer {
+    grid-column: 1 / -1;
+    padding: 14px 30px;
+  }
+
+  .sapmoi-rail-item {
+    padding: 2px 0;
+  }
+
+  .sapmoi-rail-meta {
+    display: flex;
+  }
+
+  .sapmoi-rail-counter {
+    display: none;
+  }
+
+  .sapmoi-poster-img--desktop,
+  .sapmoi-studio-img--desktop {
+    display: block;
+  }
+
+  .sapmoi-poster-img--mobile,
+  .sapmoi-studio-img--mobile {
+    display: none;
+  }
+
+  .sapmoi-poster--split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.92fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .sapmoi-poster--split .sapmoi-poster-content {
+    padding: 28px 26px 18px 30px;
+  }
+
+  .sapmoi-studio-frame {
+    display: flex;
+    height: 100%;
+    min-height: 240px;
+    border-left: 1px solid var(--p-divider);
+  }
+
+  .sapmoi-poster--bleed .sapmoi-poster-core {
+    max-width: 560px;
+  }
+
+  .sapmoi-poster--bleed .sapmoi-headline {
+    font-size: clamp(28px, 3cqi, 38px);
+  }
+
+  .sapmoi-desc {
+    font-size: 14px;
+  }
+
+  .sapmoi-tray {
+    padding: 24px 26px;
+  }
+}
+
+@container sapmoi-stage (min-width: 960px) {
+  .sapmoi-stage-shell {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    height: 500px;
+  }
+
+  .sapmoi-poster {
+    grid-column: span 7 / span 7;
+    height: 100%;
+  }
+
+  .sapmoi-poster-content {
+    padding: 30px 34px 18px 34px;
+  }
+
+  .sapmoi-poster--split .sapmoi-poster-content {
+    padding: 30px 26px 18px 34px;
+  }
+
+  .sapmoi-poster-footer {
+    padding: 14px 34px;
+  }
+
+  .sapmoi-studio-frame {
+    min-height: 0;
+  }
+
+  .sapmoi-tray {
+    grid-column: span 5 / span 5;
+    height: 100%;
+    min-height: 0;
+    border-top: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .sapmoi-tray-list {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+    padding-bottom: 14px;
+  }
+
+  .sapmoi-tray-fade {
+    display: block;
+    pointer-events: none;
+    position: absolute;
+    left: 0;
+    right: 6px;
+    bottom: 0;
+    height: 26px;
+    background: linear-gradient(
+      to top,
+      var(--sm-shell-elevated) 0%,
+      rgba(24, 49, 40, 0) 100%
+    );
+  }
+
+  .sapmoi-tray-row--desktop-only {
+    display: flex;
+  }
+
+  .sapmoi-see-more--desktop {
+    display: inline;
+  }
+
+  .sapmoi-see-more--mobile {
+    display: none;
+  }
+}

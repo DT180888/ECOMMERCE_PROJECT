@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { SlidersHorizontal } from "@phosphor-icons/react";
 import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
 import { cn } from "@/lib/cn";
 import {
-  buildCatalogSearchParams,
+  buildCatalogHref,
   CATALOG_SORT_OPTIONS,
 } from "../filter-params";
 import type {
@@ -32,18 +32,7 @@ export function CatalogControls({
   attributes: FilterAttributeDto[];
   activeFilterCount: number;
 }) {
-  const router = useRouter();
   const [drawerOpen, setDrawerOpen] = React.useState(false);
-
-  const changeSort = (sortBy: string) => {
-    const qs = buildCatalogSearchParams({
-      ...params,
-      sortBy,
-      page: 1,
-    }).toString();
-    router.push(qs ? `/catalog?${qs}` : "/catalog");
-  };
-
   const currentSort = params.sortBy || "created_desc";
 
   return (
@@ -60,10 +49,10 @@ export function CatalogControls({
           {CATALOG_SORT_OPTIONS.map((opt) => {
             const active = currentSort === opt.value;
             return (
-              <button
+              <Link
                 key={opt.value}
-                type="button"
-                onClick={() => changeSort(opt.value)}
+                href={buildCatalogHref(params, { sortBy: opt.value, page: 1 })}
+                scroll={false}
                 className={cn(
                   "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                   active
@@ -72,7 +61,7 @@ export function CatalogControls({
                 )}
               >
                 {opt.label}
-              </button>
+              </Link>
             );
           })}
         </div>
@@ -84,10 +73,10 @@ export function CatalogControls({
           {CATALOG_SORT_OPTIONS.slice(0, 3).map((opt) => {
             const active = currentSort === opt.value;
             return (
-              <button
+              <Link
                 key={opt.value}
-                type="button"
-                onClick={() => changeSort(opt.value)}
+                href={buildCatalogHref(params, { sortBy: opt.value, page: 1 })}
+                scroll={false}
                 className={cn(
                   "shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors",
                   active
@@ -96,7 +85,7 @@ export function CatalogControls({
                 )}
               >
                 {opt.label}
-              </button>
+              </Link>
             );
           })}
         </div>

@@ -11,6 +11,14 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
+      "@my-project/hero-stage/styles.css": path.resolve(
+        __dirname,
+        "../../packages/hero-stage/src/hero-stage.css",
+      ),
+      "@my-project/hero-stage": path.resolve(
+        __dirname,
+        "../../packages/hero-stage/src/index.ts",
+      ),
     },
     dedupe: ["react", "react-dom"],
   },

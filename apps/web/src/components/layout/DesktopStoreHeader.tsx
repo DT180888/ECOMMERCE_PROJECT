@@ -34,14 +34,14 @@ export function DesktopStoreHeader() {
     setMounted(true);
   }, []);
 
+  const trimmedKeyword = keyword.trim();
+  const searchHref = trimmedKeyword
+    ? `/catalog?keyword=${encodeURIComponent(trimmedKeyword)}`
+    : "/catalog";
+
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = keyword.trim();
-    router.push(
-      trimmed
-        ? `/catalog?keyword=${encodeURIComponent(trimmed)}`
-        : "/catalog",
-    );
+    router.push(searchHref);
   };
 
   const cartCount = mounted ? summary.totalItems : 0;
