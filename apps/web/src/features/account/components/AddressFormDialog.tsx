@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { AddressDto, AddressFormPayload } from "@/features/account/types";
+import { extractAddressId } from "@/features/account/address-utils";
 
 export interface AddressFormDialogProps {
   open: boolean;
@@ -67,17 +68,14 @@ export function AddressFormDialog({
   const mutation = useMutation({
     mutationFn: async (payload: AddressFormPayload) => {
       if (editingAddress) {
-        const res = await api.put<{ id?: number }>(
+        const res = await api.put(
           `/api/v1/me/addresses/${editingAddress.id}`,
           payload,
         );
-        return res?.id ?? editingAddress.id;
+        return extractAddressId(res) ?? editingAddress.id;
       }
-      const res = await api.post<{ id?: number; data?: { id?: number } }>(
-        "/api/v1/me/addresses",
-        payload,
-      );
-      return res?.id ?? res?.data?.id;
+      const res = await api.post("/api/v1/me/addresses", payload);
+      return extractAddressId(res);
     },
     onSuccess: (savedId) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.account.addresses });

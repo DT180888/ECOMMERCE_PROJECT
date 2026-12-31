@@ -18,7 +18,10 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const login = useSession((s) => s.login);
+  const registerAccount = useSession((s) => s.register);
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [resendMessage, setResendMessage] = React.useState<string | null>(null);
+  const [isResending, setIsResending] = React.useState(false);
 
   const returnParam =
     searchParams.get("redirect") ?? searchParams.get("returnUrl");
@@ -26,13 +29,42 @@ function LoginForm() {
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
   });
 
+  const canResendActivation = Boolean(
+    serverError &&
+      (serverError.includes("xác thực email") ||
+        serverError.includes("chưa thiết lập mật khẩu")),
+  );
+
+  const handleResendActivation = async () => {
+    const email = getValues("email").trim();
+    if (!email) return;
+    setIsResending(true);
+    try {
+      const msg = await registerAccount({ email });
+      toast.success(msg);
+      setResendMessage(msg);
+      setServerError(null);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Không thể gửi lại email kích hoạt lúc này.";
+      toast.error(message);
+      setServerError(message);
+    } finally {
+      setIsResending(false);
+    }
+  };
+
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
+    setResendMessage(null);
     try {
       await login(values);
       toast.success("Đăng nhập thành công.");
@@ -57,9 +89,27 @@ function LoginForm() {
           </p>
         </div>
 
+        {resendMessage && (
+          <div className="rounded-xl bg-fresh-soft px-4 py-3 text-sm font-medium text-fresh">
+            {resendMessage}
+          </div>
+        )}
+
         {serverError && (
-          <div className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
-            {serverError}
+          <div className="space-y-2.5 rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
+            <p>{serverError}</p>
+            {canResendActivation && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isResending}
+                onClick={handleResendActivation}
+                className="border-danger/30 bg-surface text-danger hover:bg-danger/10 hover:border-danger/50"
+              >
+                {isResending ? "Đang gửi lại..." : "Gửi lại email kích hoạt"}
+              </Button>
+            )}
           </div>
         )}
 

@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { AddressFormDialog } from "@/features/account/components/AddressFormDialog";
 import type { AddressDto, UserProfileDto } from "@/features/account/types";
+import { normalizeAddressList } from "@/features/account/address-utils";
 
 export default function ProfilePage() {
   const queryClient = useQueryClient();
@@ -56,14 +57,8 @@ export default function ProfilePage() {
     queryKey: queryKeys.account.addresses,
     enabled: Boolean(user),
     queryFn: async () => {
-      const res = await api.get<
-        AddressDto[] | { items?: AddressDto[]; data?: AddressDto[] }
-      >("/api/v1/me/addresses");
-      const raw = res;
-      if (Array.isArray(raw)) return raw;
-      if (Array.isArray(raw?.items)) return raw.items;
-      if (Array.isArray(raw?.data)) return raw.data;
-      return [] as AddressDto[];
+      const res = await api.get("/api/v1/me/addresses");
+      return normalizeAddressList(res);
     },
   });
 

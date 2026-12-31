@@ -8,10 +8,10 @@ import { queryKeys } from "@/lib/queryKeys";
 import { useCart } from "@/features/cart";
 import { toast } from "@/components/ui/toast";
 import type {
-  AddressDto,
   CustomerVoucherDto,
   LoyaltyDashboardDto,
 } from "@/features/account/types";
+import { normalizeAddressList } from "@/features/account/address-utils";
 import type {
   CheckoutPreviewDto,
   CreateOrderResponseDto,
@@ -35,6 +35,13 @@ function unwrapObject<T>(raw: unknown): T {
     return (raw as { data: T }).data;
   }
   return raw as T;
+}
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 export function useCheckoutOrchestrator(enabled: boolean) {
@@ -62,13 +69,17 @@ export function useCheckoutOrchestrator(enabled: boolean) {
   const [activeOrderId, setActiveOrderId] = React.useState<number | null>(null);
   const [paymentData, setPaymentData] =
     React.useState<PaymentUrlResponseDto | null>(null);
+  const idempotencyRef = React.useRef<{
+    fingerprint: string;
+    key: string;
+  } | null>(null);
 
   const addressesQuery = useQuery({
     queryKey: queryKeys.account.addresses,
     enabled,
     queryFn: async () => {
       const res = await api.get("/api/v1/me/addresses");
-      return unwrapList<AddressDto>(res);
+      return normalizeAddressList(res);
     },
   });
 
@@ -131,15 +142,39 @@ export function useCheckoutOrchestrator(enabled: boolean) {
         throw new Error("Không có sản phẩm nào được chọn để thanh toán.");
       }
 
-      const orderRes = await api.post("/api/v1/orders/checkout", {
+      const itemsFingerprint = [...selectedItems]
+        .sort((a, b) => a.skuId - b.skuId)
+        .map((item) => `${item.skuId}:${item.quantity}`)
+        .join(",");
+      const fingerprint = JSON.stringify({
+        items: itemsFingerprint,
         shipToAddressId,
-        billToAddressId: shipToAddressId,
-        notes: notes.trim() || null,
-        couponCode: appliedCoupon || null,
-        pointsToRedeem,
         shippingMethod,
         paymentMethod,
+        appliedCoupon,
+        pointsToRedeem,
+        notes: notes.trim(),
       });
+
+      const key =
+        idempotencyRef.current?.fingerprint === fingerprint
+          ? idempotencyRef.current.key
+          : generateIdempotencyKey();
+      idempotencyRef.current = { fingerprint, key };
+
+      const orderRes = await api.post(
+        "/api/v1/orders/checkout",
+        {
+          shipToAddressId,
+          billToAddressId: shipToAddressId,
+          notes: notes.trim() || null,
+          couponCode: appliedCoupon || null,
+          pointsToRedeem,
+          shippingMethod,
+          paymentMethod,
+        },
+        { headers: { "Idempotency-Key": key } },
+      );
 
       const orderDto = unwrapObject<CreateOrderResponseDto>(orderRes);
       const orderId = orderDto.orderId ?? orderDto.id;
@@ -160,6 +195,7 @@ export function useCheckoutOrchestrator(enabled: boolean) {
       return { orderId, payment };
     },
     onSuccess: ({ orderId, payment }) => {
+      idempotencyRef.current = null;
       queryClient.invalidateQueries({ queryKey: queryKeys.cart.remote });
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.list() });
 
@@ -171,6 +207,34 @@ export function useCheckoutOrchestrator(enabled: boolean) {
       if (payment?.qrCodeUrl || payment?.qrUrl || payment?.accountNumber) {
         setActiveOrderId(orderId);
         setPaymentData(payment);
+        return;
+      }
+
+      if (
+        payment?.paymentUrl &&
+        (paymentMethod === "SePay" ||
+          payment.paymentUrl.includes("qr.sepay.vn"))
+      ) {
+        try {
+          const parsed = new URL(payment.paymentUrl);
+          const amountParam = Number(parsed.searchParams.get("amount"));
+          setActiveOrderId(orderId);
+          setPaymentData({
+            ...payment,
+            qrCodeUrl: payment.paymentUrl,
+            bankName: parsed.searchParams.get("bank"),
+            accountNumber: parsed.searchParams.get("acc"),
+            transferContent: parsed.searchParams.get("des") ?? `ORD${orderId}`,
+            amountMinor: Number.isFinite(amountParam) ? amountParam : undefined,
+          });
+        } catch {
+          setActiveOrderId(orderId);
+          setPaymentData({
+            ...payment,
+            qrCodeUrl: payment.paymentUrl,
+            transferContent: `ORD${orderId}`,
+          });
+        }
         return;
       }
 

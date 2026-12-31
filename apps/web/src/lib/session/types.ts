@@ -52,7 +52,11 @@ export interface MeResponseDto {
 
 export interface HttpTransport {
   get<T>(url: string, config?: { params?: Record<string, unknown> }): Promise<T>;
-  post<T>(url: string, data?: unknown): Promise<T>;
+  post<T>(
+    url: string,
+    data?: unknown,
+    config?: { headers?: Record<string, string> },
+  ): Promise<T>;
   put<T>(url: string, data?: unknown): Promise<T>;
   patch<T>(url: string, data?: unknown): Promise<T>;
   delete<T>(url: string): Promise<T>;

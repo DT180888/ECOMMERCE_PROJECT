@@ -179,8 +179,12 @@ export function createAxiosHttpTransport(): HttpTransport {
       const res = await client.get<T>(url, config);
       return res.data;
     },
-    post: async <T>(url: string, data?: unknown) => {
-      const res = await client.post<T>(url, data);
+    post: async <T>(
+      url: string,
+      data?: unknown,
+      config?: { headers?: Record<string, string> },
+    ) => {
+      const res = await client.post<T>(url, data, config);
       return res.data;
     },
     put: async <T>(url: string, data?: unknown) => {
