@@ -67,6 +67,11 @@ const TaxonomyPage = React.lazy(() =>
     default: m.TaxonomyPage,
   })),
 );
+const ProcurementPage = React.lazy(() =>
+  import("@/pages/catalog/ProcurementPage").then((m) => ({
+    default: m.ProcurementPage,
+  })),
+);
 
 const CustomersListPage = React.lazy(() =>
   import("@/pages/customers/CustomersListPage").then((m) => ({
@@ -253,6 +258,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePermission permission={PERMISSIONS.Products.View}>
             {withSuspense(<TaxonomyPage />)}
+          </RequirePermission>
+        ),
+      },
+      {
+        path: "catalog/procurement",
+        element: (
+          <RequirePermission permission={PERMISSIONS.Products.View}>
+            {withSuspense(<ProcurementPage />)}
           </RequirePermission>
         ),
       },

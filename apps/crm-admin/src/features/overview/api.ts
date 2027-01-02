@@ -35,6 +35,36 @@ export interface RevenuePointDto {
   date: string;
   revenueMinor: number;
   ordersCount: number;
+  netRevenueMinor?: number;
+  cogsMinor?: number;
+  grossProfitMinor?: number;
+}
+
+export interface ProfitMarginSummaryDto {
+  grossTotalMinor: number;
+  netRevenueMinor: number;
+  shippingMinor: number;
+  taxMinor: number;
+  cogsMinor: number;
+  grossProfitMinor: number;
+  grossMarginPercent: number;
+  paidOrdersCount: number;
+  unallocatedOrdersCount: number;
+}
+
+export interface ProfitMarginPointDto {
+  date: string;
+  ordersCount: number;
+  grossTotalMinor: number;
+  netRevenueMinor: number;
+  cogsMinor: number;
+  grossProfitMinor: number;
+  grossMarginPercent: number;
+}
+
+export interface ProfitMarginReportDto {
+  summary: ProfitMarginSummaryDto;
+  series: ProfitMarginPointDto[];
 }
 
 export interface RecentOrderDto {
@@ -87,6 +117,18 @@ export const statsApi = {
   ): Promise<RevenuePointDto[]> => {
     const { from, to } = toIsoRange(fromDate, toDate);
     const res = await http.get<RevenuePointDto[]>("/api/v1/admin/stats/revenue-chart", {
+      params: { from, to, interval },
+    });
+    return res.data;
+  },
+
+  getProfitMargin: async (
+    fromDate: string,
+    toDate: string,
+    interval: TimeInterval = "auto",
+  ): Promise<ProfitMarginReportDto> => {
+    const { from, to } = toIsoRange(fromDate, toDate);
+    const res = await http.get<ProfitMarginReportDto>("/api/v1/admin/stats/profit-margin", {
       params: { from, to, interval },
     });
     return res.data;

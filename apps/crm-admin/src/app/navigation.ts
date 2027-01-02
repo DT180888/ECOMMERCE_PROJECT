@@ -148,6 +148,11 @@ export const NAV_MODULES: NavModule[] = [
         to: "/catalog/taxonomy",
         permission: PERMISSIONS.Products.View,
       },
+      {
+        label: "Nhập hàng (PO/GRN)",
+        to: "/catalog/procurement",
+        permission: PERMISSIONS.Products.View,
+      },
     ],
   },
   {
